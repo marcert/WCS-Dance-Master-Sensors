@@ -673,7 +673,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
         if (thetaBufferR.length >= 10) thetaBufferR.shift();
         thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
-        if (Date.now() < cfWarmupUntil) { leftSig = false; rightSig = false; }
         // Step trigger (same thresholds as solo.h)
         let preJerkL_s = Math.abs(aZL_s - prevAzLeft)  / 0.005;
         let preJerkR_s = Math.abs(aZR_s - prevAzRight) / 0.005;
@@ -836,7 +835,10 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         // === PELVIS METRICS (all 5 — same thresholds as solo.h, no level gating) ===
-        let gYawP_p = targetPYaw, aZP_p = -targetPAy, aYP_p = targetPAx, aXP_p = targetPA;
+        // Axis mapping identical to solo.h (since commit 263879a) and the docs:
+        // pA = accel_z = vertical (+1 g at rest), pAy = accel_y = sagittal, pAx = accel_x = lateral.
+        // (Previously still the pre-263879a mapping: pA as lateral, -pAy as vertical, pAx as sagittal.)
+        let gYawP_p = targetPYaw, aZP_p = targetPA, aYP_p = targetPAy, aXP_p = targetPAx;
         if (targetPOk) {
             document.getElementById('pelvisInfoDiv').style.visibility = 'visible';
             // Hip Activation — rolling max of |gYawP| over 500ms, IIR-smoothed

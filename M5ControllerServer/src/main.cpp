@@ -68,11 +68,27 @@ const uint32_t SENSOR_TIMEOUT_MS = 3500;
 float prevHandWeight = 0;
 float prevHandAx = 0, prevHandAy = 0, prevHandAz = 1.0;
 volatile bool isJerkAlert = false;
+volatile uint32_t jerkAlertTime = 0;
 
 // Warning status for visual feedback
 enum ErrorState { NONE = 0, ERR_LEFT = 1, ERR_RIGHT = 2, ERR_BOTH = 3 };
 volatile ErrorState currentError = NONE;
 volatile uint32_t errorStartTime = 0;
+
+// Alerts are SET in the ESP-NOW callback (Wi-Fi task, core 0) and CLEARED in loop() (core 1).
+// Both sides hold this lock so a fresh alert can never be wiped by a concurrent clear.
+// Each alert stays latched for ALERT_HOLD_MS so the ~50 Hz /data poll cannot miss a one-packet event.
+portMUX_TYPE alertMux = portMUX_INITIALIZER_UNLOCKED;
+const uint32_t ALERT_HOLD_MS = 200;
+
+// --- DIAGNOSTICS: ESP-NOW packets received per sensor ---
+// Counters are only ever incremented by the ESP-NOW callback (single writer); loop() derives
+// packets/s once per second. Exposed in /data as rxL/rxR/rxP/rxT/rxH (+ ackErr = failed ACK sends/s).
+enum SensorSlot { S_LEFT = 0, S_RIGHT, S_HAND, S_PELVIC, S_THORAX, S_COUNT };
+volatile uint32_t rxCount[S_COUNT] = {0};
+volatile uint32_t ackErrCount = 0;
+uint16_t rxRate[S_COUNT] = {0};
+uint16_t ackErrRate = 0;
 
 
 // Web server on port 80
@@ -128,16 +144,18 @@ void handleData() {
     float sendAy   = handOk  ? handAy     : 0.0f;
     float sendAz   = handOk  ? handAz     : 1.0f;
 
-    char buf[768];
+    char buf[1024];
     snprintf(buf, sizeof(buf),
-      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d}",
+      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d,\"rxL\":%u,\"rxR\":%u,\"rxP\":%u,\"rxT\":%u,\"rxH\":%u,\"ackErr\":%u}",
       sendLG, sendLA, sendLAy, sendLGr, sendLAx, sendRG, sendRA, sendRAy, sendRGr, sendRAx,
       sendPG, sendPA, sendPAy, sendPYaw, sendPAx, sendTG, sendTA, sendTAy, sendTYaw, sendTAx,
       sendHW, sendAx, sendAy, sendAz,
       leftOk ? "true" : "false", rightOk ? "true" : "false",
       pelvicOk ? "true" : "false", thoraxOk ? "true" : "false", handOk ? "true" : "false",
       (int)currentError, isJerkAlert ? "true" : "false",
-      (int)leftBatt, (int)rightBatt, (int)pelvicBatt, (int)thoraxBatt, (int)masterBatt, (int)handBatt
+      (int)leftBatt, (int)rightBatt, (int)pelvicBatt, (int)thoraxBatt, (int)masterBatt, (int)handBatt,
+      (unsigned)rxRate[S_LEFT], (unsigned)rxRate[S_RIGHT], (unsigned)rxRate[S_PELVIC],
+      (unsigned)rxRate[S_THORAX], (unsigned)rxRate[S_HAND], (unsigned)ackErrRate
     );
     server.send(200, "application/json", buf);
 }
@@ -164,6 +182,7 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
     handAz       = handData.accel_z;
     if (handData.battery_level > 0) handBatt = handData.battery_level;
     lastSeenHand = millis();
+    rxCount[S_HAND]++;
 
     // --- CALCULATE LEAD SMOOTHNESS / JERK FOR THE HAND ---
     float dWeight = fabsf(handWeight - prevHandWeight);
@@ -180,10 +199,13 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
     float accelJerk = sqrtf(dAx*dAx + dAy*dAy + dAz*dAz);
     float fuehrungshaerteRaw = (dWeight / 50.0f) + (accelJerk * 15.0f);
 
-    if (fuehrungshaerteRaw > 12.0) {
-      isJerkAlert = true;
-    } else {
-      isJerkAlert = false;
+    // Latch (cleared in loop() after ALERT_HOLD_MS) — a one-packet spike must survive until the next poll.
+    if (fuehrungshaerteRaw > 12.0f) {
+      uint32_t t = millis();
+      portENTER_CRITICAL(&alertMux);
+      isJerkAlert   = true;
+      jerkAlertTime = t;
+      portEXIT_CRITICAL(&alertMux);
     }
   } else if (len >= 12) {
     struct_imu_data footData;
@@ -202,6 +224,7 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
       leftAccelX   = footData.accel_x;
       if (footData.battery_level > 0) leftBatt = footData.battery_level;
       lastSeenLeft = millis();
+      rxCount[S_LEFT]++;
     } else if (footData.foot_id == 4) {
       pelvicGyro   = footData.gyro_roll;
       pelvicAccel  = footData.accel_z;
@@ -210,6 +233,7 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
       pelvicAccelX = footData.accel_x;
       if (footData.battery_level > 0) pelvicBatt = footData.battery_level;
       lastSeenPelvic = millis();
+      rxCount[S_PELVIC]++;
     } else if (footData.foot_id == 5) {
       // Thorax (upper trunk) — same axis mapping as pelvis (identical hardware & mounting)
       thoraxGyro   = footData.gyro_roll;
@@ -219,7 +243,8 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
       thoraxAccelX = footData.accel_x;
       if (footData.battery_level > 0) thoraxBatt = footData.battery_level;
       lastSeenThorax = millis();
-    } else {
+      rxCount[S_THORAX]++;
+    } else if (footData.foot_id == 2) {
       rightGyro     = footData.gyro_x;
       rightAccel    = footData.accel_z;
       rightAccelY   = footData.accel_y;
@@ -227,16 +252,24 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
       rightAccelX   = footData.accel_x;
       if (footData.battery_level > 0) rightBatt = footData.battery_level;
       lastSeenRight = millis();
+      rxCount[S_RIGHT]++;
+    } else {
+      return; // unknown sensor ID — previously landed in the right-foot slot; ignore and do not ACK
     }
 
     if (footData.foot_id != 4 && footData.foot_id != 5 && accelVal > ACCEL_MAX && gyroVal < GYRO_MIN) {
+      uint32_t t = millis();
+      portENTER_CRITICAL(&alertMux);
       if (isLeft) {
         currentError = (currentError == ERR_RIGHT) ? ERR_BOTH : ERR_LEFT;
       } else {
         currentError = (currentError == ERR_LEFT) ? ERR_BOTH : ERR_RIGHT;
       }
-      errorStartTime = millis();
+      errorStartTime = t;
+      portEXIT_CRITICAL(&alertMux);
     }
+  } else {
+    return; // too short for any known packet type — ignore and do not ACK
   }
 
   // --- HANDSHAKE / SEND ACKNOWLEDGEMENT BACK ---
@@ -252,7 +285,9 @@ void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
 
   ackPacket.master_channel = WiFi.channel();
   ackPacket.confirmed = 1;
-  esp_now_send(src_mac, (uint8_t *)&ackPacket, sizeof(ackPacket));
+  if (esp_now_send(src_mac, (uint8_t *)&ackPacket, sizeof(ackPacket)) != ESP_OK) {
+    ackErrCount++; // typically ESP_ERR_ESPNOW_NO_MEM: TX queue full → radio channel saturated
+  }
 }
 
 void setup() {
@@ -340,8 +375,10 @@ void setup() {
 
   delay(500);
 
-    server.on("/", []() { server.send(200, "text/html", HTML_PAGE); });
-    server.on("/solo", []() { server.send(200, "text/html", HTML_SOLO_PAGE); });
+    // send_P streams the pages straight from flash. send(code, type, const char*) would first copy
+    // the whole page into a heap String (142 KB for /solo) on every page load.
+    server.on("/", []() { server.send_P(200, "text/html", HTML_PAGE, sizeof(HTML_PAGE) - 1); });
+    server.on("/solo", []() { server.send_P(200, "text/html", HTML_SOLO_PAGE, sizeof(HTML_SOLO_PAGE) - 1); });
     server.on("/data", handleData);
     server.on("/tare", handleTare);
     server.begin();
@@ -368,11 +405,32 @@ void loop() {
     M5.Power.powerOff();
   }
 
-  if (currentError != NONE && (millis() - errorStartTime > 200)) {
-    currentError = NONE;
-  }
-
   uint32_t now = millis();
+
+  // Release latched alerts after ALERT_HOLD_MS (see alertMux)
+  portENTER_CRITICAL(&alertMux);
+  if (currentError != NONE && (now - errorStartTime > ALERT_HOLD_MS)) currentError = NONE;
+  if (isJerkAlert && (now - jerkAlertTime > ALERT_HOLD_MS)) isJerkAlert = false;
+  portEXIT_CRITICAL(&alertMux);
+
+  // Packets/s per sensor — once per second from the callback's cumulative counters
+  {
+    static uint32_t lastRateCalc = 0;
+    static uint32_t prevRx[S_COUNT] = {0};
+    static uint32_t prevAckErr = 0;
+    uint32_t elapsed = now - lastRateCalc;
+    if (elapsed >= 1000) {
+      lastRateCalc = now;
+      for (int i = 0; i < S_COUNT; i++) {
+        uint32_t c = rxCount[i];
+        rxRate[i] = (uint16_t)((c - prevRx[i]) * 1000UL / elapsed);
+        prevRx[i] = c;
+      }
+      uint32_t e = ackErrCount;
+      ackErrRate = (uint16_t)((e - prevAckErr) * 1000UL / elapsed);
+      prevAckErr = e;
+    }
+  }
   bool leftOnline   = (now - lastSeenLeft   < SENSOR_TIMEOUT_MS);
   bool rightOnline  = (now - lastSeenRight  < SENSOR_TIMEOUT_MS);
   bool handOnline   = (now - lastSeenHand   < SENSOR_TIMEOUT_MS);

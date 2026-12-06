@@ -358,6 +358,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                 <button id="levelBtn" class="audio-toggle" style="background: rgba(46, 160, 67, 0.6);" onclick="cycleLevel()">👤 BEG</button>
                 <button id="roleBtn"  class="audio-toggle" style="background: rgba(30,120,220,0.6);"  onclick="toggleRole()">👤 LEADER</button>
                 <button id="dbgBtn"   class="audio-toggle" style="background: rgba(80,80,80,0.5); display:none;" onclick="toggleDebug()">🔍 DBG</button>
+                <button id="logBtn"   class="audio-toggle" style="background: rgba(80,80,80,0.5); display:none;" onclick="toggleLog()">⏺ LOG</button>
             </div>
         </header>
 
@@ -786,11 +787,70 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         let heelBallActive = false, heelBallFoot = '', heelBallStart = 0, heelBallWindowMs = 500;
         let heelBallSamples = [];
 
+        // --- DIAGNOSTICS: real poll rate + raw /data recording ---
+        // Developer tool (shown via /solo?dev=1). Measures the ACTUAL interval between /data responses
+        // (the DSP below still assumes dt = 20 ms) and records every raw response as CSV, so thresholds
+        // can later be re-tuned offline against the same recordings. Columns: t_ms, poll_dt_ms,
+        // fetch_err (failed fetches since start), then all /data fields incl. the master's rx* packet rates.
+        let pollLastT = 0, pollWinStart = 0, pollCount = 0, pollHz = 0, fetchErrCount = 0;
+        let logActive = false, logRows = [], logKeys = null, logStartT = 0;
+        const LOG_MAX_ROWS = 30000; // ≈ 10 min at 50 Hz — auto-stop to bound phone memory
+
+        function notePoll(data) {
+            const t = performance.now();
+            const dtMs = pollLastT ? t - pollLastT : 0;
+            pollLastT = t;
+            if (!pollWinStart) pollWinStart = t;
+            pollCount++;
+            if (t - pollWinStart >= 1000) {
+                pollHz = pollCount * 1000 / (t - pollWinStart);
+                pollCount = 0; pollWinStart = t;
+                updateLogBtn();
+            }
+            if (logActive) {
+                if (!logKeys) logKeys = Object.keys(data);
+                const vals = logKeys.map(k => { const v = data[k]; return v === true ? 1 : v === false ? 0 : (v ?? ''); });
+                logRows.push((t - logStartT).toFixed(1) + ',' + dtMs.toFixed(1) + ',' + fetchErrCount + ',' + vals.join(','));
+                if (logRows.length >= LOG_MAX_ROWS) toggleLog();
+            }
+        }
+
+        function updateLogBtn() {
+            const btn = document.getElementById('logBtn');
+            if (!btn || btn.style.display === 'none') return;
+            const hz = pollHz.toFixed(1) + ' Hz';
+            btn.innerText = logActive ? '⏹ ' + hz + ' · ' + logRows.length : '⏺ LOG · ' + hz;
+        }
+
+        function toggleLog() {
+            const btn = document.getElementById('logBtn');
+            if (!logActive) {
+                logActive = true; logRows = []; logKeys = null; logStartT = performance.now(); fetchErrCount = 0;
+                if (btn) btn.style.background = 'rgba(220,20,60,0.75)';
+                updateLogBtn();
+                return;
+            }
+            logActive = false;
+            if (btn) btn.style.background = 'rgba(80,80,80,0.5)';
+            updateLogBtn();
+            if (!logRows.length || !logKeys) return;
+            const csv = 't_ms,poll_dt_ms,fetch_err,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
+            logRows = [];
+            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'wcs-data-' + new Date().toISOString().replace(/[:.]/g, '-') + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+        }
+
         function fetchStream() {
             fetch('/data')
                 .then(res => res.json())
                 .then(data => {
-                    let dt = 0.02; // 20ms
+                    notePoll(data);
+                    let dt = 0.02; // 20ms — nominal; see notePoll() for the measured interval
                     let now = Date.now();
 
                                         let gPitchL = data.lG   ?? 0;
@@ -1898,7 +1958,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     drawPitchChart();
                     setTimeout(fetchStream, 20);
                 })
-                .catch(() => setTimeout(fetchStream, 100));
+                .catch(() => { fetchErrCount++; setTimeout(fetchStream, 100); });
         }
 
     function drawPitchChart() {
@@ -1995,6 +2055,12 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
     }
 
     applyLevel(currentLevel);
+
+    // Developer tools (LOG + DBG) stay hidden for dancers — open /solo?dev=1 to show them.
+    if (new URLSearchParams(location.search).get('dev') === '1') {
+        ['dbgBtn', 'logBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'inline-block'; });
+        updateLogBtn();
+    }
 </script>
 </body>
 </html>
