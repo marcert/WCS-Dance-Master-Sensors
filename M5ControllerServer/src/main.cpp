@@ -14,34 +14,8 @@
 #include "index.h"
 #include "solo.h"
 
-// --- DATA STRUCTURE FOR FEET (ID 1 & 2) ---
-typedef struct struct_imu_data {
-  uint8_t foot_id;       // 1 = Left, 2 = Right, 4 = Pelvic
-  float gyro_x;          // Pitch rotation (gy — roll-off)
-  float accel_z;         // Z-acceleration (impact)
-  float accel_y;         // Longitudinal acceleration (forward/backward)
-  float gyro_roll;       // Lateral roll rotation (gx — pronation/supination)
-  float accel_x;         // Lateral acceleration (for 3D impact magnitude)
-  uint8_t battery_level; // 0–100 %; updated every ~30 s, 0 = not yet read
-} struct_imu_data;
-
-// --- DATA STRUCTURE FOR HAND/SCALE (ID 3) ---
-typedef struct struct_hand_data {
-  uint8_t hand_id;       // 3 = Hand / Scale
-  float weight;          // Push/Pull in grams
-  float accel_x;
-  float accel_y;
-  float accel_z;
-  uint8_t battery_level; // 0–100 %; updated every ~5 s, 0 = not yet read
-} struct_hand_data;
-
-// --- DATA STRUCTURE FOR HANDSHAKE / CHANNEL CONFIRMATION ---
-typedef struct struct_handshake_ack {
-  uint8_t master_channel;
-  uint8_t confirmed;
-} struct_handshake_ack;
-
-struct_handshake_ack ackPacket;
+// Sensor radio protocol v2 (packet layouts, IDs, handshake) — shared with every sensor firmware
+#include "wcs_protocol.h"
 
 // --- THRESHOLDS FOR ERROR ALARM (FEET) ---
 const float GYRO_MIN  = 80.0f;   // Degrees/second (minimum roll-off)
@@ -77,18 +51,34 @@ volatile uint32_t errorStartTime = 0;
 
 // Alerts are SET in the ESP-NOW callback (Wi-Fi task, core 0) and CLEARED in loop() (core 1).
 // Both sides hold this lock so a fresh alert can never be wiped by a concurrent clear.
-// Each alert stays latched for ALERT_HOLD_MS so the 50 Hz WebSocket push cannot miss a one-packet event.
+// Each alert stays latched for ALERT_HOLD_MS so the 50 Hz WebSocket push cannot miss a one-sample event.
 portMUX_TYPE alertMux = portMUX_INITIALIZER_UNLOCKED;
 const uint32_t ALERT_HOLD_MS = 200;
 
-// --- DIAGNOSTICS: ESP-NOW packets received per sensor ---
-// Counters are only ever incremented by the ESP-NOW callback (single writer); loop() derives
-// packets/s once per second. Exposed in /data as rxL/rxR/rxP/rxT/rxH (+ ackErr = failed ACK sends/s).
+// --- DIAGNOSTICS: ESP-NOW packets received and lost per sensor ---
+// Counters are only ever written by the ESP-NOW callback (single writer); loop() derives packets/s
+// once per second. Exposed in /data and the push as rxL/rxR/rxP/rxT/rxH (received/s) and
+// lsL/lsR/lsP/lsT/lsH (lost/s = gaps in the packets' sequence numbers). "Lost" covers packets that
+// failed on air after the MAC retries AND packets a sensor never sent because it had no link —
+// either way that data is missing. An IMU node sends 50 packets/s (2 samples each).
 enum SensorSlot { S_LEFT = 0, S_RIGHT, S_HAND, S_PELVIC, S_THORAX, S_COUNT };
 volatile uint32_t rxCount[S_COUNT] = {0};
-volatile uint32_t ackErrCount = 0;
+volatile uint32_t lostCount[S_COUNT] = {0};
 uint16_t rxRate[S_COUNT] = {0};
-uint16_t ackErrRate = 0;
+uint16_t lossRate[S_COUNT] = {0};
+
+// Last sequence number per sensor (callback only)
+bool     seqValid[S_COUNT] = {false};
+uint16_t lastSeq[S_COUNT]  = {0};
+const uint16_t SEQ_MAX_GAP = 500;  // larger jump = sensor restarted (or > 10 s gap): resync, do not count
+
+// Hand unit MAC, learned from its packets, so a tare can be sent unicast (MAC-level ACK + retries)
+// instead of broadcast. Written in the ESP-NOW callback, read by the web server task.
+portMUX_TYPE handMacMux = portMUX_INITIALIZER_UNLOCKED;
+uint8_t handMac[6] = {0};
+bool handMacKnown = false;
+
+const uint8_t BROADCAST_MAC[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 
 // --- WEB SERVER (port 80) + 50 Hz WEBSOCKET PUSH (/ws) ---
@@ -104,20 +94,38 @@ AsyncWebSocket ws("/ws");
 const uint32_t PUSH_INTERVAL_MS = 20;  // 50 Hz — the dt the dashboards' DSP is written for
 uint32_t pushSeq = 0;                  // snapshot counter sent as "seq": gaps = snapshots a client missed
 
+// Register an ESP-NOW peer (needed only for sending). Channel 0 = the radio's current channel, so
+// the peer stays valid if the home WiFi moves the master to another channel.
+void addEspNowPeer(const uint8_t *mac) {
+  if (esp_now_is_peer_exist(mac)) return;
+  esp_now_peer_info_t peer;
+  memset(&peer, 0, sizeof(peer));
+  memcpy(peer.peer_addr, mac, 6);
+  peer.channel = 0;
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = false;
+  esp_now_add_peer(&peer);
+}
+
 // Web server Endpoint: Trigger hardware tare on scale sensor
 void handleTare(AsyncWebServerRequest *request) {
-    uint8_t tare_cmd = 0xA1;
-    uint8_t bcast[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-    esp_now_peer_info_t peerTemp;
-    memset(&peerTemp, 0, sizeof(peerTemp));
-    memcpy(peerTemp.peer_addr, bcast, 6);
-    peerTemp.channel = WiFi.channel();
-    peerTemp.encrypt = false;
-    if (!esp_now_is_peer_exist(bcast)) {
-        esp_now_add_peer(&peerTemp);
-    }
-    esp_now_send(bcast, &tare_cmd, 1);
-    request->send(200, "text/plain", "OK");
+  WcsTare tare;
+  wcsFillHeader(tare.h, WCS_MSG_TARE, WCS_ID_HAND);
+
+  uint8_t mac[6];
+  bool known;
+  portENTER_CRITICAL(&handMacMux);
+  known = handMacKnown;
+  memcpy(mac, handMac, 6);
+  portEXIT_CRITICAL(&handMacMux);
+
+  if (known) {
+    addEspNowPeer(mac);
+    esp_now_send(mac, (const uint8_t *)&tare, sizeof(tare));  // unicast: acknowledged + retried by the MAC
+  } else {
+    esp_now_send(BROADCAST_MAC, (const uint8_t *)&tare, sizeof(tare));  // hand not heard yet
+  }
+  request->send(200, "text/plain", "OK");
 }
 
 // Snapshot of all live values as JSON — sent by the WebSocket push and by the /data endpoint.
@@ -161,7 +169,7 @@ size_t buildDataJson(char *buf, size_t bufSize) {
     float sendAz   = handOk  ? handAz     : 1.0f;
 
     int n = snprintf(buf, bufSize,
-      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d,\"rxL\":%u,\"rxR\":%u,\"rxP\":%u,\"rxT\":%u,\"rxH\":%u,\"ackErr\":%u,\"ms\":%lu,\"seq\":%lu}",
+      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d,\"rxL\":%u,\"rxR\":%u,\"rxP\":%u,\"rxT\":%u,\"rxH\":%u,\"lsL\":%u,\"lsR\":%u,\"lsP\":%u,\"lsT\":%u,\"lsH\":%u,\"ms\":%lu,\"seq\":%lu}",
       sendLG, sendLA, sendLAy, sendLGr, sendLAx, sendRG, sendRA, sendRAy, sendRGr, sendRAx,
       sendPG, sendPA, sendPAy, sendPYaw, sendPAx, sendTG, sendTA, sendTAy, sendTYaw, sendTAx,
       sendHW, sendAx, sendAy, sendAz,
@@ -170,7 +178,9 @@ size_t buildDataJson(char *buf, size_t bufSize) {
       (int)currentError, isJerkAlert ? "true" : "false",
       (int)leftBatt, (int)rightBatt, (int)pelvicBatt, (int)thoraxBatt, (int)masterBatt, (int)handBatt,
       (unsigned)rxRate[S_LEFT], (unsigned)rxRate[S_RIGHT], (unsigned)rxRate[S_PELVIC],
-      (unsigned)rxRate[S_THORAX], (unsigned)rxRate[S_HAND], (unsigned)ackErrRate,
+      (unsigned)rxRate[S_THORAX], (unsigned)rxRate[S_HAND],
+      (unsigned)lossRate[S_LEFT], (unsigned)lossRate[S_RIGHT], (unsigned)lossRate[S_PELVIC],
+      (unsigned)lossRate[S_THORAX], (unsigned)lossRate[S_HAND],
       (unsigned long)now, (unsigned long)pushSeq
     );
     if (n < 0) return 0;
@@ -196,7 +206,144 @@ void onWsEvent(AsyncWebSocket *wsServer, AsyncWebSocketClient *client, AwsEventT
   }
 }
 
-// ESP-NOW Receive Callback with automatic acknowledgement
+// Sensor ID → diagnostics slot (-1 = unknown ID)
+int slotForSensor(uint8_t id) {
+  switch (id) {
+    case WCS_ID_LEFT:   return S_LEFT;
+    case WCS_ID_RIGHT:  return S_RIGHT;
+    case WCS_ID_HAND:   return S_HAND;
+    case WCS_ID_PELVIS: return S_PELVIC;
+    case WCS_ID_THORAX: return S_THORAX;
+    default:            return -1;
+  }
+}
+
+// Sequence check for one data packet. Counts the gap since the previous packet as lost.
+// Returns false for a duplicate (same seq again), which must not be applied twice.
+bool acceptSeq(int slot, uint16_t seq) {
+  if (seqValid[slot]) {
+    uint16_t gap = (uint16_t)(seq - lastSeq[slot]);
+    if (gap == 0) return false;
+    if (gap <= SEQ_MAX_GAP) lostCount[slot] += gap - 1;
+  }
+  seqValid[slot] = true;
+  lastSeq[slot] = seq;
+  return true;
+}
+
+// One IMU sample → live values (newest sample wins) + foot impact alert (checked on every sample,
+// so a peak in the older sample of a packet is not missed).
+void applyImuSample(uint8_t id, const WcsImuSample &s) {
+  const float g  = wcsGyroFromWire(s.gyro_x);
+  const float gr = wcsGyroFromWire(s.gyro_roll);
+  const float ax = wcsAccelFromWire(s.accel_x);
+  const float ay = wcsAccelFromWire(s.accel_y);
+  const float az = wcsAccelFromWire(s.accel_z);
+
+  switch (id) {
+    case WCS_ID_LEFT:
+      leftGyro = g;  leftAccel = az;  leftAccelY = ay;  leftGyroRoll = gr;  leftAccelX = ax;
+      break;
+    case WCS_ID_RIGHT:
+      rightGyro = g; rightAccel = az; rightAccelY = ay; rightGyroRoll = gr; rightAccelX = ax;
+      break;
+    case WCS_ID_PELVIS:  // body frame: gyro_x = yaw, gyro_roll = sagittal pitch rate
+      pelvicGyro = gr; pelvicAccel = az; pelvicAccelY = ay; pelvicYaw = g; pelvicAccelX = ax;
+      return;
+    case WCS_ID_THORAX:  // same mapping as the pelvis (identical hardware & mounting)
+      thoraxGyro = gr; thoraxAccel = az; thoraxAccelY = ay; thoraxYaw = g; thoraxAccelX = ax;
+      return;
+    default:
+      return;
+  }
+
+  // Feet only: hard landing (high vertical impact) without roll-off
+  if (fabsf(az) > ACCEL_MAX && fabsf(g) < GYRO_MIN) {
+    const bool isLeft = (id == WCS_ID_LEFT);
+    uint32_t t = millis();
+    portENTER_CRITICAL(&alertMux);
+    if (isLeft) currentError = (currentError == ERR_RIGHT) ? ERR_BOTH : ERR_LEFT;
+    else        currentError = (currentError == ERR_LEFT)  ? ERR_BOTH : ERR_RIGHT;
+    errorStartTime = t;
+    portEXIT_CRITICAL(&alertMux);
+  }
+}
+
+void handleImuPacket(int slot, const uint8_t *data, int len) {
+  if (len < (int)WCS_IMU_PACKET_HEADER_BYTES) return;
+  WcsImuPacket p;
+  memset(&p, 0, sizeof(p));
+  memcpy(&p, data, std::min((size_t)len, sizeof(p)));  // copy: the radio buffer may be unaligned
+  if (p.n < 1 || p.n > WCS_IMU_SAMPLES_PER_PACKET ||
+      len < (int)(WCS_IMU_PACKET_HEADER_BYTES + p.n * sizeof(WcsImuSample))) return;
+  if (!acceptSeq(slot, p.seq)) return;
+
+  for (uint8_t i = 0; i < p.n; i++) applyImuSample(p.h.sensor_id, p.s[i]);  // oldest first
+
+  if (p.battery > 0) {
+    switch (p.h.sensor_id) {
+      case WCS_ID_LEFT:   leftBatt   = p.battery; break;
+      case WCS_ID_RIGHT:  rightBatt  = p.battery; break;
+      case WCS_ID_PELVIS: pelvicBatt = p.battery; break;
+      case WCS_ID_THORAX: thoraxBatt = p.battery; break;
+    }
+  }
+  const uint32_t t = millis();
+  switch (p.h.sensor_id) {
+    case WCS_ID_LEFT:   lastSeenLeft   = t; break;
+    case WCS_ID_RIGHT:  lastSeenRight  = t; break;
+    case WCS_ID_PELVIS: lastSeenPelvic = t; break;
+    case WCS_ID_THORAX: lastSeenThorax = t; break;
+  }
+  rxCount[slot]++;
+}
+
+void handleHandPacket(const uint8_t *mac, const uint8_t *data, int len) {
+  if (len < (int)sizeof(WcsHandPacket)) return;
+  WcsHandPacket p;
+  memcpy(&p, data, sizeof(p));
+  if (!acceptSeq(S_HAND, p.seq)) return;
+
+  handWeight = p.weight;
+  handAx     = wcsAccelFromWire(p.accel_x);
+  handAy     = wcsAccelFromWire(p.accel_y);
+  handAz     = wcsAccelFromWire(p.accel_z);
+  if (p.battery > 0) handBatt = p.battery;
+  lastSeenHand = millis();
+  rxCount[S_HAND]++;
+
+  portENTER_CRITICAL(&handMacMux);
+  memcpy(handMac, mac, 6);
+  handMacKnown = true;
+  portEXIT_CRITICAL(&handMacMux);
+
+  // --- CALCULATE LEAD SMOOTHNESS / JERK FOR THE HAND ---
+  float dWeight = fabsf(handWeight - prevHandWeight);
+  prevHandWeight = handWeight;
+
+  float dAx = handAx - prevHandAx;
+  float dAy = handAy - prevHandAy;
+  float dAz = handAz - prevHandAz;
+
+  prevHandAx = handAx;
+  prevHandAy = handAy;
+  prevHandAz = handAz;
+
+  float accelJerk = sqrtf(dAx*dAx + dAy*dAy + dAz*dAz);
+  float fuehrungshaerteRaw = (dWeight / 50.0f) + (accelJerk * 15.0f);
+
+  // Latch (cleared in loop() after ALERT_HOLD_MS) — a one-packet spike must survive until the next push.
+  if (fuehrungshaerteRaw > 12.0f) {
+    uint32_t t = millis();
+    portENTER_CRITICAL(&alertMux);
+    isJerkAlert   = true;
+    jerkAlertTime = t;
+    portEXIT_CRITICAL(&alertMux);
+  }
+}
+
+// ESP-NOW receive callback (Wi-Fi task). Protocol v2: data packets are unicast and acknowledged by
+// the WiFi MAC itself — the master only answers a sensor's HELLO (channel search).
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
 void OnDataRecv(const esp_now_recv_info_t *recv_info, const uint8_t *data, int len) {
   const uint8_t *src_mac = recv_info->src_addr;
@@ -204,125 +351,29 @@ void OnDataRecv(const esp_now_recv_info_t *recv_info, const uint8_t *data, int l
 void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
   const uint8_t *src_mac = mac_addr;
 #endif
+  WcsHeader h;
+  if (!wcsParseHeader(data, len, h)) return;  // not protocol v2 (e.g. a sensor with old firmware)
+  const int slot = slotForSensor(h.sensor_id);
+  if (slot < 0) return;
 
-      // --- DATA PROCESSING — dispatch by sensor ID (first byte) ---
-  if (len >= 1 && data[0] == 3) {
-    // Hand/Scale sensor (ID 3)
-    struct_hand_data handData;
-    memset(&handData, 0, sizeof(handData));
-    memcpy(&handData, data, std::min((size_t)len, sizeof(handData)));
-
-    handWeight   = handData.weight;
-    handAx       = handData.accel_x;
-    handAy       = handData.accel_y;
-    handAz       = handData.accel_z;
-    if (handData.battery_level > 0) handBatt = handData.battery_level;
-    lastSeenHand = millis();
-    rxCount[S_HAND]++;
-
-    // --- CALCULATE LEAD SMOOTHNESS / JERK FOR THE HAND ---
-    float dWeight = fabsf(handWeight - prevHandWeight);
-    prevHandWeight = handWeight;
-
-    float dAx = handAx - prevHandAx;
-    float dAy = handAy - prevHandAy;
-    float dAz = handAz - prevHandAz;
-
-    prevHandAx = handAx;
-    prevHandAy = handAy;
-    prevHandAz = handAz;
-
-    float accelJerk = sqrtf(dAx*dAx + dAy*dAy + dAz*dAz);
-    float fuehrungshaerteRaw = (dWeight / 50.0f) + (accelJerk * 15.0f);
-
-    // Latch (cleared in loop() after ALERT_HOLD_MS) — a one-packet spike must survive until the next poll.
-    if (fuehrungshaerteRaw > 12.0f) {
-      uint32_t t = millis();
-      portENTER_CRITICAL(&alertMux);
-      isJerkAlert   = true;
-      jerkAlertTime = t;
-      portEXIT_CRITICAL(&alertMux);
+  switch (h.type) {
+    case WCS_MSG_HELLO: {
+      // Unicast reply with our channel; the sensor learns our MAC from it and sends data unicast
+      addEspNowPeer(src_mac);
+      WcsHelloAck ack;
+      wcsFillHeader(ack.h, WCS_MSG_HELLO_ACK, h.sensor_id);
+      ack.channel = WiFi.channel();
+      esp_now_send(src_mac, (const uint8_t *)&ack, sizeof(ack));
+      break;
     }
-  } else if (len >= 12) {
-    struct_imu_data footData;
-    memset(&footData, 0, sizeof(footData));
-    memcpy(&footData, data, std::min((size_t)len, sizeof(footData)));
-
-    bool isLeft = (footData.foot_id == 1);
-    float gyroVal  = fabsf(footData.gyro_x);
-    float accelVal = fabsf(footData.accel_z);
-
-    if (isLeft) {
-      leftGyro     = footData.gyro_x;
-      leftAccel    = footData.accel_z;
-      leftAccelY   = footData.accel_y;
-      leftGyroRoll = footData.gyro_roll;
-      leftAccelX   = footData.accel_x;
-      if (footData.battery_level > 0) leftBatt = footData.battery_level;
-      lastSeenLeft = millis();
-      rxCount[S_LEFT]++;
-    } else if (footData.foot_id == 4) {
-      pelvicGyro   = footData.gyro_roll;
-      pelvicAccel  = footData.accel_z;
-      pelvicAccelY = footData.accel_y;
-      pelvicYaw    = footData.gyro_x;
-      pelvicAccelX = footData.accel_x;
-      if (footData.battery_level > 0) pelvicBatt = footData.battery_level;
-      lastSeenPelvic = millis();
-      rxCount[S_PELVIC]++;
-    } else if (footData.foot_id == 5) {
-      // Thorax (upper trunk) — same axis mapping as pelvis (identical hardware & mounting)
-      thoraxGyro   = footData.gyro_roll;
-      thoraxAccel  = footData.accel_z;
-      thoraxAccelY = footData.accel_y;
-      thoraxYaw    = footData.gyro_x;
-      thoraxAccelX = footData.accel_x;
-      if (footData.battery_level > 0) thoraxBatt = footData.battery_level;
-      lastSeenThorax = millis();
-      rxCount[S_THORAX]++;
-    } else if (footData.foot_id == 2) {
-      rightGyro     = footData.gyro_x;
-      rightAccel    = footData.accel_z;
-      rightAccelY   = footData.accel_y;
-      rightGyroRoll = footData.gyro_roll;
-      rightAccelX   = footData.accel_x;
-      if (footData.battery_level > 0) rightBatt = footData.battery_level;
-      lastSeenRight = millis();
-      rxCount[S_RIGHT]++;
-    } else {
-      return; // unknown sensor ID — previously landed in the right-foot slot; ignore and do not ACK
-    }
-
-    if (footData.foot_id != 4 && footData.foot_id != 5 && accelVal > ACCEL_MAX && gyroVal < GYRO_MIN) {
-      uint32_t t = millis();
-      portENTER_CRITICAL(&alertMux);
-      if (isLeft) {
-        currentError = (currentError == ERR_RIGHT) ? ERR_BOTH : ERR_LEFT;
-      } else {
-        currentError = (currentError == ERR_LEFT) ? ERR_BOTH : ERR_RIGHT;
-      }
-      errorStartTime = t;
-      portEXIT_CRITICAL(&alertMux);
-    }
-  } else {
-    return; // too short for any known packet type — ignore and do not ACK
-  }
-
-  // --- HANDSHAKE / SEND ACKNOWLEDGEMENT BACK ---
-  esp_now_peer_info_t peerTemp;
-  memset(&peerTemp, 0, sizeof(peerTemp));
-  memcpy(peerTemp.peer_addr, src_mac, 6);
-  peerTemp.channel = WiFi.channel();
-  peerTemp.encrypt = false;
-
-  if (!esp_now_is_peer_exist(src_mac)) {
-    esp_now_add_peer(&peerTemp);
-  }
-
-  ackPacket.master_channel = WiFi.channel();
-  ackPacket.confirmed = 1;
-  if (esp_now_send(src_mac, (uint8_t *)&ackPacket, sizeof(ackPacket)) != ESP_OK) {
-    ackErrCount++; // typically ESP_ERR_ESPNOW_NO_MEM: TX queue full → radio channel saturated
+    case WCS_MSG_IMU:
+      if (slot != S_HAND) handleImuPacket(slot, data, len);
+      break;
+    case WCS_MSG_HAND:
+      if (slot == S_HAND) handleHandPacket(src_mac, data, len);
+      break;
+    default:
+      break;
   }
 }
 
@@ -408,6 +459,7 @@ void setup() {
   esp_wifi_set_promiscuous(false);
 
   esp_now_register_recv_cb(OnDataRecv);
+  addEspNowPeer(BROADCAST_MAC);  // tare fallback while the hand unit's MAC is not known yet
 
   delay(500);
 
@@ -454,11 +506,11 @@ void loop() {
   if (isJerkAlert && (now - jerkAlertTime > ALERT_HOLD_MS)) isJerkAlert = false;
   portEXIT_CRITICAL(&alertMux);
 
-  // Packets/s per sensor — once per second from the callback's cumulative counters
+  // Packets/s received and lost per sensor — once per second from the callback's cumulative counters
   {
     static uint32_t lastRateCalc = 0;
     static uint32_t prevRx[S_COUNT] = {0};
-    static uint32_t prevAckErr = 0;
+    static uint32_t prevLost[S_COUNT] = {0};
     uint32_t elapsed = now - lastRateCalc;
     if (elapsed >= 1000) {
       lastRateCalc = now;
@@ -466,10 +518,10 @@ void loop() {
         uint32_t c = rxCount[i];
         rxRate[i] = (uint16_t)((c - prevRx[i]) * 1000UL / elapsed);
         prevRx[i] = c;
+        uint32_t l = lostCount[i];
+        lossRate[i] = (uint16_t)((l - prevLost[i]) * 1000UL / elapsed);
+        prevLost[i] = l;
       }
-      uint32_t e = ackErrCount;
-      ackErrRate = (uint16_t)((e - prevAckErr) * 1000UL / elapsed);
-      prevAckErr = e;
       ws.cleanupClients(); // free closed WebSocket connections (and cap the client count)
     }
   }

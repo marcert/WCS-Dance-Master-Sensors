@@ -15,16 +15,16 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
 ```text
  +--------------------------+           +--------------------------+
  |  Left Foot Sensor (ID 1) |           | Right Foot Sensor (ID 2) |
- |  M5Stick S3 @ 200 Hz     |           | M5Stick S3 @ 200 Hz      |
+ |  M5Stick S3 @ 100 Hz     |           | M5Stick S3 @ 100 Hz      |
  |  Inverted aY Mounting    |           | Standard Mounting        |
  +------------+-------------+           +------------+-------------+
               |                                      |
               +-----------------+  +-----------------+
-                                |  |  ESP-NOW (5 ms Interval)
+                                |  |  ESP-NOW (2 samples / 20 ms)
                                 v  v
  +------------------------+   +-+------------------------------+
  | Pelvis Sensor (opt.)   |-->|  Central Master Unit (Gateway) |
- | ID: 4 | M5Stick @ 200Hz|   |  M5Stick S3 Web Server         |
+ | ID: 4 | M5Stick @ 100Hz|   |  M5Stick S3 Web Server         |
  +------------------------+   +----------------+---------------+
                                                |
                                                | WebSocket JSON push (`/ws`) @ 50 Hz
@@ -36,9 +36,9 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
                               +--------------------------------+
 ```
 
-* **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware operates at **200 Hz (5 ms sampling interval)** to capture ultra-fast transient impact peaks during heel-strikes and toe-landings.
-* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 200 Hz. Enables hip activation, lateral stability, hip–foot coupling, vertical bounce, pelvic tilt, Anchor Settle, and Hip Settle analysis. When absent, the dashboard operates normally without pelvis cards.
-* **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 200 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
+* **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware samples on a fixed **100 Hz (10 ms) schedule** — the output data rate of the BMI270 accelerometer as M5Unified configures it — and sends 2 samples per ESP-NOW packet (protocol v2, `shared/wcs_protocol.h`). The master uses the newest sample for each 50 Hz snapshot but checks every sample for the impact alert.
+* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, hip–foot coupling, vertical bounce, pelvic tilt, Anchor Settle, and Hip Settle analysis. When absent, the dashboard operates normally without pelvis cards.
+* **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 100 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
 * **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). The dashboard takes the time step of each processing step from `ms`, so irregular push spacing does not distort its filters. The `/data` endpoint returns the same snapshot on request.
 * **Web Dashboard (`/solo`):** Client-side JavaScript executes state machine filtering, direction mapping, pitch integration, stance timeline calculations, and Web Audio API feedback.
 
@@ -449,7 +449,7 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
 
 ## 6. Pelvis Metrics (Solo Dashboard)
 
-When the pelvis sensor (ID 4) is connected, the Solo Dashboard displays six additional badge cards derived from pelvic kinematics. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 200 Hz.
+When the pelvis sensor (ID 4) is connected, the Solo Dashboard displays six additional badge cards derived from pelvic kinematics. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
 
 ### gYaw Curve in the Live Roll-off Dynamics Graph
 
@@ -649,7 +649,7 @@ where each component score is normalised to 0–100 from its respective badge st
 
 > **⚠ Provisional.** The thorax sensor (ID 5) and every threshold below are new and **not yet WCS-validated**. Treat all numbers as calibration starting points, to be tuned against your own recordings via the usual validation-prompt workflow. Only the qualitative behaviour is settled; the exact bands will move.
 
-When the thorax sensor is online, four rows appear in the top-left card (shared with the pelvis rows; the card shows whenever the pelvis **or** thorax sensor is online). Worn high on the upper back (C7–T1), mounted like the pelvis node, streaming vertical `tA`, sagittal `tAy`, lateral `tAx` accel and `tYaw`/`tG` gyro at 200 Hz.
+When the thorax sensor is online, four rows appear in the top-left card (shared with the pelvis rows; the card shows whenever the pelvis **or** thorax sensor is online). Worn high on the upper back (C7–T1), mounted like the pelvis node, streaming vertical `tA`, sagittal `tAy`, lateral `tAx` accel and `tYaw`/`tG` gyro at 100 Hz.
 
 **Design principle — drift-free only.** Poise uses **gravity-referenced pitch/roll** (from the accelerometer) and **acceleration variance**; it deliberately uses **no integrated yaw** (which drifts without a magnetometer). Torso–pelvis axial separation / counter-body-movement is therefore *not* implemented here — see §7.5.
 

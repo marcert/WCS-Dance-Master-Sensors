@@ -15,16 +15,16 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
 ```text
  +--------------------------+           +--------------------------+
  |  Linker Fußsensor (ID 1) |           | Rechter Fußsensor (ID 2) |
- |  M5Stick S3 @ 200 Hz     |           | M5Stick S3 @ 200 Hz      |
+ |  M5Stick S3 @ 100 Hz     |           | M5Stick S3 @ 100 Hz      |
  |  Invertierte aY-Montage  |           | Standard-Montage         |
  +------------+-------------+           +------------+-------------+
               |                                      |
               +-----------------+  +-----------------+
-                                |  |  ESP-NOW (5 ms Intervall)
+                                |  |  ESP-NOW (2 Samples / 20 ms)
                                 v  v
  +------------------------+   +-+-----------------------------+
  | Beckensensor (opt.)    |-->|  Zentrale Master-Einheit      |
- | ID: 4 | M5Stick @ 200Hz|   |  M5Stick S3 Web-Server        |
+ | ID: 4 | M5Stick @ 100Hz|   |  M5Stick S3 Web-Server        |
  +------------------------+   +---------------+---------------+
                                               |
                                               | WebSocket-JSON-Push (`/ws`) @ 50 Hz
@@ -36,9 +36,9 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
                              +--------------------------------+
 ```
 
-* **Fußknoten (IDs 1 & 2):** M5Stick-S3-Einheiten mit 6-Achsen-IMUs (Inertial Measurement Units, BMI270 / MPU6886). Die Firmware arbeitet mit **200 Hz (5 ms Abtastintervall)**, um ultraschnelle transiente Impulsspitzen bei Fersenaufsatz und Zehenlandungen zu erfassen.
-* **Beckenknoten (ID 4, optional):** Gleiche Hardware, am Kreuzbein auf einem Gürtel getragen. Überträgt 3-Achsen-Beschleunigung (`pA`, `pAy`, `pAx`) und Gier-Gyro (`pYaw`, `pG`) bei 200 Hz. Ermöglicht Hüftaktivierung, seitliche Stabilität, Hüft-Fuß-Kopplung, vertikales Hüpfen, Beckenneigung, Anchor Settle und Hip Settle. Fehlt der Sensor, arbeitet das Dashboard normal ohne Beckenkarten.
-* **Thoraxknoten (ID 5, optional):** Gleiche Hardware, hoch am oberen Rücken (C7–T1) getragen, identisch montiert und achsen-gemappt wie der Beckenknoten. Überträgt `tA`/`tAy`/`tAx`-Beschleunigung und `tYaw`/`tG`-Gyro bei 200 Hz. Ermöglicht die Oberkörper-Poise-Metriken (§7). **Provisorisch — noch nicht WCS-validiert.** Fehlt der Sensor, sind die Torso-Zeilen ausgeblendet.
+* **Fußknoten (IDs 1 & 2):** M5Stick-S3-Einheiten mit 6-Achsen-IMUs (Inertial Measurement Units, BMI270 / MPU6886). Die Firmware tastet in einem festen **100-Hz-Takt (10 ms)** ab — der Ausgaberate des BMI270-Beschleunigungssensors, wie M5Unified ihn konfiguriert — und sendet 2 Samples pro ESP-NOW-Paket (Protokoll v2, `shared/wcs_protocol.h`). Der Master nutzt für jeden 50-Hz-Snapshot das neueste Sample, prüft aber jedes Sample auf den Aufprall-Alarm.
+* **Beckenknoten (ID 4, optional):** Gleiche Hardware, am Kreuzbein auf einem Gürtel getragen. Überträgt 3-Achsen-Beschleunigung (`pA`, `pAy`, `pAx`) und Gier-Gyro (`pYaw`, `pG`) bei 100 Hz. Ermöglicht Hüftaktivierung, seitliche Stabilität, Hüft-Fuß-Kopplung, vertikales Hüpfen, Beckenneigung, Anchor Settle und Hip Settle. Fehlt der Sensor, arbeitet das Dashboard normal ohne Beckenkarten.
+* **Thoraxknoten (ID 5, optional):** Gleiche Hardware, hoch am oberen Rücken (C7–T1) getragen, identisch montiert und achsen-gemappt wie der Beckenknoten. Überträgt `tA`/`tAy`/`tAx`-Beschleunigung und `tYaw`/`tG`-Gyro bei 100 Hz. Ermöglicht die Oberkörper-Poise-Metriken (§7). **Provisorisch — noch nicht WCS-validiert.** Fehlt der Sensor, sind die Torso-Zeilen ausgeblendet.
 * **Zentrale Master-Einheit:** Aggregiert ESP-NOW-Streams und liefert JSON-Datenpakete (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optional `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) an den Browser: alle 20 ms einen Snapshot über den WebSocket `/ws`, jeweils mit Master-Zeitstempel (`ms`) und Zähler (`seq`). Das Dashboard nimmt den Zeitschritt jedes Verarbeitungsschritts aus `ms`, damit unregelmäßige Abstände zwischen den Snapshots seine Filter nicht verfälschen. Der Endpunkt `/data` liefert denselben Snapshot auf Anfrage.
 * **Web-Dashboard (`/solo`):** Clientseitiges JavaScript führt Zustandsmaschinen-Filterung, Richtungszuordnung, Neigungsintegration, Standphasen-Berechnungen und Web-Audio-API-Feedback aus.
 
@@ -546,7 +546,7 @@ Das Solo-Training-Dashboard ist für die mobile Browser-Nutzung optimiert (Table
 
 ## 6. Becken-Metriken (Solo-Dashboard)
 
-Wenn der Beckensensor (ID 4) verbunden ist, zeigt das Solo-Dashboard sechs zusätzliche Badge-Kacheln auf Basis der Beckenkinematik. Der Sensor sitzt auf einem Gürtel am Kreuzbein und überträgt 3-Achsen-Beschleunigung (`pAx`, `pAy`, `pAz`) sowie Gier-Gyro (`pYaw`) mit 200 Hz.
+Wenn der Beckensensor (ID 4) verbunden ist, zeigt das Solo-Dashboard sechs zusätzliche Badge-Kacheln auf Basis der Beckenkinematik. Der Sensor sitzt auf einem Gürtel am Kreuzbein und überträgt 3-Achsen-Beschleunigung (`pAx`, `pAy`, `pAz`) sowie Gier-Gyro (`pYaw`) mit 100 Hz.
 
 ### gYaw-Kurve im Live-Abroll-Dynamik-Graphen
 
@@ -688,7 +688,7 @@ Wird am Ende des Anchor-Settle-Fensters ausgewertet. Verwendet laterale Beckenbe
 
 > **⚠ Provisorisch.** Der Thorax-Sensor (ID 5) und sämtliche Schwellenwerte unten sind neu und **noch nicht WCS-validiert**. Alle Zahlen sind Kalibrier-Startwerte, die über den üblichen Validierungs-Prompt-Workflow an eigenen Aufnahmen justiert werden. Nur das qualitative Verhalten steht fest; die genauen Bänder verschieben sich noch.
 
-Ist der Thorax-Sensor online, erscheinen vier Zeilen in der oberen linken Karte (geteilt mit den Becken-Zeilen; die Karte erscheint, sobald Becken **oder** Thorax online ist). Getragen hoch am oberen Rücken (C7–T1), montiert wie der Beckenknoten, überträgt vertikal `tA`, sagittal `tAy`, lateral `tAx` (Beschleunigung) sowie `tYaw`/`tG` (Gyro) bei 200 Hz.
+Ist der Thorax-Sensor online, erscheinen vier Zeilen in der oberen linken Karte (geteilt mit den Becken-Zeilen; die Karte erscheint, sobald Becken **oder** Thorax online ist). Getragen hoch am oberen Rücken (C7–T1), montiert wie der Beckenknoten, überträgt vertikal `tA`, sagittal `tAy`, lateral `tAx` (Beschleunigung) sowie `tYaw`/`tG` (Gyro) bei 100 Hz.
 
 **Designprinzip — nur driftfrei.** Poise nutzt **schwerkraftreferenziertes Pitch/Roll** (aus dem Beschleunigungssensor) und **Beschleunigungs-Varianz**; bewusst **kein integriertes Yaw** (das ohne Magnetometer driftet). Torso-Becken-Rotationsseparation / Counter-Body-Movement ist daher hier *nicht* implementiert — siehe §7.5.
 
