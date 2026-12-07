@@ -640,15 +640,46 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
     });
     canvasRO.observe(canvas);
 
-    const maxHistory = 100;
+    // --- 100 Hz FRAMES ---
+    // Each push from the master (50/s) carries every IMU sample since the previous push as 100 Hz
+    // frames: "f0" = master time of the first frame, "f" = one array of 20 values per frame, 10 ms
+    // apart, in FRAME_KEYS order. The DSP below runs once per frame; the push's other fields (online
+    // flags, battery, hand unit, alerts) apply to all of its frames.
+    // The DSP's constants were tuned when it ran once per 50 Hz snapshot (TUNED_MS = 20 ms per step).
+    // Per-step constants are converted so they keep their behaviour in TIME: window lengths via
+    // nFrames(ms), IIR weights via emaAlpha(), and sample-to-sample differences are still taken over
+    // 20 ms (LAG frames) so jerk and gyro-change thresholds keep their scale.
+    const FRAME_MS   = 10;
+    const FRAME_S    = FRAME_MS / 1000;
+    const TUNED_MS   = 20;
+    const LAG        = TUNED_MS / FRAME_MS;  // frames per tuned step (2)
+    const FRAME_KEYS = ['lG','lA','lAy','lGr','lAx', 'rG','rA','rAy','rGr','rAx',
+                        'pG','pA','pAy','pYaw','pAx', 'tG','tA','tAy','tYaw','tAx'];
+    function nFrames(ms) { return Math.max(1, Math.round(ms / FRAME_MS)); }
+    // IIR weight per frame with the same time constant as weight `a` per 20 ms step
+    function emaAlpha(a) { return 1 - Math.pow(1 - a, FRAME_MS / TUNED_MS); }
+
+    // Calls fn(data, frameMs) once per frame, with the frame's 20 values written into `data` (so the
+    // DSP reads them like the old snapshot fields). Without "f" (not a push) the snapshot is one frame.
+    function forEachFrame(data, fn) {
+        if (!Array.isArray(data.f)) { fn(data, data.ms); return; }
+        for (let i = 0; i < data.f.length; i++) {
+            const fr = data.f[i];
+            for (let j = 0; j < FRAME_KEYS.length; j++) data[FRAME_KEYS[j]] = fr[j];
+            fn(data, data.f0 + i * FRAME_MS);
+        }
+    }
+
+    const maxHistory = nFrames(2000);  // chart: last 2 s
     let pitchLeftHistory  = new Array(maxHistory).fill(0);
     let pitchRightHistory = new Array(maxHistory).fill(0);
     let gYawHistory       = new Array(maxHistory).fill(0);
 
-        let prevAccelZLeft = 1.0;
-        let prevAccelZRight = 1.0;
-        let prevGyroPitchLeft = 0.0;
-        let prevGyroPitchRight = 0.0;
+        // Values of the previous frame (…1) and of the frame before (…2 = 20 ms ago, see LAG)
+        let prevAccelZLeft = 1.0,  prevAccelZLeft2 = 1.0;
+        let prevAccelZRight = 1.0, prevAccelZRight2 = 1.0;
+        let prevGyroPitchLeft = 0.0,  prevGyroPitchLeft2 = 0.0;
+        let prevGyroPitchRight = 0.0, prevGyroPitchRight2 = 0.0;
         let pitchLeftAngleRaw  = -28.0; // Left sensor aY is physically inverted: rest angle = atan2(-aYL, aZL) ≈ -28°
         let pitchRightAngleRaw =   0.0; // Right sensor rests at ~0° with atan2(aY, aZ) formula
 
@@ -658,8 +689,10 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                 let leftWasOnGround = false, rightWasOnGround = false;
                 let leftLandedAt = 0, rightLandedAt = 0;
                 let lastPowerPushTime = 0;
-                let prevPitchLeftAngle  = -28.0; // T-1 CF angle saved before each frame's CF update
-                let prevPitchRightAngle =   0.0;
+                // "T-1" CF angle = 20 ms before the current frame (one step at the tuned 50 Hz);
+                // lastPitch…Angle = the CF angle one frame (10 ms) ago
+                let prevPitchLeftAngle  = -28.0, lastPitchLeftAngle  = -28.0;
+                let prevPitchRightAngle =   0.0, lastPitchRightAngle =   0.0;
 
                 // Instep pitch offsets
         let leftMountOffset  = -28.0; // Left sensor: aY inverted, rest angle ≈ -28° with atan2(-aYL, aZL)
@@ -678,6 +711,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         // -- delay ramp monitor (tempo-normalised weight transfer timing) --
         let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
         let delayMonStartTime = 0, delayMonConsec = 0;
+        // Tuned: 2 consecutive quiet samples 20 ms apart → 3 frames spanning the same 20 ms
+        const DELAY_QUIET_FRAMES = LAG + 1;
 
                 function tareFootAngles() {
                     // Use the live accel-snapshot angle (not the CF angle) so the offset is
@@ -709,19 +744,20 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
                 let smoothnessBuffer = [];
         let smoothnessAvg = 0;
-        let stanceBuffer = new Array(100).fill(0);
+        let stanceBuffer = new Array(nFrames(2000)).fill(0);  // rolling 2 s stance timeline
         let asiSmoothed = 0;
         let loadingSamples = []; let loadingActive = false; let loadingFoot = "";
         let rollSamples    = []; let rollActive    = false; let rollFoot    = "";
         let brushPending = false; let brushPendingTime = 0; let brushPendingFoot = "";
 
-        // Pre-contact pitch-angle ring buffers — 10 samples at 50 Hz = 200 ms history per foot.
+        // Pre-contact pitch-angle ring buffers — THETA_BUF_LEN frames = 200 ms history per foot.
         // Used to resolve direction in the ambiguous θ zone via pitch-angle trend (dθ).
         // Forward step: θ rises (dorsiflexion during swing) → positive trend.
         // Backward step: θ falls (plantarflexion during swing) → negative trend.
         // Both feet use the calibrated θ convention — no left/right sign inversion required.
         let thetaBufferL = [];
         let thetaBufferR = [];
+        const THETA_BUF_LEN = nFrames(200);
 
         // CF filter warmup — suppress step detection for 2 s after page load
         // while the complementary filter converges to the physical mount angle.
@@ -748,10 +784,10 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         let lastAccelAngleR = 0;
 
         // --- PELVIS METRICS STATE ---
-        let gYawAbsHistory = new Array(25).fill(0);   // rolling |gYawP| — 25 frames = 500ms, for hip activation
-        let aXPHistory     = new Array(50).fill(0);   // rolling aXP — 50 frames = 1s, for slot adherence
-        let aZPDynHistory  = new Array(50).fill(0);   // rolling (aZP−1) — 1s, for vertical bounce
-        let aHorizTHistory = new Array(50).fill(0);   // rolling thorax horizontal accel magnitude — 1s, for top-line quiet
+        let gYawAbsHistory = new Array(nFrames(500)).fill(0);   // rolling |gYawP| — 500 ms, for hip activation
+        let aXPHistory     = new Array(nFrames(1000)).fill(0);  // rolling aXP — 1 s, for slot adherence
+        let aZPDynHistory  = new Array(nFrames(1000)).fill(0);  // rolling (aZP−1) — 1 s, for vertical bounce
+        let aHorizTHistory = new Array(nFrames(1000)).fill(0);  // rolling thorax horizontal accel magnitude — 1 s, for top-line quiet
         let gYawTimedBuf   = [];                      // {t, v} pairs — last 600ms, for hip-foot coupling
         let hipActSmoothed = 0;                       // IIR-smoothed hip activation amplitude
         let pelvicPitchOffset   = 0;                  // zeroed at ZERO press, sagittal tilt reference
@@ -770,10 +806,11 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         function tiltRollDeg(vert, sag, lat)  { return Math.atan2(lat, Math.hypot(vert, sag)) * (180 / Math.PI); }
 
         // --- Grounding metrics state ---
-        let prevAVertP_g = 1.0;
+        let prevAVertP_g = 1.0, prevAVertP_g2 = 1.0;  // pelvis vertical accel 1 and 2 frames ago
         let sdrActive = false, sdrStartTime = 0, sdrFootJerk = 0, sdrPelvisJerkPeak = 0;
         let pdActive = false, pdStartTime = 0, pdMinAz = 2.0, pdMinTime = 0;
-        let rsmActive = false, rsmStartTime = 0, rsmActiveFoot = "L", rsmSum = 0, rsmCount = 0, rsmPrevGPitch = 0;
+        // rsmPrevGPitch = the active foot's gPitch over the last LAG frames (oldest first), since impact
+        let rsmActive = false, rsmStartTime = 0, rsmActiveFoot = "L", rsmSum = 0, rsmCount = 0, rsmPrevGPitch = [];
 
         let anchorSettleActive       = false;            // true while collecting post-anchor pelvis window
         let anchorSettleStartTime    = 0;
@@ -796,14 +833,17 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         let heelBallSamples = [];
 
         // --- DIAGNOSTICS: real stream rate + raw snapshot recording ---
-        // Developer tool (shown via /solo?dev=1). Measures the ACTUAL interval between arriving snapshots
-        // and records every raw snapshot as CSV, so thresholds can later be re-tuned offline against the
-        // same recordings. Columns: t_ms (arrival), poll_dt_ms (arrival interval), stream_err (reconnects +
-        // processing exceptions since start), proc_ms (time the dashboard spent on this snapshot), then all
-        // snapshot fields incl. the master's rx* packet rates and its "ms"/"seq" stamps.
+        // Developer tool (shown via /solo?dev=1). Measures the ACTUAL interval between arriving pushes
+        // and records every sample as CSV, so thresholds can later be re-tuned offline against the same
+        // recordings. ONE ROW PER 100 Hz FRAME. Columns: t_ms (arrival of the push), poll_dt_ms (interval
+        // to the previous push; 0 on the push's 2nd… frame), stream_err (reconnects + processing
+        // exceptions since start), proc_ms (time the dashboard spent on the whole push), fi (frame index
+        // within the push), f_ms (master time of the frame), then all push fields — the IMU fields with
+        // the frame's values — incl. the master's rx*/ls*/hd*/dp* rates and its "ms"/"seq" stamps.
         let pollLastT = 0, pollWinStart = 0, pollCount = 0, pollHz = 0, fetchErrCount = 0;
         let logActive = false, logRows = [], logKeys = null, logStartT = 0;
-        const LOG_MAX_ROWS = 30000; // ≈ 10 min at 50 Hz — auto-stop to bound phone memory
+        const LOG_MAX_ROWS = 60000; // ≈ 10 min at 100 frames/s — auto-stop to bound phone memory
+        const FRAME_KEY_INDEX = Object.fromEntries(FRAME_KEYS.map((k, i) => [k, i]));
 
         function notePoll(data, t, procMs) {
             const dtMs = pollLastT ? t - pollLastT : 0;
@@ -816,9 +856,19 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                 updateLogBtn();
             }
             if (logActive) {
-                if (!logKeys) logKeys = Object.keys(data);
-                const vals = logKeys.map(k => { const v = data[k]; return v === true ? 1 : v === false ? 0 : (v ?? ''); });
-                logRows.push((t - logStartT).toFixed(1) + ',' + dtMs.toFixed(1) + ',' + fetchErrCount + ',' + procMs.toFixed(1) + ',' + vals.join(','));
+                if (!logKeys) logKeys = Object.keys(data).filter(k => k !== 'f' && k !== 'f0');
+                const cell = v => v === true ? 1 : v === false ? 0 : (v ?? '');
+                const frames = Array.isArray(data.f) ? data.f : null;
+                const n = frames ? frames.length : 1;
+                for (let i = 0; i < n; i++) {
+                    const vals = logKeys.map(k => {
+                        const j = FRAME_KEY_INDEX[k];
+                        return cell(frames && j !== undefined ? frames[i][j] : data[k]);
+                    });
+                    const fMs = frames ? data.f0 + i * FRAME_MS : data.ms;
+                    logRows.push((t - logStartT).toFixed(1) + ',' + (i ? 0 : dtMs).toFixed(1) + ',' + fetchErrCount + ',' +
+                                 procMs.toFixed(1) + ',' + i + ',' + (fMs ?? '') + ',' + vals.join(','));
+                }
                 if (logRows.length >= LOG_MAX_ROWS) toggleLog();
             }
         }
@@ -842,7 +892,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             if (btn) btn.style.background = 'rgba(80,80,80,0.5)';
             updateLogBtn();
             if (!logRows.length || !logKeys) return;
-            const csv = 't_ms,poll_dt_ms,stream_err,proc_ms,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
+            const csv = 't_ms,poll_dt_ms,stream_err,proc_ms,fi,f_ms,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
             logRows = [];
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
             const a = document.createElement('a');
@@ -854,8 +904,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         }
 
         // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
-        // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls) while this
-        // DSP assumes one sample per 20 ms. Each snapshot carries "ms" (master clock) and "seq" (counter).
+        // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls). Each push
+        // carries "ms" (master clock), "seq" (counter) and the 100 Hz frames ("f0", "f", see FRAME_KEYS).
         // Reconnects on its own; a connection that stays silent for 2 s is abandoned and reopened.
         function openSensorStream(onData, onDown) {
             let ws = null, lastMsgT = 0, retryTimer = null;
@@ -884,40 +934,42 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
         }
 
-        // Sample time in the Date.now() time base, from the snapshot's master "ms" stamp. Snapshots often
-        // arrive in bunches (phone WiFi power save), so stamping them on arrival would squash several
-        // 20 ms samples onto one instant. offset = arrival − master time; the smallest offset seen belongs
-        // to the least-delayed snapshot. It creeps up 1 ms/s to follow clock drift and is reset when the
+        // Master clock → Date.now() time base, synced once per push from its "ms" stamp. Pushes often
+        // arrive in bunches (phone WiFi power save), so stamping samples on arrival would squash several
+        // of them onto one instant. offset = arrival − master time; the smallest offset seen belongs to
+        // the least-delayed push. It creeps up 1 ms/s to follow clock drift and is reset when the
         // connection drops (e.g. master reboot) or the offset jumps by more than 5 s.
         let streamClockOffset = null;
-        function streamNow(ms) {
-            if (typeof ms !== 'number') return Date.now();
+        function streamSync(ms) {
+            if (typeof ms !== 'number') return;
             const off = Date.now() - ms;
             if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
             else streamClockOffset += 0.02;
-            return ms + streamClockOffset;
+        }
+        // Sample time of a frame (master ms) in the Date.now() time base
+        function streamTime(ms) {
+            return (typeof ms === 'number' && streamClockOffset !== null) ? ms + streamClockOffset : Date.now();
         }
 
-        // Time step from the master's clock ("ms" = push time). Pushes are nominally 20 ms apart, but on
-        // hardware the spacing measured 8–137 ms (average 25 ms ≈ 40 Hz: the master loop stalls and then
-        // catches up), so a fixed 0.02 s per snapshot under-integrated the gyro by ~20 %. Steps are
-        // clamped to 5–100 ms; after a long gap (reconnect, master reboot) one 20 ms step is assumed.
-        let lastStreamMs = null;
-        function streamDt(ms) {
-            let dt = 0.02;
+        // Time step from the frames' master time stamps: normally exactly 10 ms. Clamped to 5–100 ms;
+        // after a long gap (reconnect, master reboot) one frame period is assumed.
+        let lastFrameMs = null;
+        function frameDt(ms) {
+            let dt = FRAME_S;
             if (typeof ms === 'number') {
-                if (lastStreamMs !== null) {
-                    const d = ms - lastStreamMs;
+                if (lastFrameMs !== null) {
+                    const d = ms - lastFrameMs;
                     if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
                 }
-                lastStreamMs = ms;
+                lastFrameMs = ms;
             }
             return dt;
         }
 
-        function onSensorData(data) {
-                    let dt = streamDt(data.ms);   // real time since the previous master snapshot (s)
-                    let now = streamNow(data.ms); // sample time: master clock mapped onto Date.now()
+        // One DSP step per 100 Hz frame (see forEachFrame); frameMs = master time of the frame
+        function onSensorData(data, frameMs) {
+                    let dt = frameDt(frameMs);     // real time since the previous frame (s)
+                    let now = streamTime(frameMs); // sample time: master clock mapped onto Date.now()
 
                                         let gPitchL = data.lG   ?? 0;
                     let aZL     = data.lA   ?? 1.0;
@@ -961,8 +1013,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     let aSagT    = data.tAy  ?? 0.0;   // thorax sagittal (anterior-posterior lean)
                     let aLatT    = data.tAx  ?? 0.0;   // thorax lateral (side tilt)
 
-                                        // 1. Live Pitch Curve Buffer — low-pass filtered (α=0.25) to suppress vibration noise
-                    const LP_ALPHA = 0.25;
+                                        // 1. Live Pitch Curve Buffer — low-pass filtered (α=0.25 per 20 ms) to suppress vibration noise
+                    const LP_ALPHA = emaAlpha(0.25);
                     let filtL = pitchLeftHistory[pitchLeftHistory.length  - 1] * (1 - LP_ALPHA) + gPitchL * LP_ALPHA;
                     let filtR = pitchRightHistory[pitchRightHistory.length - 1] * (1 - LP_ALPHA) + gPitchR * LP_ALPHA;
                     pitchLeftHistory.shift();  pitchLeftHistory.push(filtL);
@@ -971,26 +1023,26 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
                     // aY swing-phase ring buffers — update every poll before step detection.
                     // Left foot aY is stored raw (inversion applied at read time, not here).
-                    if (thetaBufferL.length >= 10) thetaBufferL.shift();
+                    if (thetaBufferL.length >= THETA_BUF_LEN) thetaBufferL.shift();
                     thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
-                    if (thetaBufferR.length >= 10) thetaBufferR.shift();
+                    if (thetaBufferR.length >= THETA_BUF_LEN) thetaBufferR.shift();
                     thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
 
                     // Complementary filter: gyro integration for short-term dynamics,
-                    // accel angle for long-term drift correction (2% per frame at 50 Hz ≈ 1°/s max correction).
-                    // α=0.94 (τ≈78ms). Impact-gated variants (α=0.985 / magnitude gate 0.3g/0.6g) both
+                    // accel angle for long-term drift correction (6% per 20 ms).
+                    // α=0.94 per 20 ms (≈0.9695 per 10 ms frame). Impact-gated variants (α=0.985 / magnitude gate 0.3g/0.6g) both
                     // corrupted the T-8→T-1 dθ window — α=0.985 compressed dθ; magnitude gate fired during
                     // swing phase (1.5–2.5g). T-1 snapshot + angle reset at trigger already
                     // protect θ from impact corruption — no additional gate needed.
-                    const CF_ALPHA = 0.94;
+                    const CF_ALPHA = 1 - emaAlpha(0.06);
                     // Left sensor aY is physically inverted: negate aYL so heel-down gives positive angle
                     let accelAngleL = Math.atan2(-aYL, aZL) * (180 / Math.PI);
                     let accelAngleR = Math.atan2( aYR, aZR) * (180 / Math.PI);
                     lastAccelAngleL = accelAngleL; // keep fresh for tare
                     lastAccelAngleR = accelAngleR;
-                    // Save T-1 CF angles before this frame's update — used for direction & theta at trigger
-                    prevPitchLeftAngle  = pitchLeftAngleRaw;
-                    prevPitchRightAngle = pitchRightAngleRaw;
+                    // Save T-1 CF angles (20 ms ago) before this frame's update — used for direction & theta at trigger
+                    prevPitchLeftAngle  = lastPitchLeftAngle;  lastPitchLeftAngle  = pitchLeftAngleRaw;
+                    prevPitchRightAngle = lastPitchRightAngle; lastPitchRightAngle = pitchRightAngleRaw;
                     if (leftOk) {
                         pitchLeftAngleRaw  = CF_ALPHA * (pitchLeftAngleRaw  + gPitchL * dt) + (1 - CF_ALPHA) * accelAngleL;
                     }
@@ -1022,7 +1074,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         // Hip Activation — rolling max of |gYawP| over 500ms, IIR-smoothed
                         gYawAbsHistory.shift(); gYawAbsHistory.push(Math.abs(gYawP));
                         let gYawPeak = Math.max(...gYawAbsHistory);
-                        hipActSmoothed = hipActSmoothed * 0.9 + gYawPeak * 0.1;
+                        hipActSmoothed += (gYawPeak - hipActSmoothed) * emaAlpha(0.1);
                         let hipBadge = document.getElementById('hipActBadge');
                         if (hipBadge) {
                             let hipThrActive = Math.round(60 * 500 / Math.max(400, stepDurationMs));
@@ -1059,7 +1111,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         lastPelvicVertP = aVertP;
                         lastPelvicLatP  = aLatP;
                         let pelvicPitchRaw = tiltPitchDeg(aVertP, aSagP, aLatP) - pelvicPitchOffset;
-                        pelvicPitchSmoothed = pelvicPitchSmoothed * 0.92 + pelvicPitchRaw * 0.08;
+                        pelvicPitchSmoothed += (pelvicPitchRaw - pelvicPitchSmoothed) * emaAlpha(0.08);
                         let tiltBadge = document.getElementById('pelvicTiltBadge');
                         if (tiltBadge) {
                             let t = pelvicPitchSmoothed;
@@ -1095,7 +1147,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         // Poise — sagittal chest lean, zeroed at ZERO press (dance-ready neutral)
                         // Forward lean → positive (body-frame tAy from the thorax firmware)
                         let thoraxPitchRaw = tiltPitchDeg(aVertT, aSagT, aLatT) - thoraxPitchOffset;
-                        thoraxPitchSmoothed = thoraxPitchSmoothed * 0.92 + thoraxPitchRaw * 0.08;
+                        thoraxPitchSmoothed += (thoraxPitchRaw - thoraxPitchSmoothed) * emaAlpha(0.08);
                         let poiseBadge = document.getElementById('thoraxPoiseBadge');
                         if (poiseBadge) {
                             let t = thoraxPitchSmoothed; // deviation from dance-ready neutral (+ forward)
@@ -1108,7 +1160,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
                         // Level — lateral tilt of the torso, zeroed at ZERO press
                         let thoraxRollRaw = tiltRollDeg(aVertT, aSagT, aLatT) - thoraxRollOffset;
-                        thoraxRollSmoothed = thoraxRollSmoothed * 0.92 + thoraxRollRaw * 0.08;
+                        thoraxRollSmoothed += (thoraxRollRaw - thoraxRollSmoothed) * emaAlpha(0.08);
                         let rollBadge = document.getElementById('thoraxRollBadge');
                         if (rollBadge) {
                             let r = Math.abs(thoraxRollSmoothed);
@@ -1155,7 +1207,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         anchorSettleEvalCount++;
                         if (anchorSettleBwdCount >= 1) {
                             let n = anchorSettleSamples.aSagP.length;
-                            if (n >= 3) {
+                            if (n >= nFrames(60)) {
                                 let half = Math.floor(n / 2);
                                 let earlyAY  = anchorSettleSamples.aSagP.slice(0, half);
                                 let lateAY   = anchorSettleSamples.aSagP.slice(half);
@@ -1217,8 +1269,9 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                                                                 // 1. Raw Transient Step Impact Sensing — offline sensors never trigger
                                                                                 // gPitch trigger requires a minimum aZ change (preJerk > 8) to suppress zero-jerk
                                                                                 // liftoff/rotation ghosts that have high gyro but no vertical impact signature.
-                                                                                let preJerkL = Math.abs(aZL - prevAccelZLeft)  / 0.005;
-                                                                                let preJerkR = Math.abs(aZR - prevAccelZRight) / 0.005;
+                                                                                // Change of aZ over 20 ms (LAG frames), scaled ÷0.005 as tuned at 50 Hz
+                                                                                let preJerkL = Math.abs(aZL - prevAccelZLeft2)  / 0.005;
+                                                                                let preJerkR = Math.abs(aZR - prevAccelZRight2) / 0.005;
                                                                                 // Step trigger: tempo-adaptive threshold — slow practice (stepDurationMs>800ms, <75 BPM) uses 0.92g
                                                                                 // to capture soft anchor ball-landings (aZ≈0.90–0.93g, preJerk≈3 g/s); dance tempo uses 0.95g to suppress brush artefacts.
                                                                                 // preJerk>2.0 gate on aZ path suppresses stance-foot drift (preJerk~0.5–2); real impacts have preJerk>3.
@@ -1287,7 +1340,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                                                                     // Use T-1 CF angle (frame before trigger): captures pre-contact orientation
                                                                                     // before roll-through distorts the instantaneous accel angle at impact.
                                                                                     activeTheta = Math.round(prevPitchLeftAngle - leftMountOffset);
-                                                                                    activeJerk = Math.abs((aZL - prevAccelZLeft)  / 0.005); // 0.005 s = native 200 Hz sensor step
+                                                                                    activeJerk = preJerkL; // aZ change over 20 ms ÷ 0.005 s (historic 200 Hz scaling: 4× g/s)
 
                                                                                     let is_backward = (prevPitchLeftAngle < leftMountOffset);
                                                                                     activeDirection = is_backward ? "BACKWARD" : "FORWARD";
@@ -1301,7 +1354,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                                                                     activeFoot = "R";
                                                                                     // Use T-1 CF angle — same principle as left foot.
                                                                                     activeTheta = Math.round(prevPitchRightAngle - rightMountOffset);
-                                                                                    activeJerk = Math.abs((aZR - prevAccelZRight) / 0.005); // 0.005 s = native 200 Hz sensor step
+                                                                                    activeJerk = preJerkR; // aZ change over 20 ms ÷ 0.005 s (historic 200 Hz scaling: 4× g/s)
 
                                                                                     let is_backward = (prevPitchRightAngle < rightMountOffset);
                                                                                     activeDirection = is_backward ? "BACKWARD" : "FORWARD";
@@ -1316,7 +1369,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                                 pdActive = true;  pdStartTime = now;  pdMinAz = aVertP; pdMinTime = now;
                                             }
                                             rsmActive = true; rsmStartTime = now; rsmActiveFoot = activeFoot;
-                                            rsmSum = 0; rsmCount = 0; rsmPrevGPitch = (activeFoot === "L") ? gPitchL : gPitchR;
+                                            rsmSum = 0; rsmCount = 0; rsmPrevGPitch = new Array(LAG).fill((activeFoot === "L") ? gPitchL : gPitchR);
                                         }
 
                                         // 4. TERMINAL STANCE / POWER PUSH DETECTION (Windlass Push-off from Trailing Foot)
@@ -1396,8 +1449,11 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         // No left/right sign inversion required — both use same calibrated θ convention.
                         if (activeTheta > 0 && activeTheta < 10) {
                             let tBuf = (activeFoot === "L") ? thetaBufferL : thetaBufferR;
-                            if (tBuf.length >= 9) {
-                                let thetaTrend = tBuf[tBuf.length - 2] - tBuf[tBuf.length - 9]; // T-1 minus T-8
+                            // tBuf[len-j] = θ j frames ago. Tuned at 50 Hz as tBuf[len-2] − tBuf[len-9] with
+                            // the buffer filled before the CF update: θ 40 ms ago minus θ 180 ms ago.
+                            const TR_NEW = 2 * LAG, TR_OLD = 9 * LAG;
+                            if (tBuf.length >= TR_OLD) {
+                                let thetaTrend = tBuf[tBuf.length - TR_NEW] - tBuf[tBuf.length - TR_OLD]; // 40 ms ago minus 180 ms ago
                                 let trendThr = activeTheta > 5 ? 0.5 : 0.8;
                                 if      (thetaTrend >  trendThr) activeDirection = "FORWARD";
                                 else if (thetaTrend < -trendThr) activeDirection = "BACKWARD";
@@ -1448,7 +1504,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                                     }
                                                 } else {
                                                     // Ambiguous zone: quality only (all backward steps + flat forward steps)
-                                                    // Internal values are 4× displayed g/s (50 Hz poll / 200 Hz dt divisor)
+                                                    // Internal values are 4× displayed g/s (aZ change over 20 ms ÷ 0.005 s divisor)
                                                     // 520 = 130 g/s displayed (genuine hard impact), 220 = 55 g/s (elevated but normal)
                                                     if (activeJerk > 520) {
                                                         badge.className = "badge badge-red";    badge.innerText = "HARD IMPACT ⚠";
@@ -1563,7 +1619,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         stepCard.classList.add('card-flash');
 
 
-                        if (activeJerk > 520) playImpactClick(500); // 520 = 130 g/s displayed (genuine hard impact; ×4 scale: 50 Hz poll / 200 Hz dt)
+                        if (activeJerk > 520) playImpactClick(500); // 520 = 130 g/s displayed (genuine hard impact; ×4 scale: 20 ms change ÷ 0.005 s)
 
                         // Start post-impact monitoring windows — reset badges to pending
                         loadingSamples = []; loadingActive = true; loadingFoot = activeFoot;
@@ -1626,15 +1682,16 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     let leftOnGround  = leftWasOnGround;
                     let rightOnGround = rightWasOnGround;
 
-                    // A. Weight Transfer Gradient — 12 samples (~240 ms) after impact
-                    // earlyMean vs lateMean: positive rise = progressive loading (smooth weight transfer)
+                    // A. Weight Transfer Gradient — 240 ms after impact
+                    // earlyMean (first 80 ms) vs lateMean (last 80 ms): positive rise = progressive loading (smooth weight transfer)
                     if (loadingActive) {
                         let footAZ = Math.abs(loadingFoot === "L" ? aZL : aZR);
                         loadingSamples.push(footAZ);
-                        if (loadingSamples.length >= 12) {
+                        const LOAD_N = nFrames(240), LOAD_Q = nFrames(80);
+                        if (loadingSamples.length >= LOAD_N) {
                             loadingActive = false;
-                            let earlyMean = loadingSamples.slice(0, 4).reduce((a, b) => a + b, 0) / 4;
-                            let lateMean  = loadingSamples.slice(8, 12).reduce((a, b) => a + b, 0) / 4;
+                            let earlyMean = loadingSamples.slice(0, LOAD_Q).reduce((a, b) => a + b, 0) / LOAD_Q;
+                            let lateMean  = loadingSamples.slice(LOAD_N - LOAD_Q, LOAD_N).reduce((a, b) => a + b, 0) / LOAD_Q;
                             let loadRise  = lateMean - earlyMean;
                             let lBadge = document.getElementById('loadBadge');
                             if (lBadge) {
@@ -1649,17 +1706,18 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         }
                     }
 
-                    // B. Ankle Shock Absorption + Rigid Lever — 10 samples (~200 ms) after impact
-                    // First 100 ms (samples 0–4): pronation integral for shock absorption
-                    // Samples 0–3 vs 6–9: sign reversal = supination lock (Rigid Lever for push-off)
+                    // B. Ankle Shock Absorption + Rigid Lever — 200 ms after impact
+                    // First 100 ms: pronation integral for shock absorption
+                    // First 80 ms vs last 80 ms: sign reversal = supination lock (Rigid Lever for push-off)
                     if (rollActive) {
                         let footGRoll = rollFoot === "L" ? gRollL : gRollR;
                         rollSamples.push(footGRoll);
-                        if (rollSamples.length >= 10) {
+                        const ROLL_N = nFrames(200), ROLL_Q = nFrames(80);
+                        if (rollSamples.length >= ROLL_N) {
                             rollActive = false;
-                            let rollIntegral = Math.abs(rollSamples.slice(0, 5).reduce((a, b) => a + b, 0) * 0.02);
-                            let earlyRoll = rollSamples.slice(0, 4).reduce((a, b) => a + b, 0) / 4;
-                            let lateRoll  = rollSamples.slice(6, 10).reduce((a, b) => a + b, 0) / 4;
+                            let rollIntegral = Math.abs(rollSamples.slice(0, nFrames(100)).reduce((a, b) => a + b, 0) * FRAME_S);
+                            let earlyRoll = rollSamples.slice(0, ROLL_Q).reduce((a, b) => a + b, 0) / ROLL_Q;
+                            let lateRoll  = rollSamples.slice(ROLL_N - ROLL_Q, ROLL_N).reduce((a, b) => a + b, 0) / ROLL_Q;
                             let rigidLever = Math.abs(earlyRoll) > 8 && (earlyRoll * lateRoll < 0);
                             let rBadge = document.getElementById('rollBadge');
                             if (rBadge) {
@@ -1686,9 +1744,9 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                             delayMonConsec = 0;
                         }
                         let elapsed = now - delayMonStartTime;
-                        if (delayMonConsec >= 2 || elapsed >= 500) {
+                        if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
                             delayMonActive = false;
-                            let rampMs   = delayMonConsec >= 2 ? elapsed : 500;
+                            let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
                             let ratio    = rampMs / stepDurationMs;
                             let isFwd    = (delayMonDir === "FORWARD");
                             // Follower reacts to the lead — weight transfer is faster by design.
@@ -1738,10 +1796,10 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         if (now - anchorThetaStart >= anchorWindowMs) {
                             anchorThetaActive = false;
                             let n = anchorThetaSamples.length;
-                            if (n >= 6) {
+                            if (n >= nFrames(120)) {
                                 let half      = Math.floor(n / 2);
                                 let earlyMean = anchorThetaAtTrigger;  // T-1 snapshot: pre-reset actual plantarflexion
-                                let qStart    = Math.max(0, n - Math.max(3, Math.floor(n / 4)));
+                                let qStart    = Math.max(0, n - Math.max(nFrames(60), Math.floor(n / 4)));
                                 let lateMean  = anchorThetaSamples.slice(qStart).reduce((a, b) => a + b, 0) / (n - qStart);
                                 let bh = document.getElementById('ballHeelBadge');
                                 if (bh) {
@@ -1763,7 +1821,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         if (now - heelBallStart >= heelBallWindowMs) {
                             heelBallActive = false;
                             let n = heelBallSamples.length;
-                            if (n >= 6) {
+                            if (n >= nFrames(120)) {
                                 let half      = Math.floor(n / 2);
                                 let earlyMean = heelBallSamples.slice(0, half).reduce((a, b) => a + b, 0) / half;
                                 let lateMean  = heelBallSamples.slice(half).reduce((a, b) => a + b, 0) / (n - half);
@@ -1863,8 +1921,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         let intR = pitchRightHistory.reduce((a, b) => a + Math.abs(b), 0);
                         let intSum = intL + intR;
                         let asiRaw = (intSum > 0) ? (2 * Math.abs(intL - intR) / intSum) * 100 : 0;
-                        // IIR smoothing (α=0.15): suppresses single-swing asymmetry spikes while tracking real bilateral imbalance
-                        asiSmoothed = asiSmoothed * 0.85 + Math.min(100, asiRaw) * 0.15;
+                        // IIR smoothing (α=0.15 per 20 ms): suppresses single-swing asymmetry spikes while tracking real bilateral imbalance
+                        asiSmoothed += (Math.min(100, asiRaw) - asiSmoothed) * emaAlpha(0.15);
                         let asiRounded = Math.round(asiSmoothed);
                         document.getElementById('asiVal').innerText = asiRounded + " %";
                         let asiBadge = document.getElementById('asiBadge');
@@ -1879,14 +1937,15 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         }
                     }
 
-                                        // Smoothness calculation with moving average buffer (over 25 frames / 0.5s)
-                    let dOmegaL = (gPitchL - prevGyroPitchLeft)  / dt;
-                    let dOmegaR = (gPitchR - prevGyroPitchRight) / dt;
+                                        // Smoothness calculation with moving average buffer (over 0.5 s)
+                    // Angular acceleration from the gyro change over 20 ms (LAG frames), as tuned at 50 Hz
+                    let dOmegaL = (gPitchL - prevGyroPitchLeft2)  / (LAG * FRAME_S);
+                    let dOmegaR = (gPitchR - prevGyroPitchRight2) / (LAG * FRAME_S);
                     let rawJerkiness = Math.min(100, Math.round((Math.abs(dOmegaL) + Math.abs(dOmegaR)) * 0.018));
                     let rawSmoothness = 100 - rawJerkiness; // invert: higher = smoother
 
                     smoothnessBuffer.push(rawSmoothness);
-                    if (smoothnessBuffer.length > 25) smoothnessBuffer.shift();
+                    if (smoothnessBuffer.length > nFrames(500)) smoothnessBuffer.shift();
 
                     smoothnessAvg = Math.round(smoothnessBuffer.reduce((a, b) => a + b, 0) / smoothnessBuffer.length);
                     document.getElementById('smoothVal').innerText = smoothnessAvg;
@@ -1901,7 +1960,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
                     // === GROUNDING METRICS (per-frame evaluation) ===
                     if (pelvicOk) {
-                        let pelvisJerkNow = Math.abs(aVertP - prevAVertP_g) / 0.005;
+                        let pelvisJerkNow = Math.abs(aVertP - prevAVertP_g2) / 0.005;  // over 20 ms, same scale as the foot jerk
                         if (sdrActive) {
                             sdrPelvisJerkPeak = Math.max(sdrPelvisJerkPeak, pelvisJerkNow);
                             if (now - sdrStartTime >= 100) {
@@ -1937,14 +1996,17 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                                 }
                             }
                         }
-                        prevAVertP_g = aVertP;
+                        prevAVertP_g2 = prevAVertP_g;
+                        prevAVertP_g  = aVertP;
                     }
                     if (rsmActive) {
+                        // Mean squared gPitch change over 20 ms (LAG frames; thresholds tuned at 50 Hz),
+                        // counting only samples since the impact
                         let curGP = rsmActiveFoot === "L" ? gPitchL : gPitchR;
-                        let dOmega = curGP - rsmPrevGPitch;
+                        let dOmega = curGP - rsmPrevGPitch.shift();
                         rsmSum += dOmega * dOmega;
                         rsmCount++;
-                        rsmPrevGPitch = curGP;
+                        rsmPrevGPitch.push(curGP);
                         if (now - rsmStartTime >= 350) {
                             rsmActive = false;
                             let rollVar = rsmCount > 0 ? rsmSum / rsmCount : 0;
@@ -1986,10 +2048,10 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         }
                     }
 
-                    prevAccelZLeft = aZL;
-                    prevAccelZRight = aZR;
-                    prevGyroPitchLeft  = gPitchL;
-                    prevGyroPitchRight = gPitchR;
+                    prevAccelZLeft2     = prevAccelZLeft;     prevAccelZLeft     = aZL;
+                    prevAccelZRight2    = prevAccelZRight;    prevAccelZRight    = aZR;
+                    prevGyroPitchLeft2  = prevGyroPitchLeft;  prevGyroPitchLeft  = gPitchL;
+                    prevGyroPitchRight2 = prevGyroPitchRight; prevGyroPitchRight = gPitchR;
 
                     // Live debug values — update every poll when debug mode active
                     if (debugMode) {
@@ -2021,8 +2083,6 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                             }
                         }
                     }
-
-                    drawPitchChart();
         }
 
     function drawPitchChart() {
@@ -2058,10 +2118,15 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         ctx.stroke(); ctx.setLineDash([]);
     }
 
+    // Per push: sync the clock once, run the DSP once per 100 Hz frame, redraw the chart once.
     openSensorStream((data, tArrive) => {
-        try { onSensorData(data); } catch (e) { fetchErrCount++; console.error(e); }
+        streamSync(data.ms);
+        forEachFrame(data, (d, frameMs) => {
+            try { onSensorData(d, frameMs); } catch (e) { fetchErrCount++; console.error(e); }
+        });
+        drawPitchChart();
         notePoll(data, tArrive, performance.now() - tArrive);
-    }, () => { fetchErrCount++; streamClockOffset = null; lastStreamMs = null; });
+    }, () => { fetchErrCount++; streamClockOffset = null; lastFrameMs = null; });
 
     // --- LEVEL SELECTOR ---
     const LEVELS      = ['beginner', 'intermediate', 'advanced'];

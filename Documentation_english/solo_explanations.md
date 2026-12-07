@@ -27,7 +27,7 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
  | ID: 4 | M5Stick @ 100Hz|   |  M5Stick S3 Web Server         |
  +------------------------+   +----------------+---------------+
                                                |
-                                               | WebSocket JSON push (`/ws`) @ 50 Hz
+                                               | WebSocket JSON push (`/ws`) @ 50 Hz, 100 Hz frames
                                                v
                               +--------------------------------+
                               | Web Browser Dashboard (`/solo`)|
@@ -36,10 +36,10 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
                               +--------------------------------+
 ```
 
-* **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware samples on a fixed **100 Hz (10 ms) schedule** — the output data rate of the BMI270 accelerometer as M5Unified configures it — and sends 2 samples per ESP-NOW packet (protocol v2, `shared/wcs_protocol.h`). The master uses the newest sample for each 50 Hz snapshot but checks every sample for the impact alert.
+* **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware samples on a fixed **100 Hz (10 ms) schedule** — the output data rate of the BMI270 accelerometer as M5Unified configures it — and sends 2 samples per ESP-NOW packet (protocol v2, `shared/wcs_protocol.h`). The master forwards every sample to the dashboard (100 Hz frames, see Central Master Unit) and checks every sample for the impact alert.
 * **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, hip–foot coupling, vertical bounce, pelvic tilt, Anchor Settle, and Hip Settle analysis. When absent, the dashboard operates normally without pelvis cards.
 * **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 100 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
-* **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). The dashboard takes the time step of each processing step from `ms`, so irregular push spacing does not distort its filters. The `/data` endpoint returns the same snapshot on request.
+* **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). Every sample is stamped with the time it was taken (sensor clock mapped onto the master clock) and all sensors are lined up on a common 10 ms grid: each snapshot carries the **100 Hz frames** since the previous one (`f0` = master time of the first frame, `f` = 20 values per frame). Frames are built 40 ms after their time so late packets still make it in; the counters `hdL`… (frames that had to hold the previous value) and `dpL`… (dropped samples) show how often that fails. The dashboard runs one processing step per frame. Its constants were tuned at the earlier 50 Hz step (20 ms) and are converted so they keep their behaviour in time (window lengths in ms, IIR weights per 20 ms, sample differences over 20 ms). The `/data` endpoint returns the newest values on request.
 * **Web Dashboard (`/solo`):** Client-side JavaScript executes state machine filtering, direction mapping, pitch integration, stance timeline calculations, and Web Audio API feedback.
 
 > 📸 **[Screenshot: Solo Dashboard showing all four sensor nodes connected and live telemetry streaming to the browser]**
@@ -82,7 +82,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
 > **Measurement note:** θ measures the sagittal inclination of the *foot segment* relative to gravity (Foot Inclination Angle), not the anatomical ankle (talocrural) joint angle. The anatomical ankle angle would require a second sensor on the tibia. Statements like "dorsiflexion" below refer to the foot-segment interpretation.
 
 1. **Complementary Filter Pitch Angle ($\theta_{\text{raw}}$):**
-   Gyro and accelerometer are fused at α = 0.94 (τ ≈ 78 ms). The T-1 snapshot (taken one frame *before* the impact trigger) already protects the θ estimate from impact corruption — higher α values were tested but caused dθ compression and gyro spike artifacts. The accelerometer reference angle differs per sensor due to physical mounting:
+   Gyro and accelerometer are fused at α = 0.94 per 20 ms (≈ 0.97 per 10 ms frame). The T-1 snapshot (taken 20 ms *before* the impact trigger) already protects the θ estimate from impact corruption — higher α values were tested but caused dθ compression and gyro spike artifacts. The accelerometer reference angle differs per sensor due to physical mounting:
 
    | Sensor | Accelerometer reference | Reason |
    | :--- | :--- | :--- |
@@ -656,7 +656,7 @@ When the thorax sensor is online, four rows appear in the top-left card (shared 
 ### Poise (sagittal chest lean)
 
 - Zeroed at `📐 ZERO`, pressed in the **natural dance-ready stance** (one ZERO serves feet, pelvis & thorax): `thoraxPitchOffset = atan2(tAy, tA)·180/π`.
-- Per frame: `raw = atan2(tAy, tA)·180/π − thoraxPitchOffset`; IIR `s = s·0.92 + raw·0.08` (τ ≈ 0.9 s @ 50 Hz).
+- Per frame: `raw = atan2(tAy, tA)·180/π − thoraxPitchOffset`; IIR `s = s·0.92 + raw·0.08` per 20 ms (τ ≈ 0.24 s; applied per 10 ms frame with the equivalent weight).
 
 | State | Condition (° from your neutral) | Colour |
 | :--- | :--- | :--- |

@@ -114,7 +114,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
                            |   Web Dashboard (HTML5) |
                            |  /      Main dashboard  |
                            |  /solo  Solo dashboard  |
-                           |  /ws    50 Hz push      |
+                           |  /ws    100 Hz frames   |
                            |  /data  JSON snapshot   |
                            +-------------------------+
 ```
@@ -122,8 +122,8 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
 ### Data flow
 - Foot, Pelvis and Thorax sensors sample their IMU at a fixed **100 Hz** and send 2 samples per **ESP-NOW** packet (50 packets/s) directly to the Master (unicast: the radio acknowledges and retries each packet itself). The Hand Unit sends whenever force or acceleration changes, at least every 500 ms. The radio protocol is defined once in [`shared/wcs_protocol.h`](shared/wcs_protocol.h).
 - Each packet carries a sequence number; the Master reports received and lost packets per sensor (`rxL`… / `lsL`… in the JSON).
-- Master receives packets, aggregates them, and pushes a JSON snapshot of all sensors every 20 ms (50 Hz) over a WebSocket (`/ws`) to each open dashboard. `/data` returns the same snapshot on request.
-- The dashboard processes each snapshot (one DSP step per 20 ms) and renders badges, graphs, and camera overlay in the browser.
+- Master receives packets, stamps every sample with the time it was taken, and lines all sensors up on a common 10 ms grid (**100 Hz frames**, built 40 ms after their time so late packets still make it in). Every 20 ms it pushes a JSON snapshot over a WebSocket (`/ws`) to each open dashboard; the snapshot carries all frames since the previous push (`f0`, `f`), so every sample reaches the dashboard. `/data` returns the newest values on request.
+- The dashboard runs one DSP step per frame (every 10 ms of sensor time) and renders badges, graphs, and camera overlay in the browser.
 
 ---
 

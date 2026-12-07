@@ -64,7 +64,7 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 
 ## 5. Visualisierungsarchitektur
 
-Das Frontend erhält alle 20 ms einen Sensor-Snapshot über den WebSocket-Push des Masters (`/ws`, 50 Hz), führt pro Snapshot einen Verarbeitungsschritt aus und stellt die Ergebnisse über `requestAnimationFrame` auf HTML5-Canvas-Elementen dar:
+Das Frontend erhält alle 20 ms einen Sensor-Snapshot über den WebSocket-Push des Masters (`/ws`, 50 Hz), der die 100-Hz-Frames seit dem vorherigen enthält (jedes Sensor-Sample), führt pro Frame einen Verarbeitungsschritt aus und stellt die Ergebnisse über `requestAnimationFrame` auf HTML5-Canvas-Elementen dar:
 
 1.  **Verbindungskraft-Diagramm (`graph_kraft`):**
     *   Echtzeit-Gewichtskurven über ein gleitendes 10-Sekunden-Fenster.
@@ -136,7 +136,7 @@ Das Partner-Dashboard liest die Live-Verbindungskraft (`currentW`, Gramm) im Mom
 
 Nutzt **keinen Zusatzsensor** — vergleicht den Führungs-Kraftimpuls (Änderungsrate der Verbindungskraft) mit der horizontalen Bewegungsantwort des Beckens über ein kurzes Fenster. Zweck: Kraft erkennen, die über die Verbindung eingeleitet wird, sich aber **nicht** in Körperbewegung umsetzt (Elastizitätsverlust / Frame-Kollaps).
 
-**Signale (pro Frame, ~50 Hz):**
+**Signale (pro Frame, 100 Hz):**
 - `forceRate = |ΔcurrentW| / dt` (g/s) — bereits für den Jerk-Index (§3) berechnet; nach `lastForceRate` gespiegelt.
 - `pHoriz = √(pAy² + pAx²)` (g) — horizontale (sagittal+lateral) Beckenbeschleunigung; diese Achsen liegen in Ruhe bei ≈ 0, daher keine Schwerkraft-Entfernung nötig.
 - Rollierende Puffer `frRateBuf`, `pHorizBuf` — je 15 Frames (~300 ms).
