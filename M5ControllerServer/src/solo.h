@@ -263,6 +263,9 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         main.level-beginner .bar-container { display: none !important; }
         .step-lower-badges { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:3px; }
         .step-lower-badges .badge { display:block; text-align:center; margin-left:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; font-size:min(2.9vw,11px); }
+        /* 7 badges in 2 columns: the last one spans the row. Kept in CSS, not inline — the step logic
+           rewrites the badges' inline style, and the 4-column landscape layout below overrides it. */
+        .step-lower-badges #heelBallBadge { grid-column: 1 / -1; }
 
         /* BEGINNER: push sole visible card to bottom-right */
         main.level-beginner #stepCard { grid-column: 2; grid-row: 2; }
@@ -523,7 +526,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         <span id="delayBadge" class="badge" style="background:#1e272e; color:#8b949e;">— DELAY</span>
                         <span id="rollSmoothBadge" class="badge" style="background:#1e272e; color:#8b949e;">— ROLL</span>
                         <span id="ballHeelBadge" class="badge" style="background:#1e272e; color:#8b949e;">— BALL→HEEL</span>
-                        <span id="heelBallBadge" class="badge" style="background:#1e272e; color:#8b949e; grid-column:1/-1;">— HEEL→BALL</span>
+                        <span id="heelBallBadge" class="badge" style="background:#1e272e; color:#8b949e;">— HEEL→BALL</span>
                     </div>
                 </div>
 
@@ -1983,7 +1986,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                             if (now - pdStartTime >= pdWindow) {
                                 pdActive = false;
                                 if (pdMinTime > pdStartTime) {
-                                    let dt = pdMinTime - pdStartTime;
+                                    let dt = Math.round(pdMinTime - pdStartTime);  // stream times carry fractional ms
                                     let pdLo = Math.max(40, Math.round(stepDurationMs * 0.10));
                                     let pdHi = Math.min(180, Math.max(120, Math.round(stepDurationMs * 0.32)));
                                     let el = document.getElementById('phaseDelayBadge');
@@ -2193,6 +2196,26 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         ['dbgBtn', 'logBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'inline-block'; });
         updateLogBtn();
     }
+
+    // Landscape packs the cards into fixed grid cells. When a card's content is taller than its cell
+    // (ADV with pelvis + thorax on a short phone screen, a taller header with the dev buttons, the
+    // debug rows), shrink that card's content just enough to fit instead of clipping its bottom rows.
+    // Cards that grow with their content (portrait) never overflow and stay at full size.
+    function fitDashboardCards() {
+        document.querySelectorAll('.dashboard-grid > .card').forEach(card => {
+            const kids = Array.from(card.children);
+            kids.forEach(k => { k.style.zoom = ''; });
+            if (card.offsetParent === null) return;  // hidden
+            let z = 1;
+            for (let i = 0; i < 6 && z > 0.6 && card.scrollHeight > card.clientHeight + 1; i++) {
+                z = Math.max(0.6, z * Math.min(0.98, card.clientHeight / card.scrollHeight));
+                kids.forEach(k => { k.style.zoom = z.toFixed(3); });
+            }
+        });
+    }
+    window.addEventListener('resize', fitDashboardCards);
+    setInterval(fitDashboardCards, 500);  // also catches rows/badges appearing as sensors come online
+    fitDashboardCards();
 </script>
 </body>
 </html>
