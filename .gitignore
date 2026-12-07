@@ -18,3 +18,5 @@ Thumbs.db
 # Sensitive Daten (Passwörter/WLAN)
 secrets.h
 **/secrets.h
+# Generated at build time from M5ControllerServer/web/ (embed_web.py)
+M5ControllerServer/src/web_assets.h

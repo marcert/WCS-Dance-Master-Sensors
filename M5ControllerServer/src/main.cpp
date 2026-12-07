@@ -12,8 +12,8 @@
   #define STAMMI_PASS "12345678"
 #endif
 
-#include "index.h"
-#include "solo.h"
+// Dashboards (web/index.html, web/solo.html, web/common.js), gzipped at build time by embed_web.py
+#include "web_assets.h"
 
 // Sensor radio protocol v2 (packet layouts, IDs, handshake) — shared with every sensor firmware
 #include "wcs_protocol.h"
@@ -180,6 +180,15 @@ void addEspNowPeer(const uint8_t *mac) {
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   esp_now_add_peer(&peer);
+}
+
+// Serve a gzipped asset from flash (web_assets.h). "no-cache": the browser revalidates, so after a
+// flash the pages and common.js always come from the same build.
+void sendGzipped(AsyncWebServerRequest *r, const char *type, const uint8_t *gz, size_t len) {
+  AsyncWebServerResponse *resp = r->beginResponse(200, type, gz, len);
+  resp->addHeader("Content-Encoding", "gzip");
+  resp->addHeader("Cache-Control", "no-cache");
+  r->send(resp);
 }
 
 // Web server Endpoint: Trigger hardware tare on scale sensor
@@ -657,10 +666,13 @@ void setup() {
     // The (uint8_t*, len) overload streams the pages straight from flash in chunks. Sending them as
     // const char* would first copy the whole page into a heap String (142 KB for /solo).
     server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) {
-      r->send(200, "text/html", (const uint8_t *)HTML_PAGE, sizeof(HTML_PAGE) - 1);
+      sendGzipped(r, "text/html", WEB_INDEX_HTML_GZ, WEB_INDEX_HTML_GZ_LEN);
     });
     server.on("/solo", HTTP_GET, [](AsyncWebServerRequest *r) {
-      r->send(200, "text/html", (const uint8_t *)HTML_SOLO_PAGE, sizeof(HTML_SOLO_PAGE) - 1);
+      sendGzipped(r, "text/html", WEB_SOLO_HTML_GZ, WEB_SOLO_HTML_GZ_LEN);
+    });
+    server.on("/common.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_COMMON_JS_GZ, WEB_COMMON_JS_GZ_LEN);
     });
     server.on("/data", HTTP_GET, handleData);
     server.on("/tare", HTTP_GET, handleTare);

@@ -1,7 +1,3 @@
-#ifndef INDEX_H
-#define INDEX_H
-
-const char HTML_PAGE[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -62,7 +58,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         .action-btn {
-            background-color: rgba(34, 34, 34, 0.35);
+            background-color: rgba(34, 34, 34, 0.6);
             color: #fff;
             border: 1px solid rgba(255, 255, 255, 0.25);
             padding: 6px 12px;
@@ -75,10 +71,11 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             -webkit-backdrop-filter: blur(4px);
         }
 
-        #cam-btn { background-color: rgba(0, 122, 255, 0.35); }
-        #flip-btn { background-color: rgba(255, 149, 0, 0.35); display: none; }
-        #full-btn { background-color: rgba(80, 80, 80, 0.35); }
-        #rec-btn { background-color: rgba(220, 20, 60, 0.35); }
+        /* Button colours at 0.6 like the solo page: white text stays readable over bright camera images */
+        #camBtn { background-color: rgba(0, 122, 255, 0.6); }
+        #flipBtn { background-color: rgba(255, 149, 0, 0.6); display: none; }
+        #fullBtn { background-color: rgba(80, 80, 80, 0.6); }
+        #rec-btn { background-color: rgba(220, 20, 60, 0.6); }
 
         #freeze-btn.frozen {
             background-color: rgba(255, 59, 48, 0.8);
@@ -92,7 +89,10 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         .graph-container { width: 100%; height: 30vh; display: flex; flex-direction: column; }
-        .label { font-size: 13px; color: #ddd; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
+        /* Graph titles and legend get their own half see-through dark backing (as on the solo page):
+           white text with a soft shadow smeared over bright camera images. The camera stays visible around them. */
+        .label, .legende { background: rgba(13, 17, 23, 0.5); color: #e6edf3; text-shadow: none; border-radius: 6px; padding: 1px 6px; width: fit-content; max-width: 100%; box-sizing: border-box; }
+        .label { font-size: 13px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
 
         canvas {
             background-color: rgba(0, 0, 0, 0.4);
@@ -104,7 +104,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             border-radius: 8px;
         }
 
-        .legende { display: flex; gap: 15px; font-size: 11px; margin-top: 4px; color: #ddd; }
+        .legende { display: flex; flex-wrap: wrap; gap: 2px 15px; font-size: 11px; margin-top: 4px; }
         .legende-item { display: flex; align-items: center; gap: 4px; }
         .box-left { width: 12px; height: 12px; background-color: #00ffff; border-radius: 2px; }
         .box-right { width: 12px; height: 12px; background-color: #ff00ff; border-radius: 2px; }
@@ -120,13 +120,14 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             font-family: 'Arial Black', Gadget, sans-serif;
             background: rgba(40,40,40,0.85); color: #888;
             white-space: nowrap;
+            line-height: 1.2;  /* fixed: a colour emoji (➡ FWD on Android) must not make the badge taller */
         }
         .p-green  { background: rgba(15,60,15,0.9)  !important; color: #66bb6a !important; }
         .p-yellow { background: rgba(60,45,0,0.9)   !important; color: #ffa726 !important; }
         .p-red    { background: rgba(60,15,15,0.9)  !important; color: #ef5350 !important; }
         .p-blue   { background: rgba(10,20,70,0.9)  !important; color: #42a5f5 !important; }
         .p-purple { background: rgba(40,10,70,0.9)  !important; color: #ba68c8 !important; }
-        #zero-btn { background-color: rgba(100,100,30,0.35); }
+        #zero-btn { background-color: rgba(100,100,30,0.6); }
 
         /* Battery warning overlay */
         #battWarnDiv {
@@ -147,9 +148,9 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     <div id="header-container">
         <div id="wert">0 g</div>
         <div class="btn-group">
-            <button id="cam-btn" class="action-btn" onclick="startCamera()">START CAM</button>
-            <button id="flip-btn" class="action-btn" onclick="flipCamera()">FLIP CAM</button>
-            <button id="full-btn" class="action-btn" onclick="toggleFullscreen()">FULL</button>
+            <button id="camBtn" class="action-btn" onclick="startCamera()">START CAM</button>
+            <button id="flipBtn" class="action-btn" onclick="flipCamera()">FLIP CAM</button>
+            <button id="fullBtn" class="action-btn" onclick="toggleFullscreen()">FULL</button>
             <button id="freeze-btn" class="action-btn" onclick="toggleFreeze()">FREEZE</button>
             <button id="zero-btn" class="action-btn" onclick="onZeroBtn()">ZERO</button>
             <button id="p-audioBtn" class="action-btn" onclick="togglePartnerAudio()">🔇 Audio: OFF</button>
@@ -173,7 +174,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     </div>
 
     <div class="status-bar" id="statusBar">
-        <div style="width:100%;display:flex;align-items:center;gap:5px 10px;">
+        <div style="width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">
             <span style="font-size:min(3vw,13px);color:#aaa;">STEP:</span>
             <span id="p-dirBadge"    class="p-badge">—</span>
             <span id="p-angleVal"    style="font-size:min(3vw,13px);color:#ddd;">—</span>
@@ -192,53 +193,9 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         </div>
     </div>
 
+<script src="/common.js"></script>
 <script>
-    // --- FULLSCREEN LOGIC ---
-    const fullBtn = document.getElementById('full-btn');
-    function toggleFullscreen() {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-            else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
-            fullBtn.innerText = "EXIT";
-        } else {
-            if (document.exitFullscreen) document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-            fullBtn.innerText = "FULL";
-        }
-    }
-
-    // --- CAMERA LOGIC (WITH FLIP) ---
-    const videoElement = document.getElementById('camera-feed');
-    const camBtn = document.getElementById('cam-btn');
-    const flipBtn = document.getElementById('flip-btn');
-
-    let currentFacingMode = "environment";
-    let activeStream = null;
-
-    async function startCamera() {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            try {
-                if (activeStream) {
-                    activeStream.getTracks().forEach(track => track.stop());
-                }
-                activeStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: currentFacingMode }
-                });
-
-                videoElement.srcObject = activeStream;
-                camBtn.style.display = 'none'; 
-                flipBtn.style.display = 'block';
-            } catch (error) { 
-                alert("Camera access failed: " + error.message); 
-            }
-        }
-    }
-
-    async function flipCamera() {
-        currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment";
-        await startCamera();
-    }
-
+    // Camera, fullscreen, 100 Hz frame helpers and the sensor stream: see common.js
     // --- RECORDING LOGIC (CANVAS CAPTURE + MIC AUDIO) ---
     let mediaRecorder;
     let recordedChunks = [];
@@ -358,34 +315,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     const wertAnzeige = document.getElementById('wert');
     const freezeBtn = document.getElementById('freeze-btn');
     
-    // --- 100 Hz FRAMES (same scheme as solo.h) ---
-    // Each push from the master (50/s) carries every IMU sample since the previous push as 100 Hz
-    // frames: "f0" = master time of the first frame, "f" = one array of 20 values per frame, 10 ms
-    // apart, in FRAME_KEYS order. partnerTick() runs once per frame; the push's other fields (online
-    // flags, battery, hand unit, alerts) apply to all of its frames.
-    // The constants were tuned at one tick per 50 Hz snapshot (TUNED_MS = 20 ms per step). Per-step
-    // constants keep their behaviour in TIME: window lengths via nFrames(ms), IIR weights via
-    // emaAlpha(), and sample-to-sample differences are still taken over 20 ms (LAG frames).
-    const FRAME_MS   = 10;
-    const FRAME_S    = FRAME_MS / 1000;
-    const TUNED_MS   = 20;
-    const LAG        = TUNED_MS / FRAME_MS;  // frames per tuned step (2)
-    const FRAME_KEYS = ['lG','lA','lAy','lGr','lAx', 'rG','rA','rAy','rGr','rAx',
-                        'pG','pA','pAy','pYaw','pAx', 'tG','tA','tAy','tYaw','tAx'];
-    function nFrames(ms) { return Math.max(1, Math.round(ms / FRAME_MS)); }
-    // IIR weight per frame with the same time constant as weight `a` per 20 ms step
-    function emaAlpha(a) { return 1 - Math.pow(1 - a, FRAME_MS / TUNED_MS); }
+    // 100 Hz frames (forEachFrame, nFrames, emaAlpha, LAG): see common.js
     const SMOOTH_ALPHA = emaAlpha(0.4);  // display smoothing of hand + feet values
-    // Calls fn(data, frameMs) once per frame, with the frame's 20 values written into `data`.
-    // Without "f" (not a push) the snapshot is one frame.
-    function forEachFrame(data, fn) {
-        if (!Array.isArray(data.f)) { fn(data, data.ms); return; }
-        for (let i = 0; i < data.f.length; i++) {
-            const fr = data.f[i];
-            for (let j = 0; j < FRAME_KEYS.length; j++) data[FRAME_KEYS[j]] = fr[j];
-            fn(data, data.f0 + i * FRAME_MS);
-        }
-    }
 
     const totalDurationSec = 10;
     const maxPoints = nFrames(totalDurationSec * 1000);  // one graph point per frame
@@ -420,7 +351,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     let targetLAy = 0, targetRAy = 0, targetLGr = 0, targetRGr = 0, targetLAx = 0, targetRAx = 0;
     let targetPOk = false, targetPG = 0, targetPA = 1.0, targetPAy = 0, targetPYaw = 0, targetPAx = 0;
 
-    // -- CF filter (same init as solo.h: left aY physically inverted → rest ≈ −28°) --
+    // -- CF filter (same init as solo.html: left aY physically inverted → rest ≈ −28°) --
     let pitchLeftAngleRaw  = -28.0, pitchRightAngleRaw =  0.0;
     // "T-1" = CF angle 20 ms before the current frame (one tuned step); last… = one frame (10 ms) ago
     let prevPitchLeftAngle = -28.0, prevPitchRightAngle = 0.0;
@@ -441,7 +372,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     let delayMonStartTime = 0, delayMonConsec = 0;
     const DELAY_QUIET_FRAMES = LAG + 1;  // tuned: 2 quiet samples 20 ms apart → 3 frames over the same 20 ms
 
-    // -- pelvis state (identical to solo.h) --
+    // -- pelvis state (identical to solo.html) --
     let gYawAbsHistory = new Array(nFrames(500)).fill(0);
     let aXPHistory     = new Array(nFrames(1000)).fill(0);
     let aZPDynHistory  = new Array(nFrames(1000)).fill(0);
@@ -494,69 +425,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             freezeBtn.innerText = "FREEZE";
             freezeBtn.classList.remove('frozen');
         }
-    }
-
-    // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
-    // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls). Each push
-    // carries "ms" (master clock), "seq" (counter) and the 100 Hz frames; every frame drives one tick.
-    // Reconnects on its own; a connection that stays silent for 2 s is abandoned and reopened.
-    function openSensorStream(onData, onDown) {
-        let ws = null, lastMsgT = 0, retryTimer = null;
-        function drop() {
-            if (ws) {
-                ws.onmessage = ws.onclose = ws.onerror = null;
-                try { ws.close(); } catch (e) {}
-                ws = null;
-                if (onDown) onDown();
-            }
-            if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 500);
-        }
-        function connect() {
-            lastMsgT = performance.now();
-            ws = new WebSocket('ws://' + location.host + '/ws');
-            ws.onmessage = ev => {
-                lastMsgT = performance.now();
-                let data;
-                try { data = JSON.parse(ev.data); } catch (e) { return; }
-                onData(data);
-            };
-            ws.onclose = drop;
-            ws.onerror = drop;
-        }
-        connect();
-        setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
-    }
-
-    // Master clock → Date.now() time base, synced once per push from its "ms" stamp (pushes often
-    // arrive in bunches, so arrival time would squash several samples onto one instant).
-    // offset = arrival − master time; the smallest offset seen belongs to the least-delayed push.
-    // It creeps up 1 ms/s to follow clock drift and is reset when the connection drops (e.g. master
-    // reboot) or the offset jumps by more than 5 s.
-    let streamClockOffset = null;
-    function streamSync(ms) {
-        if (typeof ms !== 'number') return;
-        const off = Date.now() - ms;
-        if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
-        else streamClockOffset += 0.02;
-    }
-    // Sample time of a frame (master ms) in the Date.now() time base
-    function streamTime(ms) {
-        return (typeof ms === 'number' && streamClockOffset !== null) ? ms + streamClockOffset : Date.now();
-    }
-
-    // Time step from the frames' master time stamps (same rule as solo.h): normally exactly 10 ms,
-    // clamped to 5–100 ms, one frame period after a long gap (reconnect, master reboot).
-    let lastFrameMs = null;
-    function frameDt(ms) {
-        let dt = FRAME_S;
-        if (typeof ms === 'number') {
-            if (lastFrameMs !== null) {
-                const d = ms - lastFrameMs;
-                if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
-            }
-            lastFrameMs = ms;
-        }
-        return dt;
     }
 
     function applySensorData(data) {
@@ -624,8 +492,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         });
     }, () => {
         streamUp = false;
-        streamClockOffset = null;
-        lastFrameMs = null;
         targetHOk = false;
         targetLOk = false;
         targetROk = false;
@@ -751,13 +617,13 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             rightFootPoints.shift(); rightFootPoints.push({ y: null, isError: false });
         }
 
-        // === STEP DETECTION (same algorithm as solo.h) ===
+        // === STEP DETECTION (same algorithm as solo.html) ===
         const now = sampleNow;
         const dt  = stepS;
         let gPitchL_s = targetLG, aZL_s = targetLA, aYL_s = targetLAy;
         let gPitchR_s = targetRG, aZR_s = targetRA, aYR_s = targetRAy;
 
-        // CF update — left aY physically inverted (same as solo.h); α=0.94 per 20 ms
+        // CF update — left aY physically inverted (same as solo.html); α=0.94 per 20 ms
         const CF_ALPHA = 1 - emaAlpha(0.06);
         let accelAngleL = Math.atan2(-aYL_s, aZL_s) * (180 / Math.PI);
         let accelAngleR = Math.atan2( aYR_s, aZR_s) * (180 / Math.PI);
@@ -772,7 +638,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
         if (thetaBufferR.length >= THETA_BUF_LEN) thetaBufferR.shift();
         thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
-        // Step trigger (same thresholds as solo.h) — aZ change over 20 ms (LAG frames) ÷ 0.005
+        // Step trigger (same thresholds as solo.html) — aZ change over 20 ms (LAG frames) ÷ 0.005
         let preJerkL_s = Math.abs(aZL_s - prevAzLeft2)  / 0.005;
         let preJerkR_s = Math.abs(aZR_s - prevAzRight2) / 0.005;
         let aZThr_s = stepDurationMs > 800 ? 0.92 : 0.95;
@@ -788,7 +654,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         if (detFoot === "L" && Math.abs(aZR_s) > 1.1 && Math.abs(aZL_s) < 0.90) detFoot = null;
         if (detFoot === "R" && Math.abs(aZL_s) > 1.1 && Math.abs(aZR_s) < 0.90) detFoot = null;
 
-        // Lockout + alternation guard (same as solo.h)
+        // Lockout + alternation guard (same as solo.html)
         let lockMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
         if (detFoot === "L") {
             if (now - lastStepTimeLeft < lockMs) detFoot = null;
@@ -868,7 +734,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                 let hse0 = document.getElementById('p-hipSettleBadge');
                 if (hse0) { hse0.className='p-badge'; hse0.style.cssText='background:#1e272e;color:#8b949e;'; hse0.innerText='MEASURING...'; }
             }
-            // Capture jerk at trigger moment (same scaling as solo.h)
+            // Capture jerk at trigger moment (same scaling as solo.html)
             let activeJerk_p = isLeft ? preJerkL_s : preJerkR_s;
             // Kraft-Gate: partner force transfer raises effective jerk threshold to suppress false alarms
             let forceBoost  = Math.abs(currentW) > 2000 ? 1.8 : 1.0;
@@ -936,8 +802,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             }
         }
 
-        // === PELVIS METRICS (all 5 — same thresholds as solo.h, no level gating) ===
-        // Axis mapping identical to solo.h (since commit 263879a) and the docs:
+        // === PELVIS METRICS (all 5 — same thresholds as solo.html, no level gating) ===
+        // Axis mapping identical to solo.html (since commit 263879a) and the docs:
         // pA = accel_z = vertical (+1 g at rest), pAy = accel_y = sagittal, pAx = accel_x = lateral.
         // (Previously still the pre-263879a mapping: pA as lateral, -pAy as vertical, pAx as sagittal.)
         let gYawP_p = targetPYaw, aZP_p = targetPA, aYP_p = targetPAy, aXP_p = targetPAx;
@@ -1182,6 +1048,3 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 </script>
 </body>
 </html>
-)rawliteral";
-
-#endif
