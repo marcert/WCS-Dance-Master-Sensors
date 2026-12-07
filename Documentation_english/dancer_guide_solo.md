@@ -308,7 +308,7 @@ Clip the sensor to the **posterior waistband at the small of your back** (L5 / s
 
 ### Mounting verification
 
-Once the pelvis sensor is online, the pelvis card appears at the top-left. If the **Hip Activation** badge shows `🌀 ACTIVE` continuously while you are standing still (no movement), the sensor is probably mounted incorrectly or is rotating. Re-clip it flat against the back with the display facing outward.
+Once the pelvis sensor is online, the pelvis card appears at the top-left. If the **Hip Activation** badge shows `🌀 ACTIVE` continuously while you are standing still (no movement), the sensor is probably mounted incorrectly or is rotating. Re-clip it upright on the waistband at the centre of the lower back (sacrum): long side vertical, display facing outward, USB port pointing down. The firmware maps its axes for exactly this orientation — upside down or sideways, all pelvis badges measure the wrong direction.
 
 ### Badge overview
 
@@ -422,7 +422,7 @@ Measures whether you "settle into the hip" after an anchor step — i.e. whether
 
 ### Torso — Poise (optional torso sensor)
 
-A second optional sensor worn **high on the upper back** (base of the neck) reads how your upper body carries itself — something the foot and pelvis sensors cannot see. Clip it flat against a tight layer, display facing outward, top edge up. When you press `📐 ZERO` **in your natural dance-ready stance** (the same one that calibrates your feet and pelvis — one press zeroes all sensors), the system learns your working posture as neutral, so afterwards it only shows how far you drift from it — forward *or* back.
+A second optional sensor worn **high on the upper back** (base of the neck) reads how your upper body carries itself — something the foot and pelvis sensors cannot see. Clip it flat against a tight layer, display facing outward, USB port pointing down (same orientation as the pelvis sensor). When you press `📐 ZERO` **in your natural dance-ready stance** (the same one that calibrates your feet and pelvis — one press zeroes all sensors), the system learns your working posture as neutral, so afterwards it only shows how far you drift from it — forward *or* back.
 
 These rows appear in the same top-left card as the pelvis rows.
 

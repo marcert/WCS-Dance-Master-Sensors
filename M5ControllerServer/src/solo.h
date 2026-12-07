@@ -692,8 +692,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     pelvicPitchSmoothed = 0;
                     // Zero the thorax poise (sagittal lean + lateral tilt) — one ZERO serves feet,
                     // pelvis & thorax, pressed in the natural dance-ready stance (NOT bolt-upright),
-                    // consistent with the foot/pelvis baseline. Sagittal term negated (USB/connector down).
-                    thoraxPitchOffset   = Math.atan2(-lastThoraxSagT, lastThoraxVertT) * (180 / Math.PI);
+                    // consistent with the foot/pelvis baseline. Same sign convention as the poise formula below.
+                    thoraxPitchOffset   = Math.atan2(lastThoraxSagT, lastThoraxVertT) * (180 / Math.PI);
                     thoraxRollOffset    = Math.atan2(lastThoraxLatT, lastThoraxVertT) * (180 / Math.PI);
                     thoraxPitchSmoothed = 0;
                     thoraxRollSmoothed  = 0;
@@ -1021,13 +1021,13 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     // ZERO is pressed in the natural dance-ready stance (same as feet/pelvis), so
                     // Poise is SYMMETRIC (0 = your working posture; forward/back are both deviations).
                     // Stack stays asymmetric (pike caught earlier than extension).
-                    // Sagittal sign confirmed for USB/connector-down mounting (negated aSagT below).
+                    // Sign: the thorax firmware sends body-frame axes (tAy + = forward lean), so no negation.
                     if (thoraxOk) {
                         lastThoraxSagT = aSagT; lastThoraxVertT = aVertT; lastThoraxLatT = aLatT;
 
                         // Poise — sagittal chest lean, zeroed at ZERO press (dance-ready neutral)
-                        // Sagittal term negated (mounting: USB/connector down) so forward lean → positive
-                        let thoraxPitchRaw = Math.atan2(-aSagT, aVertT) * (180 / Math.PI) - thoraxPitchOffset;
+                        // Forward lean → positive (body-frame tAy from the thorax firmware)
+                        let thoraxPitchRaw = Math.atan2(aSagT, aVertT) * (180 / Math.PI) - thoraxPitchOffset;
                         thoraxPitchSmoothed = thoraxPitchSmoothed * 0.92 + thoraxPitchRaw * 0.08;
                         let poiseBadge = document.getElementById('thoraxPoiseBadge');
                         if (poiseBadge) {

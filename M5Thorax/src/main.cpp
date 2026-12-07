@@ -14,18 +14,19 @@ uint8_t broadcastAddress[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 // --- DATA STRUCTURE TRANSMIT PACKET (IMU) ---
 // Reuses struct_imu_data layout for master compatibility (foot_id field carries SENSOR_ID).
 // Field repurposing for thorax (identical axis convention to the pelvis node — mount the
-// sensor the SAME way: display facing outward, top edge up, flat against the spine at C7–T1):
-//   gyro_x    = gy  — sagittal pitch rate (anterior/posterior tilt)
-//   accel_z   = az  — vertical acceleration (+1.0g at rest)
-//   accel_y   = ay  — anterior-posterior acceleration (sagittal)
-//   gyro_roll = gz  — yaw rate (transverse rotation) [not used for poise; drift-prone]
-//   accel_x   = ax  — lateral acceleration
+// sensor the SAME way: long side vertical, display facing outward, USB port DOWN, flat against
+// the spine at C7–T1). BODY-FRAME values (remapped from the IMU frame in loop()):
+//   gyro_x    — yaw rate (rotation about vertical) [not used for poise; drift-prone] → JSON "tYaw"
+//   accel_z   — vertical acceleration, +1 g at rest                                 → JSON "tA"
+//   accel_y   — sagittal acceleration, + = forward lean                             → JSON "tAy"
+//   gyro_roll — sagittal pitch rate                                                 → JSON "tG"
+//   accel_x   — lateral acceleration                                                → JSON "tAx"
 typedef struct struct_imu_data {
   uint8_t foot_id;
-  float gyro_x;          // Sagittal pitch rate (gy)
-  float accel_z;         // Vertical acceleration
-  float accel_y;         // Anterior-posterior acceleration
-  float gyro_roll;       // Yaw rate (gz — transverse rotation)
+  float gyro_x;          // Yaw rate (rotation about vertical)
+  float accel_z;         // Vertical acceleration (+1 g at rest)
+  float accel_y;         // Sagittal acceleration (+ = forward lean)
+  float gyro_roll;       // Sagittal pitch rate
   float accel_x;         // Lateral acceleration
   uint8_t battery_level; // 0–100 %; updated every ~30 s, 0 = not yet read
 } struct_imu_data;
@@ -310,12 +311,19 @@ void loop() {
   M5.Imu.getGyro(&gx, &gy, &gz);
   M5.Imu.getAccel(&ax, &ay, &az);
 
+  // IMU frame → body frame. Same hardware and mounting as the pelvis node (long side vertical,
+  // display outward, USB down). Measured on hardware (2026-12-07, IMU frame):
+  //   upright          x = -0.03  y = 0.93  z = 0.36  → IMU y points UP (upper back tilts ~21°)
+  //   hip hinge        x =  0.04  y = 0.44  z = 0.90  → z grows when leaning forward
+  //   side bend right  x = -0.46  y = 0.80  z = 0.40  → x is lateral, negative = tilt right
+  // z is the display normal (front/back — never vertical with this mounting).
+  // See M5Pelvic/src/main.cpp for the gyro sign derivation.
   sensorData.foot_id   = SENSOR_ID;
-  sensorData.gyro_x    = gy;   // Sagittal pitch rate
-  sensorData.accel_z   = az;   // Vertical (correct mounting: display outward, top up)
-  sensorData.accel_y   = ay;   // Sagittal (anterior-posterior)
-  sensorData.gyro_roll = gz;   // Yaw rate (transverse rotation)
-  sensorData.accel_x   = ax;   // Lateral
+  sensorData.gyro_x    =  gy;  // Yaw rate (rotation about vertical)
+  sensorData.accel_z   =  ay;  // Vertical, +1 g at rest
+  sensorData.accel_y   =  az;  // Sagittal, + = forward lean
+  sensorData.gyro_roll = -gx;  // Sagittal pitch rate, + = tilting forward
+  sensorData.accel_x   =  ax;  // Lateral, + = tilted left
 
   static uint16_t battCounter = 0;
   if (++battCounter >= 6000) { battCounter = 0; sensorData.battery_level = (uint8_t)M5.Power.getBatteryLevel(); }
