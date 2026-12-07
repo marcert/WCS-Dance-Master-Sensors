@@ -17,6 +17,8 @@
 
 // Sensor radio protocol v2 (packet layouts, IDs, handshake) — shared with every sensor firmware
 #include "wcs_protocol.h"
+// Smoothed battery percentage (one reading per second, averaged) — same helper as the sensors
+#include "wcs_battery.h"
 
 // --- THRESHOLDS FOR ERROR ALARM (FEET) ---
 const float GYRO_MIN  = 80.0f;   // Degrees/second (minimum roll-off)
@@ -582,6 +584,7 @@ void setup() {
   setCpuFrequencyMhz(160);
 
   auto cfg = M5.config();
+  cfg.output_power = false;  // 5 V boost for the Grove/Hat port off: nothing is attached, saves battery
   M5.begin(cfg);
 
   M5.Speaker.begin();
@@ -748,7 +751,8 @@ void loop() {
 
   static bool     dLOn = !leftOnline, dROn = !rightOnline, dHOn = !handOnline, dPOn = !pelvicOnline, dTOn = !thoraxOnline;
   static uint8_t  dLBatt = 255, dRBatt = 255, dPBatt = 255, dHBatt = 255, dTBatt = 255;
-  static uint32_t lastBatUpdate = 0;
+  static WcsBattery masterBattery;
+  static bool     masterBattShown = false;
 
   // --- DISPLAY FEET (both on one line: left then right; redraw on any foot status/battery change) ---
   if (leftOnline != dLOn || (leftOnline && leftBatt != dLBatt) ||
@@ -798,14 +802,13 @@ void loop() {
       M5.Display.printf("T: %-14s", thoraxOnline ? "ONLINE" : "OFFLINE");
   }
 
-  // --- MASTER BATTERY (every 10 s — level changes on the order of minutes) ---
-  if (millis() - lastBatUpdate > 10000) {
-    lastBatUpdate = millis();
-    int batLevel = M5.Power.getBatteryLevel();
-    masterBatt = (uint8_t)batLevel;
+  // --- MASTER BATTERY (one reading per second, smoothed; redraw only when the % changes) ---
+  if (masterBattery.update() || !masterBattShown) {
+    masterBattShown = true;
+    masterBatt = masterBattery.level();
     M5.Display.setCursor(5, 93);
     M5.Display.setTextColor(YELLOW, BLACK);
-    M5.Display.printf("BAT: %3d%%        ", batLevel);
+    M5.Display.printf("BAT: %3d%%        ", (int)masterBatt);
   }
 
   // --- 50 Hz PUSH of the 100 Hz frames to every connected dashboard ---

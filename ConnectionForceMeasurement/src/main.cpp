@@ -4,6 +4,7 @@
 #include <M5Unified.h>
 #include "HX711.h"  // load cell (Unit Weight)
 #include "wcs_sensor_link.h"
+#include "wcs_battery.h"
 
 // --- LOAD CELL PINS (UNIT WEIGHT) ---
 #define HX711_DOUT_PIN 33
@@ -19,14 +20,13 @@ const uint32_t HEARTBEAT_MS = 500;
 
 HX711 scale;
 WcsHandPacket pkt;
-uint8_t battery = 0;
+WcsBattery battery;  // smoothed %, read once per second (../shared/wcs_battery.h)
 bool shownConnected = false;
 
 // Change detection: send only when a value moved (or on the heartbeat)
 float lastSentWeight = -9999.0f;
 float lastSentAx = 0.0f, lastSentAy = 0.0f, lastSentAz = 0.0f;
 uint32_t lastSendTime = 0;
-uint32_t lastBatCheck = 0;
 
 // Small connection dot (8×8 px, top centre): green = connected, red = lost, blue = searching
 void drawConnectionStatus(bool scanning = false) {
@@ -59,26 +59,15 @@ void tare(bool fromButton) {
   clearStatusLine();
 }
 
-void updateBattery() {
-  lastBatCheck = millis();
-  int batLevel = M5.Power.getBatteryLevel();
-  // getBatteryLevel() may return -1 while no value is available → estimate from the voltage
-  if (batLevel > 0 && batLevel <= 100) {
-    battery = (uint8_t)batLevel;
-  } else if (batLevel < 0) {
-    float v = M5.Power.getBatteryVoltage() / 1000.0f;
-    int estLevel = (int)((v - 3.3f) / (4.2f - 3.3f) * 100.0f);
-    battery = (uint8_t)constrain(estLevel, 1, 100);
-  }
-  // batLevel == 0: keep the previous value
-
+void drawBattery() {
+  const int level = battery.level();
   uint16_t batColor = GREEN;
-  if (battery < 20)      batColor = RED;
-  else if (battery < 50) batColor = YELLOW;
+  if (level < 20)      batColor = RED;
+  else if (level < 50) batColor = YELLOW;
   M5.Display.setTextColor(batColor, BLACK);
   M5.Display.setTextSize(2);
   M5.Display.setCursor(170, 5);
-  M5.Display.printf("%3d%%", (int)battery);
+  M5.Display.printf("%3d%%", level);
   drawConnectionStatus();
 }
 
@@ -127,7 +116,8 @@ void setup() {
   wcsFillHeader(pkt.h, WCS_MSG_HAND, WCS_ID_HAND);
   pkt.reserved = 0;
   shownConnected = wcsMasterConnected();
-  updateBattery();
+  battery.update();  // first reading
+  drawBattery();
 }
 
 void loop() {
@@ -148,8 +138,8 @@ void loop() {
   // --- BUTTON A: TARE ---
   if (M5.BtnA.wasClicked()) tare(true);
 
-  // --- BATTERY (every 30 s) ---
-  if (millis() - lastBatCheck > 30000) updateBattery();
+  // --- BATTERY: one voltage reading per second, smoothed; redraw only when the % changes ---
+  if (battery.update()) drawBattery();
 
   // --- LINK STATE CHANGES (connected ↔ lost) ---
   bool connected = wcsMasterConnected();
@@ -179,7 +169,7 @@ void loop() {
     bool heartbeat     = millis() - lastSendTime > HEARTBEAT_MS;
 
     if (weightChanged || accelChanged || heartbeat) {
-      pkt.battery = battery;
+      pkt.battery = battery.level();
       pkt.seq     = wcsNextSeq();
       pkt.t_ms    = millis();
       pkt.weight  = currentWeight;
