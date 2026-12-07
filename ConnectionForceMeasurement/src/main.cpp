@@ -200,5 +200,8 @@ void loop() {
     }
   }
 
-  delay(12);  // HX711 default 80 SPS = 12.5 ms/sample; polling faster wastes CPU with no gain
+  // The M5Stack Weight Unit's HX711 runs at 10 SPS (measured 2026-12-07: a new value every 100 ms),
+  // and packets go out only with a new HX711 value — so force AND accel reach the master at <= 10 Hz.
+  // Polling every 12 ms catches each new value within ~12 ms and keeps the buttons responsive.
+  delay(12);
 }
