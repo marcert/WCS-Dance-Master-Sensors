@@ -106,8 +106,8 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
 | ID: 3 | HX711 + IMU   |  |    M5Stack Master      |  | ID: 2 | M5Stack + IMU   |
 +------------------------+  +----------+-------------+  +-------------------------+
  +-------------------------+           |
- | Pelvis Sensor (opt.)    |..........>| (ESP-NOW, same channel)
- | ID: 4 | M5Stack + IMU   |           |
+ | Pelvis / Thorax (opt.)  |..........>| (ESP-NOW, same channel)
+ | ID: 4 / 5 | M5Stack IMU |           |
  +-------------------------+           | Wi-Fi AP/STA + async web server (port 80)
                                        v
                            +-----------+-------------+
@@ -116,13 +116,15 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
                            |  /solo  Solo dashboard  |
                            |  /ws    100 Hz frames   |
                            |  /data  JSON snapshot   |
+                           |  /common.js  shared JS  |
                            +-------------------------+
 ```
 
 ### Data flow
-- Foot, Pelvis and Thorax sensors sample their IMU at a fixed **100 Hz** and send 2 samples per **ESP-NOW** packet (50 packets/s) directly to the Master (unicast: the radio acknowledges and retries each packet itself). The Hand Unit sends whenever force or acceleration changes, at least every 500 ms. The radio protocol is defined once in [`shared/wcs_protocol.h`](shared/wcs_protocol.h).
+- Foot, Pelvis and Thorax sensors sample their IMU at a fixed **100 Hz** and send 2 samples per **ESP-NOW** packet (50 packets/s) directly to the Master (unicast: the radio acknowledges and retries each packet itself). The Hand Unit sends whenever force or acceleration changes, at least every 500 ms — at most 10 times per second, because the HX711 load-cell amplifier delivers 10 values per second. The radio protocol is defined once in [`shared/wcs_protocol.h`](shared/wcs_protocol.h).
 - Each packet carries a sequence number; the Master reports received and lost packets per sensor (`rxL`… / `lsL`… in the JSON).
 - Master receives packets, stamps every sample with the time it was taken, and lines all sensors up on a common 10 ms grid (**100 Hz frames**, built 40 ms after their time so late packets still make it in). Every 20 ms it pushes a JSON snapshot over a WebSocket (`/ws`) to each open dashboard; the snapshot carries all frames since the previous push (`f0`, `f`), so every sample reaches the dashboard. `/data` returns the newest values on request.
+- The Master raises the hand-jerk alarm (`jerk`) per unit of time: force change rate / 6000 g/s + acceleration change rate / 8 g/s > 1. The time between two hand packets comes from the Hand Unit's own clock, so the alarm no longer depends on how often the unit sends (details: [explanations.md](Documentation_english/explanations.md) §4).
 - The dashboard runs one DSP step per frame (every 10 ms of sensor time) and renders badges, graphs, and camera overlay in the browser.
 
 ---
@@ -131,19 +133,24 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
 
 | Unit | Hardware |
 | :--- | :--- |
-| Master | M5StampS3 |
-| Foot Sensors (×2) | M5StampS3 (internal 6-axis IMU required) |
+| Master | M5StickS3 |
+| Foot Sensors (×2) | M5StickS3 (internal 6-axis IMU) |
 | Hand / Scale Unit | M5StickC PLUS2 + HX711 load cell amplifier + strain-gauge load cell (GPIO 33 DOUT / GPIO 32 SCK) |
-| Pelvis Sensor *(optional)* | M5StampS3 (internal 6-axis IMU required) — worn on a belt at the sacrum |
-| Thorax Sensor *(optional)* | M5StampS3 (internal 6-axis IMU required) — worn high on the upper back (C7–T1, base of the neck) |
+| Pelvis Sensor *(optional)* | M5StickS3 (internal 6-axis IMU) — worn on a belt at the sacrum |
+| Thorax Sensor *(optional)* | M5StickS3 (internal 6-axis IMU) — worn high on the upper back (C7–T1, base of the neck) |
 
 Full bill of materials and wiring: [parts.md](Documentation_english/parts.md)
+
+### Battery & display
+- **The foot, pelvis and thorax sensor displays go dark 30 s after power-on** (backlight off, display controller asleep) to save battery. Press the **front button (A)** to show channel and battery for another 30 s. On every unit, **holding the side button (B)** powers it off.
+- **Battery %** (on the sensor displays, the Master display and in the dashboards) is a smoothed estimate from the battery voltage: read once per second and averaged over about a minute. While discharging it only goes down; it jumps up only when a charger is connected. Right after power-on it settles within about 10 s.
+- Sensors and Master switch off the 5 V output of the Grove/Hat port (nothing is attached there). The Hand Unit keeps it on — it powers the load cell.
 
 ---
 
 ## Software Requirements
 
-Install the following libraries in **Arduino IDE** or **PlatformIO**:
+Each unit is a **PlatformIO** project; PlatformIO installs these libraries from its `platformio.ini`. The Master needs PlatformIO — its build also packs the dashboard files (see below).
 
 - `M5Unified`
 - `WiFi.h` / `esp_wifi.h`
@@ -165,6 +172,7 @@ Each unit is its own PlatformIO project. The sensor firmwares and the Master sha
      ```
    - Without `secrets.h` the Master runs as a standalone access point (`192.168.4.1`).
    - Flash `M5ControllerServer/`.
+   - The dashboards are plain web files in [`M5ControllerServer/web/`](M5ControllerServer/web/): `index.html` (partner, `/`), `solo.html` (`/solo`) and `common.js` (code both pages share: camera, fullscreen, data stream, frame timing). On every build, `embed_web.py` gzips them into `src/web_assets.h` (generated, not in git); the Master serves them compressed (≈ 48 KB instead of ≈ 210 KB). **After changing a dashboard, build and flash the Master again.**
 
 2. **Foot Sensors**
    - Flash `M5Left/` — sensor ID 1 (Left foot, physically mounted with aY axis inverted; the dashboards correct it).

@@ -56,7 +56,7 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 | :--- | :--- | :--- |
 | **`GYRO_MIN`** | $80{,}0\,\text{deg/s}$ | Empirisch aus Tests sauberer Fußartikulierung abgeleitet; Werte darunter fehlt die notwendige Rollbewegung. |
 | **`ACCEL_MAX`** | $1{,}5\,g$ | Typische Grenze zwischen gedämpften Schritten und harten Aufprallstößen. |
-| **Jerk-Peak-Erkennung** | firmwareseitig bei nativer Abtastrate | Die Firmware markiert Jerk-Peaks (`serverJerk`), statt sie im Browser neu abzuleiten; die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. |
+| **Jerk-Alarm (`jerk` → `serverJerk`)** | $dfrac{	ext{forceRate}}{6000,	ext{g/s}} + dfrac{	ext{motionRate}}{8,	ext{g/s}} > 1$ | Berechnet der Master für jedes Hand-Paket mit den Raten aus §3. $Delta t$ ist die Zeit zwischen zwei Hand-Paketen nach der eigenen Uhr der Hand-Einheit, begrenzt auf 10–100 ms (der HX711 liefert alle 100 ms einen neuen Wert). Der Alarm wird für die Alarm-Haltezeit gehalten und erzeugt die senkrechte gelbe Markierung; der Browser leitet ihn nicht neu ab. Die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. Frühere Firmware verglich die rohen Differenzen pro Paket, sodass der Alarm davon abhing, wie oft die Hand-Einheit sendete. |
 | **Schritt-Jerk (SLAM/JAM/HARD)** | $136$ intern (= $34\,\text{g/s}$ angezeigt) Basis; kraft-gegated ×1,8, gedeckelt bei $200$ (= $50\,\text{g/s}$) | Angehoben vom ursprünglichen $88$ (= $22\,\text{g/s}$) nach Partner-Validierung — in den Fußsensor übertragene Verbindungskraft erzeugte falsche Hard-Impact-Alarme. Siehe §7. |
 | **Diagramm-Skalierung** | $-10000\,\text{g}$ bis $+10000\,\text{g}$ | Von ±5000 g erweitert, nachdem Kraftspitzen über 6 kg auf All-Star-Niveau am alten Bereich clippten. |
 
@@ -139,7 +139,7 @@ Nutzt **keinen Zusatzsensor** — vergleicht den Führungs-Kraftimpuls (Änderun
 **Signale (pro Frame, 100 Hz):**
 - `forceRate = |ΔcurrentW| / dt` (g/s) — bereits für den Jerk-Index (§3) berechnet; nach `lastForceRate` gespiegelt.
 - `pHoriz = √(pAy² + pAx²)` (g) — horizontale (sagittal+lateral) Beckenbeschleunigung; diese Achsen liegen in Ruhe bei ≈ 0, daher keine Schwerkraft-Entfernung nötig.
-- Rollierende Puffer `frRateBuf`, `pHorizBuf` — je 15 Frames (~300 ms).
+- Rollierende Puffer `frRateBuf`, `pHorizBuf` — je 30 Frames (300 ms).
 
 **Klassifizierung** (braucht Hand **und** Becken online):
 

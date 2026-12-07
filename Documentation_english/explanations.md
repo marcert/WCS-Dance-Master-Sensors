@@ -56,7 +56,7 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 | :--- | :--- | :--- |
 | **`GYRO_MIN`** | $80.0\,\text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
 | **`ACCEL_MAX`** | $1.5\,g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
-| **Jerk peak detection** | firmware-computed at native sample rate | The firmware flags jerk peaks (`serverJerk`) rather than the browser re-deriving them; the yellow graph line uses the normalised `jerkIndex` from §3. |
+| **Jerk alarm (`jerk` → `serverJerk`)** | $dfrac{	ext{forceRate}}{6000,	ext{g/s}} + dfrac{	ext{motionRate}}{8,	ext{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
 | **Step-jerk (SLAM/JAM/HARD)** | $136$ internal (= $34\,\text{g/s}$ displayed) base; force-gated ×1.8, capped at $200$ (= $50\,\text{g/s}$) | Raised from the original $88$ (= $22\,\text{g/s}$) after partner validation — connection force transferred into the foot sensor caused false hard-impact alarms. See §7. |
 | **Graph scaling** | $-10000\,\text{g}$ to $+10000\,\text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
 
@@ -139,7 +139,7 @@ Uses **no extra sensor** — it compares the lead-force impulse (rate of change 
 **Signals (per frame, 100 Hz):**
 - `forceRate = |ΔcurrentW| / dt` (g/s) — already computed for the jerk index (§3); mirrored into `lastForceRate`.
 - `pHoriz = √(pAy² + pAx²)` (g) — pelvis horizontal (sagittal+lateral) acceleration magnitude; these axes read ≈ 0 at rest, so no gravity removal is needed.
-- Rolling buffers `frRateBuf`, `pHorizBuf` — 15 frames (~300 ms) each.
+- Rolling buffers `frRateBuf`, `pHorizBuf` — 30 frames (300 ms) each.
 
 **Classification** (requires hand **and** pelvis online):
 

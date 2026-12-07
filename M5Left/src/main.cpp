@@ -5,8 +5,8 @@
 #include "wcs_imu_node.h"
 
 // IMU frame → wire fields (see WcsImuSample in wcs_protocol.h). Both feet send raw IMU axes; this
-// sensor's aY is physically inverted by the mounting and the dashboard JS negates it (solo.h /
-// index.h), not the firmware.
+// sensor's aY is physically inverted by the mounting and the dashboard JS negates it (web/solo.html /
+// web/index.html), not the firmware.
 static void mapAxes(const WcsImuData &imu, WcsImuSample &out) {
   out.gyro_x    = wcsGyroToWire(imu.gyro.y);    // pitch rate (roll-off)
   out.gyro_roll = wcsGyroToWire(imu.gyro.x);    // lateral roll rate (pronation/supination)

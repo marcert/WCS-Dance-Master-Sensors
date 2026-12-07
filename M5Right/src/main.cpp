@@ -6,7 +6,7 @@
 
 // IMU frame → wire fields (see WcsImuSample in wcs_protocol.h). Same mapping as the left foot —
 // both feet send raw IMU axes; the mirrored mounting (left aY physically inverted) is handled in
-// the dashboard JS (solo.h / index.h), not here.
+// the dashboard JS (web/solo.html / web/index.html), not here.
 static void mapAxes(const WcsImuData &imu, WcsImuSample &out) {
   out.gyro_x    = wcsGyroToWire(imu.gyro.y);    // pitch rate (roll-off)
   out.gyro_roll = wcsGyroToWire(imu.gyro.x);    // lateral roll rate (pronation/supination)

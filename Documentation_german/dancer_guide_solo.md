@@ -21,6 +21,8 @@
 
 > **Kalibriere neu, wann immer du Schuhe oder Untergrund wechselst.** Die `📐 ZERO`-Kalibrierung ist schuhspezifisch.
 
+> **Die Sensor-Displays gehen nach 30 s aus**, um Akku zu sparen — der Sensor sendet weiter. Ein Druck auf die vordere Taste zeigt Kanal und Akku wieder an. Der Akku-Wert wird über etwa eine Minute gemittelt: Beim Tanzen sinkt er nur, nach oben springt er nur am Ladegerät.
+
 ---
 
 ## 2. Layout

@@ -21,6 +21,8 @@
 
 > **Re-tare whenever you change shoes or surfaces.** The `📐 ZERO` calibration is shoe-specific.
 
+> **Sensor displays go dark after 30 s** to save battery — the sensor keeps sending. Press the front button to see channel and battery again. The battery % is averaged over about a minute: it only goes down while you dance and jumps up only on the charger.
+
 ---
 
 ## 2. Layout
