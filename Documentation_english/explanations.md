@@ -64,7 +64,7 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 
 ## 5. Visualization Architecture
 
-The frontend renders real-time data using HTML5 Canvas elements updated via `requestAnimationFrame` loops at a 20 ms polling interval:
+The frontend receives a sensor snapshot every 20 ms from the master's WebSocket push (`/ws`, 50 Hz), each carrying the 100 Hz frames since the previous one (every sensor sample), runs one processing step per frame, and renders the results on HTML5 Canvas elements via `requestAnimationFrame`:
 
 1.  **Connection Force Graph (`graph_kraft`):**
     *   Displays real-time weight curves across a 10-second sliding window.
@@ -136,7 +136,7 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 
 Uses **no extra sensor** — it compares the lead-force impulse (rate of change of connection force) against the pelvis's horizontal motion response over a short window. Purpose: detect force that is applied through the connection but does **not** translate into body movement (elasticity loss / frame collapse).
 
-**Signals (per frame, ~50 Hz):**
+**Signals (per frame, 100 Hz):**
 - `forceRate = |ΔcurrentW| / dt` (g/s) — already computed for the jerk index (§3); mirrored into `lastForceRate`.
 - `pHoriz = √(pAy² + pAx²)` (g) — pelvis horizontal (sagittal+lateral) acceleration magnitude; these axes read ≈ 0 at rest, so no gravity removal is needed.
 - Rolling buffers `frRateBuf`, `pHorizBuf` — 15 frames (~300 ms) each.

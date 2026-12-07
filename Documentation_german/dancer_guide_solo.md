@@ -308,7 +308,7 @@ Befestige den Sensor am **hinteren Hosenbund auf Höhe des unteren Rückens** (L
 
 ### Befestigung überprüfen
 
-Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn die Hüftaktivierungs-Badge beim normalen Stehen dauerhaft `🌀 ACTIVE` zeigt (ohne Bewegung), ist der Sensor wahrscheinlich falsch befestigt oder dreht sich. Sensor neu anklipsen: flach am Rücken, Display nach außen.
+Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn die Hüftaktivierungs-Badge beim normalen Stehen dauerhaft `🌀 ACTIVE` zeigt (ohne Bewegung), ist der Sensor wahrscheinlich falsch befestigt oder dreht sich. Sensor neu anklipsen: hochkant am Hosenbund bzw. Gürtel mittig am unteren Rücken (Kreuzbein), lange Seite senkrecht, Display nach außen, USB-Buchse nach unten. Die Firmware ordnet die Achsen genau für diese Lage zu — kopfüber oder quer messen alle Becken-Badges in die falsche Richtung.
 
 ### Badge-Übersicht
 
@@ -424,7 +424,7 @@ Misst, ob du dich nach dem Ankerschritt „in die Hüfte setzt" — d. h. ob ein
 
 ### Torso — Poise (optionaler Torso-Sensor)
 
-Ein zweiter optionaler Sensor **hoch am oberen Rücken** (Nackenansatz) erfasst, wie sich dein Oberkörper hält — etwas, das Fuß- und Beckensensoren nicht sehen. Flach an einer eng anliegenden Schicht befestigen, Display nach außen, Oberkante oben. Wenn du `📐 ZERO` **in deiner natürlichen Tanz-Bereitschaftshaltung** drückst (dieselbe, mit der Füße und Becken kalibriert werden — ein Druck nullt alle Sensoren), lernt das System diese Arbeitshaltung als Neutrallage — danach zeigt es nur noch, wie weit du davon abweichst, nach vorn *oder* hinten.
+Ein zweiter optionaler Sensor **hoch am oberen Rücken** (Nackenansatz) erfasst, wie sich dein Oberkörper hält — etwas, das Fuß- und Beckensensoren nicht sehen. Flach an einer eng anliegenden Schicht befestigen, Display nach außen, USB-Buchse nach unten (gleiche Lage wie der Beckensensor). Wenn du `📐 ZERO` **in deiner natürlichen Tanz-Bereitschaftshaltung** drückst (dieselbe, mit der Füße und Becken kalibriert werden — ein Druck nullt alle Sensoren), lernt das System diese Arbeitshaltung als Neutrallage — danach zeigt es nur noch, wie weit du davon abweichst, nach vorn *oder* hinten.
 
 Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 

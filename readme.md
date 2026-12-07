@@ -76,7 +76,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
 
 ### Every session
 1. **Power on the Master Unit** first — it locks the Wi-Fi channel.
-2. **Power on the Foot Sensors** (and Hand Unit and Pelvis Sensor if using). They scan channels 1–13 and auto-pair with the Master.
+2. **Power on the Foot Sensors** (and Hand Unit, Pelvis and Thorax Sensors if using). They scan channels 1–13 and auto-pair with the Master. A sensor that loses the Master (or was switched on first) searches again every 10 s.
 3. **Connect your phone or tablet** to the Master's Wi-Fi network (`M5-Dance-Master` / `12345678`, or your home Wi-Fi if configured).
 4. **Open the dashboard** in your browser:
    - Main dashboard: `http://<IP>/`
@@ -99,7 +99,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
                    | ID: 1 | M5Stack + IMU   |
                    +------------+------------+
                                 |
-                                | ESP-NOW Broadcast / Channel Auto-Sync
+                                | ESP-NOW unicast (protocol v2) / Channel Auto-Sync
                                 v
 +------------------------+  +---+--------------------+  +-------------------------+
 |   Hand / Scale Unit    |->|   Central Master Unit  |<-|   Foot Sensor (Right)   |
@@ -108,20 +108,22 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
  +-------------------------+           |
  | Pelvis Sensor (opt.)    |..........>| (ESP-NOW, same channel)
  | ID: 4 | M5Stack + IMU   |           |
- +-------------------------+           | Wi-Fi AP/STA + WebServer (port 80)
+ +-------------------------+           | Wi-Fi AP/STA + async web server (port 80)
                                        v
                            +-----------+-------------+
                            |   Web Dashboard (HTML5) |
                            |  /      Main dashboard  |
                            |  /solo  Solo dashboard  |
-                           |  /data  JSON endpoint   |
+                           |  /ws    100 Hz frames   |
+                           |  /data  JSON snapshot   |
                            +-------------------------+
 ```
 
 ### Data flow
-- Foot, Hand, and Pelvis sensors broadcast IMU/scale packets via **ESP-NOW** at 200 Hz.
-- Master receives packets, aggregates them, and exposes a `/data` JSON endpoint.
-- Dashboard polls `/data` at 50 Hz and renders badges, graphs, and camera overlay in the browser.
+- Foot, Pelvis and Thorax sensors sample their IMU at a fixed **100 Hz** and send 2 samples per **ESP-NOW** packet (50 packets/s) directly to the Master (unicast: the radio acknowledges and retries each packet itself). The Hand Unit sends whenever force or acceleration changes, at least every 500 ms. The radio protocol is defined once in [`shared/wcs_protocol.h`](shared/wcs_protocol.h).
+- Each packet carries a sequence number; the Master reports received and lost packets per sensor (`rxL`… / `lsL`… in the JSON).
+- Master receives packets, stamps every sample with the time it was taken, and lines all sensors up on a common 10 ms grid (**100 Hz frames**, built 40 ms after their time so late packets still make it in). Every 20 ms it pushes a JSON snapshot over a WebSocket (`/ws`) to each open dashboard; the snapshot carries all frames since the previous push (`f0`, `f`), so every sample reaches the dashboard. `/data` returns the newest values on request.
+- The dashboard runs one DSP step per frame (every 10 ms of sensor time) and renders badges, graphs, and camera overlay in the browser.
 
 ---
 
@@ -146,12 +148,14 @@ Install the following libraries in **Arduino IDE** or **PlatformIO**:
 - `M5Unified`
 - `WiFi.h` / `esp_wifi.h`
 - `esp_now.h`
-- `WebServer.h`
+- `ESP32Async/ESPAsyncWebServer` + `ESP32Async/AsyncTCP` (master; PlatformIO installs them from `platformio.ini`)
 - `HX711.h`
 
 ---
 
 ## Firmware Flashing
+
+Each unit is its own PlatformIO project. The sensor firmwares and the Master share the radio protocol and the sensor code in [`shared/`](shared/) (included via `build_flags = -I$PROJECT_DIR/../shared`). **Flash the Master and all sensors from the same version** — a sensor with older firmware (protocol v1) is ignored by a v2 Master, and vice versa.
 
 1. **Master Unit**
    - Optionally create `M5ControllerServer/src/secrets.h` with your Wi-Fi credentials:
@@ -163,19 +167,19 @@ Install the following libraries in **Arduino IDE** or **PlatformIO**:
    - Flash `M5ControllerServer/`.
 
 2. **Foot Sensors**
-   - Flash `M5Left/` — `#define FOOT_ID 1` (Left foot, physically mounted with aY axis inverted).
-   - Flash `M5Right/` — `#define FOOT_ID 2` (Right foot, standard mounting).
+   - Flash `M5Left/` — sensor ID 1 (Left foot, physically mounted with aY axis inverted; the dashboards correct it).
+   - Flash `M5Right/` — sensor ID 2 (Right foot, standard mounting).
 
 3. **Hand / Scale Unit**
-   - Flash with `#define HAND_ID 3`.
+   - Flash `ConnectionForceMeasurement/` — sensor ID 3.
    - Default scale factor: `129.1f` — calibrate against a known weight if needed.
 
 4. **Pelvis Sensor** *(optional)*
-   - Flash `M5Pelvic/` — `#define SENSOR_ID 4`.
+   - Flash `M5Pelvic/` — sensor ID 4.
    - Mount on a belt at the sacrum with the display facing outward.
 
 5. **Thorax Sensor** *(optional)*
-   - Flash `M5Thorax/` — `#define SENSOR_ID 5`.
+   - Flash `M5Thorax/` — sensor ID 5.
    - Mount high on the upper back (C7–T1, base of the neck) against a tight layer, display facing outward, top edge up — the same orientation as the pelvis sensor.
 
 ---

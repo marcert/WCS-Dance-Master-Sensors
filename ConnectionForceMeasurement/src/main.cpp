@@ -1,372 +1,192 @@
+// Hand unit (M5StickC Plus2 + Unit Weight / HX711): push/pull force of the connection plus the
+// hand's acceleration, sent to the master over ESP-NOW (protocol v2, ../shared/wcs_protocol.h).
 #include <M5GFX.h>
 #include <M5Unified.h>
-#include <esp_now.h>
-#include <WiFi.h>
-#include <esp_wifi.h>
-#include "HX711.h" // Bibliothek für die Kraftmessdose (Unit Weight)
+#include "HX711.h"  // load cell (Unit Weight)
+#include "wcs_sensor_link.h"
 
-// --- PINS FÜR DEINE KRAFTMESSDOSE (UNIT WEIGHT) ---
+// --- LOAD CELL PINS (UNIT WEIGHT) ---
 #define HX711_DOUT_PIN 33
 #define HX711_SCK_PIN  32
 
-// Neuer korrigierter Faktor:
+// Calibrated scale factor
 #define SCALE_FACTOR 129.1f
 
-// --- ESP-NOW DATENSTRUKTUR SENDE-PAKET (HAND / WAAGE) ---
-typedef struct struct_hand_data {
-  uint8_t hand_id;       // Immer 3 für Hand
-  float weight;          // Zug/Druck in Gramm/kg
-  float accel_x;         // Beschleunigung X
-  float accel_y;         // Beschleunigung Y
-  float accel_z;         // Beschleunigung Z
-  uint8_t battery_level; // 0–100 %; alle ~5 s aktualisiert, 0 = noch nicht gelesen
-} struct_hand_data;
+// Send at least every 500 ms even when nothing changes. The link state on this unit is "a packet
+// was delivered within the last 3 s" (wcsMasterConnected), so the heartbeat must stay well below
+// that — also across the ~2 s a button tare blocks.
+const uint32_t HEARTBEAT_MS = 500;
 
-// --- DATENSTRUKTUR EMPFANGS-PAKET (HANDSHAKE ACK VOM MASTER) ---
-typedef struct struct_handshake_ack {
-  uint8_t master_channel;
-  uint8_t confirmed;
-} struct_handshake_ack;
-
-struct_hand_data sendData;
-esp_now_peer_info_t peerInfo;
-
-uint8_t broadcastAddress[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-
-// Status-Variablen für Handshake
-volatile bool masterAckReceived = false;
-volatile uint8_t masterConfirmedChannel = 0;
-volatile uint32_t lastMasterAckTime = 0;
-const uint32_t MASTER_TIMEOUT_MS = 3000;
-
-volatile bool pendingUIUpdate = false;
-volatile bool pendingTare = false;
-
-uint8_t currentChannel = 1;
-bool masterConnected = false;
-uint32_t lastRescanTime = 0;
-const uint32_t RESCAN_INTERVAL_MS = 60000; // Alle 60 Sekunden Re-Scan bei fehlendem Master
-
-// HX711 Objekt
 HX711 scale;
+WcsHandPacket pkt;
+uint8_t battery = 0;
+bool shownConnected = false;
 
-// Funktion zum Zeichnen der kleinen Verbindungs-LED (2x2 px Dot oben in der Mitte)
-void drawConnectionStatus() {
-  uint16_t dotColor = masterConnected ? GREEN : RED;
-  M5.Display.fillRect(150, 5, 8, 8, dotColor);
-}
-
-uint8_t scanForMaster() {
-  sendData.hand_id = 3;
-  sendData.weight  = 0.0f;
-  sendData.accel_x = 0.0f;
-  sendData.accel_y = 0.0f;
-  sendData.accel_z = 1.0f;
-
-  memcpy(peerInfo.peer_addr, broadcastAddress, 6);
-  peerInfo.encrypt = false;
-
-  uint8_t foundCh = 0;
-
-  for (uint8_t ch = 1; ch <= 13; ch++) {
-    esp_wifi_set_promiscuous(true);
-    esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
-    esp_wifi_set_promiscuous(false);
-    
-    peerInfo.channel = ch;
-
-    if (esp_now_is_peer_exist(broadcastAddress)) {
-      esp_now_del_peer(broadcastAddress);
-    }
-    esp_now_add_peer(&peerInfo);
-
-    delay(15);
-
-    for (int attempt = 0; attempt < 5; attempt++) {
-      masterAckReceived = false;
-      esp_now_send(broadcastAddress, (uint8_t *)&sendData, sizeof(sendData));
-
-      uint32_t startWait = millis();
-      while (millis() - startWait < 50) {
-        if (masterAckReceived) {
-          foundCh = (masterConfirmedChannel > 0) ? masterConfirmedChannel : ch;
-          break;
-        }
-        delay(1);
-      }
-      if (foundCh > 0) break;
-      delay(5);
-    }
-
-    if (foundCh > 0) break;
-  }
-
-  return foundCh;
-}
-
-// Variablen zur Erkennung von Wertänderungen
+// Change detection: send only when a value moved (or on the heartbeat)
 float lastSentWeight = -9999.0f;
 float lastSentAx = 0.0f, lastSentAy = 0.0f, lastSentAz = 0.0f;
 uint32_t lastSendTime = 0;
-
-// Timer für Akku-Anzeige
 uint32_t lastBatCheck = 0;
 
-// --- ESP-NOW EMPFANGS-CALLBACK FÜR HANDSHAKE ACK VOM MASTER ---
-#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
-void OnDataRecv(const esp_now_recv_info_t *recv_info, const uint8_t *data, int len) {
-#else
-void OnDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
-#endif
-  if (len == sizeof(struct_handshake_ack)) {
-    struct_handshake_ack ack;
-    memcpy(&ack, data, sizeof(ack));
-    if (ack.confirmed == 1) {
-      masterConfirmedChannel = ack.master_channel;
-      masterAckReceived = true;
-      lastMasterAckTime = millis();
+// Small connection dot (8×8 px, top centre): green = connected, red = lost, blue = searching
+void drawConnectionStatus(bool scanning = false) {
+  uint16_t dotColor = scanning ? BLUE : (wcsMasterConnected() ? GREEN : RED);
+  M5.Display.fillRect(150, 5, 8, 8, dotColor);
+}
 
-      if (!masterConnected) {
-        masterConnected = true;
-        currentChannel = (ack.master_channel > 0) ? ack.master_channel : currentChannel;
-        pendingUIUpdate = true;
-      }
-    }
-  } else if (len == 1 && data[0] == 0xA1) {
-    pendingTare = true;
+void clearStatusLine() { M5.Display.fillRect(0, 0, 145, 25, BLACK); }
+
+// Zero the load cell. From the button: wait 1.5 s so the hand can let go of the unit first.
+void tare(bool fromButton) {
+  M5.Display.setTextColor(WHITE, BLACK);
+  if (fromButton) {
+    clearStatusLine();
+    M5.Display.drawString("RELEASE...", 10, 5);
+    delay(1500);
   }
+  clearStatusLine();
+  M5.Display.drawString("TARE...", 10, 5);
+
+  if (scale.is_ready()) scale.read();  // discard two readings taken under load
+  if (scale.is_ready()) scale.read();
+  long zero_offset = scale.read_average(5);
+  scale.set_offset(zero_offset);
+  lastSentWeight = -9999.0f;  // force a packet with the new zero
+
+  clearStatusLine();
+  M5.Display.drawString("TARE OK!", 10, 5);
+  delay(500);
+  clearStatusLine();
+}
+
+void updateBattery() {
+  lastBatCheck = millis();
+  int batLevel = M5.Power.getBatteryLevel();
+  // getBatteryLevel() may return -1 while no value is available → estimate from the voltage
+  if (batLevel > 0 && batLevel <= 100) {
+    battery = (uint8_t)batLevel;
+  } else if (batLevel < 0) {
+    float v = M5.Power.getBatteryVoltage() / 1000.0f;
+    int estLevel = (int)((v - 3.3f) / (4.2f - 3.3f) * 100.0f);
+    battery = (uint8_t)constrain(estLevel, 1, 100);
+  }
+  // batLevel == 0: keep the previous value
+
+  uint16_t batColor = GREEN;
+  if (battery < 20)      batColor = RED;
+  else if (battery < 50) batColor = YELLOW;
+  M5.Display.setTextColor(batColor, BLACK);
+  M5.Display.setTextSize(2);
+  M5.Display.setCursor(170, 5);
+  M5.Display.printf("%3d%%", (int)battery);
+  drawConnectionStatus();
 }
 
 void setup() {
-  // 1. CPU-Frequenz senken (Spart massiv Akku, 80MHz reicht völlig aus)
-  setCpuFrequencyMhz(80);
+  setCpuFrequencyMhz(80);  // 80 MHz is plenty and saves battery
 
   auto cfg = M5.config();
-  cfg.internal_imu = true; // IMU aktivieren
+  cfg.internal_imu = true;
   M5.begin(cfg);
 
-    // --- DISPLAY SETUP ---
+  // --- DISPLAY ---
   M5.Display.setRotation(3);
-  M5.Display.setBrightness(64); // Display gedimmt auf ~25% (Spart Akku, bleibt gut lesbar)
+  M5.Display.setBrightness(64);  // ~25 %: readable, saves battery
   M5.Display.fillScreen(BLACK);
   M5.Display.setTextSize(2);
   M5.Display.setTextColor(WHITE, BLACK);
   M5.Display.drawString("INIT WEIGHT...", 10, 5);
 
-  // --- KRAFTMESSDOSE (HX711) SETUP ---
+  // --- LOAD CELL (HX711) ---
   scale.begin(HX711_DOUT_PIN, HX711_SCK_PIN);
   scale.set_scale(SCALE_FACTOR);
   delay(1000);
-  scale.tare(); // Automatischen Nullpunkt beim Start setzen
+  scale.tare();  // zero at power-on
 
-  // --- ESP-NOW & WIFI SETUP ---
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-
-  // 2. Sendeleistung auf 11 dBm reduzieren (3-5m Reichweite, spart Strom)
-  WiFi.setTxPower(WIFI_POWER_11dBm);
-
-  if (esp_now_init() != ESP_OK) {
+  // --- RADIO ---
+  if (!wcsLinkBegin(WCS_ID_HAND)) {
+    M5.Display.fillScreen(BLACK);
     M5.Display.drawString("ESP-NOW ERR", 10, 5);
     return;
   }
-
-  // Receive-Callback registrieren für den Master-Scan
-  esp_now_register_recv_cb(OnDataRecv);
-
-      // --- AUTOMATISCHER KANAL-SUCHLAUF (KANAL 1 BIS 13) ---
   M5.Display.fillScreen(BLACK);
   M5.Display.drawString("Search Master...", 10, 5);
+  uint8_t foundChannel = wcsScanForMaster();
 
-  uint8_t foundChannel = scanForMaster();
-
-  // --- KANAL-ERGEBNIS FIXIEREN ---
   M5.Display.fillScreen(BLACK);
-  M5.Display.setTextSize(2);
-  M5.Display.setTextColor(WHITE, BLACK);
-
-    if (foundChannel > 0) {
-    masterConnected = true;
-    currentChannel = foundChannel;
-    lastMasterAckTime = millis();
-    M5.Display.printf("Ch %d OK!", foundChannel);
+  if (foundChannel > 0) {
+    char buf[16];
+    snprintf(buf, sizeof(buf), "Ch %d OK!", foundChannel);
+    M5.Display.drawString(buf, 10, 5);
   } else {
-    masterConnected = false;
-    currentChannel = 1;
     M5.Display.drawString("No Master", 10, 5);
   }
+  delay(1000);
 
-  esp_wifi_set_promiscuous(true);
-  esp_wifi_set_channel(currentChannel, WIFI_SECOND_CHAN_NONE);
-  esp_wifi_set_promiscuous(false);
-
-  peerInfo.channel = currentChannel;
-  if (esp_now_is_peer_exist(broadcastAddress)) {
-    esp_now_del_peer(broadcastAddress);
-  }
-  esp_now_add_peer(&peerInfo);
-
-    delay(1000);
   M5.Display.fillScreen(BLACK);
-  drawConnectionStatus();
-  lastRescanTime = millis();
+  wcsFillHeader(pkt.h, WCS_MSG_HAND, WCS_ID_HAND);
+  pkt.reserved = 0;
+  shownConnected = wcsMasterConnected();
+  updateBattery();
 }
 
 void loop() {
   M5.update();
 
-  // --- ENT KOPPELTES UI UPDATE NACH VERBINDUNGSAUFBAU ---
-  if (pendingUIUpdate) {
-    pendingUIUpdate = false;
-    drawConnectionStatus();
-  }
+  // --- TARE REQUESTED BY THE MASTER (dashboard button) ---
+  if (wcsTakeTareRequest()) tare(false);
 
-  if (pendingTare) {
-    pendingTare = false;
-    lastMasterAckTime = millis();
-    M5.Display.fillRect(0, 0, 240, 25, BLACK);
-    M5.Display.setTextColor(WHITE, BLACK);
-    M5.Display.drawString("TARE...", 10, 5);
-    if (scale.is_ready()) scale.read();
-    if (scale.is_ready()) scale.read();
-    long zero_offset = scale.read_average(5);
-    scale.set_offset(zero_offset);
-    lastSentWeight = -9999.0f;
-    lastMasterAckTime = millis();
-    M5.Display.fillRect(0, 0, 240, 25, BLACK);
-    M5.Display.drawString("TARE OK!", 10, 5);
-    delay(500);
-    M5.Display.fillRect(0, 0, 240, 25, BLACK);
-  }
-
-  // --- BUTTON B: AUSSCHALTEN PER LONG-PRESS ---
+  // --- BUTTON B, LONG PRESS: POWER OFF ---
   if (M5.BtnB.wasHold()) {
     M5.Display.fillScreen(BLACK);
+    M5.Display.setTextColor(WHITE, BLACK);
     M5.Display.drawString("OFF...", 10, 5);
     delay(500);
     M5.Power.powerOff();
   }
 
-    // --- BUTTON A: TARIEREN / NULLPUNKT SETZEN ---
-    if (M5.BtnA.wasClicked()) {
-      M5.Display.fillRect(0, 0, 240, 25, BLACK);
-      M5.Display.drawString("RELEASE...", 10, 5);
+  // --- BUTTON A: TARE ---
+  if (M5.BtnA.wasClicked()) tare(true);
 
-      lastMasterAckTime = millis(); // reset before blocking — gives full 3s margin during tare
+  // --- BATTERY (every 30 s) ---
+  if (millis() - lastBatCheck > 30000) updateBattery();
 
-      delay(1500);
-
-      M5.Display.fillRect(0, 0, 240, 25, BLACK);
-      M5.Display.drawString("TARE...", 10, 5);
-
-      if (scale.is_ready()) scale.read();
-      if (scale.is_ready()) scale.read();
-
-      long zero_offset = scale.read_average(5);
-      scale.set_offset(zero_offset);
-
-      lastSentWeight = -9999.0f; 
-      lastMasterAckTime = millis(); // Timeout während des Tarierens verhindern!
-
-      M5.Display.fillRect(0, 0, 240, 25, BLACK);
-      M5.Display.drawString("TARE OK!", 10, 5);
-      delay(500);
-      M5.Display.fillRect(0, 0, 240, 25, BLACK);
-    }
-
-    // --- AKKUSTAND ANZEIGEN (alle 30 Sekunden) ---
-  if (millis() - lastBatCheck > 30000 || lastBatCheck == 0) {
-    lastBatCheck = millis();
-    int batLevel = M5.Power.getBatteryLevel();
-
-    // AXP2101 gibt -1 zurück wenn Wert noch nicht verfügbar → Spannung als Fallback
-    if (batLevel > 0 && batLevel <= 100) {
-      sendData.battery_level = (uint8_t)batLevel;
-    } else if (batLevel < 0) {
-      float v = M5.Power.getBatteryVoltage() / 1000.0f;
-      int estLevel = (int)((v - 3.3f) / (4.2f - 3.3f) * 100.0f);
-      estLevel = constrain(estLevel, 1, 100);
-      sendData.battery_level = (uint8_t)estLevel;
-      batLevel = estLevel; // für Display-Farbe unten
-    }
-    // batLevel == 0: nichts tun, alten Wert behalten
-
-    uint16_t batColor = GREEN;
-    if (sendData.battery_level < 20)      batColor = RED;
-    else if (sendData.battery_level < 50) batColor = YELLOW;
-
-    M5.Display.setTextColor(batColor, BLACK);
-    M5.Display.setTextSize(2);
-    M5.Display.setCursor(170, 5);
-    M5.Display.printf("%3d%%", (int)sendData.battery_level);
-
-    drawConnectionStatus(); // Verbindungs-Punkt mit aktualisieren
-  }
-
-  // --- PRÜFEN, OB VERBINDUNG ZUM MASTER ABGEBROCHEN IST ---
-  if (masterConnected && (millis() - lastMasterAckTime > MASTER_TIMEOUT_MS)) {
-    masterConnected = false;
-    lastRescanTime = millis(); // Rescan-Timer zurücksetzen
-    drawConnectionStatus();    // Punkt auf ROT schalten
-  }
-
-  // --- AUTOMATISCHER RE-SCAN ALLE 60s WENN KEIN MASTER GEFUNDEN ---
-  if (!masterConnected && (millis() - lastRescanTime > RESCAN_INTERVAL_MS)) {
-    lastRescanTime = millis();
-    
-    // Kleiner blauer Indikator während des Scans
-    M5.Display.fillRect(150, 5, 8, 8, BLUE);
-
-    uint8_t foundCh = scanForMaster();
-        if (foundCh > 0) {
-      masterConnected = true;
-      currentChannel = foundCh;
-      
-      esp_wifi_set_promiscuous(true);
-      esp_wifi_set_channel(currentChannel, WIFI_SECOND_CHAN_NONE);
-      esp_wifi_set_promiscuous(false);
-
-      peerInfo.channel = currentChannel;
-      if (esp_now_is_peer_exist(broadcastAddress)) {
-        esp_now_del_peer(broadcastAddress);
-      }
-      esp_now_add_peer(&peerInfo);
-    } else {
-      // Fallback: Wieder auf früheren Kanal zurückschalten, falls der Scan erfolglos war
-      esp_wifi_set_promiscuous(true);
-      esp_wifi_set_channel(currentChannel, WIFI_SECOND_CHAN_NONE);
-      esp_wifi_set_promiscuous(false);
-
-      peerInfo.channel = currentChannel;
-      if (esp_now_is_peer_exist(broadcastAddress)) {
-        esp_now_del_peer(broadcastAddress);
-      }
-      esp_now_add_peer(&peerInfo);
-    }
-
+  // --- LINK STATE CHANGES (connected ↔ lost) ---
+  bool connected = wcsMasterConnected();
+  if (connected != shownConnected) {
+    shownConnected = connected;
     drawConnectionStatus();
   }
 
-  // --- PRÜFEN, OB EIN NEUER HARDWARE-MESSWERT BEREITSTEHT ---
+  // --- LOST (or never found): search all channels every 10 s ---
+  if (wcsShouldRescan()) {
+    drawConnectionStatus(true);
+    wcsScanForMaster();
+    shownConnected = wcsMasterConnected();
+    drawConnectionStatus();
+  }
+
+  // --- NEW LOAD-CELL READING? ---
   if (scale.is_ready()) {
-    float rawWeight = scale.get_units(1);
-    float currentWeight = round(rawWeight); // Auf ganze Gramm runden
+    float currentWeight = roundf(scale.get_units(1));  // whole grams
 
     float ax, ay, az;
     M5.Imu.getAccel(&ax, &ay, &az);
 
-    bool weightChanged = (abs(currentWeight - lastSentWeight) >= 1.0f);
-    bool accelChanged  = (abs(ax - lastSentAx) > 0.05f || abs(ay - lastSentAy) > 0.05f || abs(az - lastSentAz) > 0.05f);
-    bool heartbeat     = (millis() - lastSendTime > 2000);
+    bool weightChanged = fabsf(currentWeight - lastSentWeight) >= 1.0f;
+    bool accelChanged  = fabsf(ax - lastSentAx) > 0.05f || fabsf(ay - lastSentAy) > 0.05f ||
+                         fabsf(az - lastSentAz) > 0.05f;
+    bool heartbeat     = millis() - lastSendTime > HEARTBEAT_MS;
 
     if (weightChanged || accelChanged || heartbeat) {
-      sendData.hand_id = 3; // always explicit — do not rely on scanForMaster() having run
-      sendData.weight  = currentWeight;
-      sendData.accel_x = ax;
-      sendData.accel_y = ay;
-      sendData.accel_z = az;
-
-      esp_now_send(broadcastAddress, (uint8_t *)&sendData, sizeof(sendData));
+      pkt.battery = battery;
+      pkt.seq     = wcsNextSeq();
+      pkt.t_ms    = millis();
+      pkt.weight  = currentWeight;
+      pkt.accel_x = wcsAccelToWire(ax);
+      pkt.accel_y = wcsAccelToWire(ay);
+      pkt.accel_z = wcsAccelToWire(az);
+      wcsSendToMaster(&pkt, sizeof(pkt));
 
       lastSentWeight = currentWeight;
       lastSentAx     = ax;
@@ -376,9 +196,12 @@ void loop() {
 
       M5.Display.setCursor(10, 5);
       M5.Display.setTextColor(WHITE, BLACK);
-      M5.Display.printf("G:%4.0fg", currentWeight); // Leicht gekürzt, damit Platz für Akku bleibt
+      M5.Display.printf("G:%4.0fg", currentWeight);  // short enough to leave room for the battery
     }
   }
 
-  delay(12); // HX711 default 80 SPS = 12.5 ms/sample; polling faster wastes CPU with no gain
+  // The M5Stack Weight Unit's HX711 runs at 10 SPS (measured 2026-12-07: a new value every 100 ms),
+  // and packets go out only with a new HX711 value — so force AND accel reach the master at <= 10 Hz.
+  // Polling every 12 ms catches each new value within ~12 ms and keeps the buttons responsive.
+  delay(12);
 }

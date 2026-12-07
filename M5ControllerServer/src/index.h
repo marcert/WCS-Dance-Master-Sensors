@@ -358,9 +358,37 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     const wertAnzeige = document.getElementById('wert');
     const freezeBtn = document.getElementById('freeze-btn');
     
-    const intervalMs = 20;
+    // --- 100 Hz FRAMES (same scheme as solo.h) ---
+    // Each push from the master (50/s) carries every IMU sample since the previous push as 100 Hz
+    // frames: "f0" = master time of the first frame, "f" = one array of 20 values per frame, 10 ms
+    // apart, in FRAME_KEYS order. partnerTick() runs once per frame; the push's other fields (online
+    // flags, battery, hand unit, alerts) apply to all of its frames.
+    // The constants were tuned at one tick per 50 Hz snapshot (TUNED_MS = 20 ms per step). Per-step
+    // constants keep their behaviour in TIME: window lengths via nFrames(ms), IIR weights via
+    // emaAlpha(), and sample-to-sample differences are still taken over 20 ms (LAG frames).
+    const FRAME_MS   = 10;
+    const FRAME_S    = FRAME_MS / 1000;
+    const TUNED_MS   = 20;
+    const LAG        = TUNED_MS / FRAME_MS;  // frames per tuned step (2)
+    const FRAME_KEYS = ['lG','lA','lAy','lGr','lAx', 'rG','rA','rAy','rGr','rAx',
+                        'pG','pA','pAy','pYaw','pAx', 'tG','tA','tAy','tYaw','tAx'];
+    function nFrames(ms) { return Math.max(1, Math.round(ms / FRAME_MS)); }
+    // IIR weight per frame with the same time constant as weight `a` per 20 ms step
+    function emaAlpha(a) { return 1 - Math.pow(1 - a, FRAME_MS / TUNED_MS); }
+    const SMOOTH_ALPHA = emaAlpha(0.4);  // display smoothing of hand + feet values
+    // Calls fn(data, frameMs) once per frame, with the frame's 20 values written into `data`.
+    // Without "f" (not a push) the snapshot is one frame.
+    function forEachFrame(data, fn) {
+        if (!Array.isArray(data.f)) { fn(data, data.ms); return; }
+        for (let i = 0; i < data.f.length; i++) {
+            const fr = data.f[i];
+            for (let j = 0; j < FRAME_KEYS.length; j++) data[FRAME_KEYS[j]] = fr[j];
+            fn(data, data.f0 + i * FRAME_MS);
+        }
+    }
+
     const totalDurationSec = 10;
-    const maxPoints = (1000 / intervalMs) * totalDurationSec;
+    const maxPoints = nFrames(totalDurationSec * 1000);  // one graph point per frame
     const xStep = canvasKraft.width / maxPoints;
 
     // Arrays mit null initialisieren (keine gefälschten Linien beim Start)
@@ -383,8 +411,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
     // -- Frame/connection coupling (force impulse vs. pelvis motion response) --
     let lastForceRate = 0;
-    let frRateBuf = new Array(15).fill(0);   // ~300ms of force-change rate (g/s)
-    let pHorizBuf = new Array(15).fill(0);   // ~300ms of pelvis horizontal accel magnitude (g)
+    let frRateBuf = new Array(nFrames(300)).fill(0);   // ~300ms of force-change rate (g/s)
+    let pHorizBuf = new Array(nFrames(300)).fill(0);   // ~300ms of pelvis horizontal accel magnitude (g)
 
     let isFrozen = false;
 
@@ -394,7 +422,9 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
     // -- CF filter (same init as solo.h: left aY physically inverted → rest ≈ −28°) --
     let pitchLeftAngleRaw  = -28.0, pitchRightAngleRaw =  0.0;
+    // "T-1" = CF angle 20 ms before the current frame (one tuned step); last… = one frame (10 ms) ago
     let prevPitchLeftAngle = -28.0, prevPitchRightAngle = 0.0;
+    let lastPitchLeftAngle = -28.0, lastPitchRightAngle = 0.0;
     let leftMountOffset    = -28.0, rightMountOffset    = 0.0;
     let lastAccelAngleL = 0, lastAccelAngleR = 0;
 
@@ -402,16 +432,19 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     let lastStepTimeLeft = 0, lastStepTimeRight = 0;
     let lastActiveFoot = "", stepDurationMs = 500, lastStepTimestamp = 0;
     let thetaBufferL = [], thetaBufferR = [];
+    const THETA_BUF_LEN = nFrames(200);
     const cfWarmupUntil = Date.now() + 2000;
-    let prevAzLeft = 1.0, prevAzRight = 1.0;
+    let prevAzLeft = 1.0, prevAzRight = 1.0;    // aZ one frame ago
+    let prevAzLeft2 = 1.0, prevAzRight2 = 1.0;  // aZ two frames (20 ms) ago
     // -- delay ramp monitor (tempo-normalised weight transfer timing) --
     let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
     let delayMonStartTime = 0, delayMonConsec = 0;
+    const DELAY_QUIET_FRAMES = LAG + 1;  // tuned: 2 quiet samples 20 ms apart → 3 frames over the same 20 ms
 
     // -- pelvis state (identical to solo.h) --
-    let gYawAbsHistory = new Array(25).fill(0);
-    let aXPHistory     = new Array(50).fill(0);
-    let aZPDynHistory  = new Array(50).fill(0);
+    let gYawAbsHistory = new Array(nFrames(500)).fill(0);
+    let aXPHistory     = new Array(nFrames(1000)).fill(0);
+    let aZPDynHistory  = new Array(nFrames(1000)).fill(0);
     let gYawTimedBuf   = [];
     let hipActSmoothed = 0;
     let anchorSettleActive = false, anchorSettleStartTime = 0, anchorSettleLastTrigger = 0, anchorSettleHoldUntil = 0, anchorSettleBwdCount = 0, anchorWindowMs = 500, anchorSettleWindowMs = 700;
@@ -463,18 +496,70 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
     }
 
-    function fetchSensorData() {
-        if (isFrozen) {
-            setTimeout(fetchSensorData, 100);
-            return;
+    // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
+    // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls). Each push
+    // carries "ms" (master clock), "seq" (counter) and the 100 Hz frames; every frame drives one tick.
+    // Reconnects on its own; a connection that stays silent for 2 s is abandoned and reopened.
+    function openSensorStream(onData, onDown) {
+        let ws = null, lastMsgT = 0, retryTimer = null;
+        function drop() {
+            if (ws) {
+                ws.onmessage = ws.onclose = ws.onerror = null;
+                try { ws.close(); } catch (e) {}
+                ws = null;
+                if (onDown) onDown();
+            }
+            if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 500);
         }
+        function connect() {
+            lastMsgT = performance.now();
+            ws = new WebSocket('ws://' + location.host + '/ws');
+            ws.onmessage = ev => {
+                lastMsgT = performance.now();
+                let data;
+                try { data = JSON.parse(ev.data); } catch (e) { return; }
+                onData(data);
+            };
+            ws.onclose = drop;
+            ws.onerror = drop;
+        }
+        connect();
+        setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
+    }
 
-        fetch('/data')
-            .then(response => {
-                if (!response.ok) throw new Error("HTTP-Fehler " + response.status);
-                return response.json();
-            })
-            .then(data => {
+    // Master clock → Date.now() time base, synced once per push from its "ms" stamp (pushes often
+    // arrive in bunches, so arrival time would squash several samples onto one instant).
+    // offset = arrival − master time; the smallest offset seen belongs to the least-delayed push.
+    // It creeps up 1 ms/s to follow clock drift and is reset when the connection drops (e.g. master
+    // reboot) or the offset jumps by more than 5 s.
+    let streamClockOffset = null;
+    function streamSync(ms) {
+        if (typeof ms !== 'number') return;
+        const off = Date.now() - ms;
+        if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
+        else streamClockOffset += 0.02;
+    }
+    // Sample time of a frame (master ms) in the Date.now() time base
+    function streamTime(ms) {
+        return (typeof ms === 'number' && streamClockOffset !== null) ? ms + streamClockOffset : Date.now();
+    }
+
+    // Time step from the frames' master time stamps (same rule as solo.h): normally exactly 10 ms,
+    // clamped to 5–100 ms, one frame period after a long gap (reconnect, master reboot).
+    let lastFrameMs = null;
+    function frameDt(ms) {
+        let dt = FRAME_S;
+        if (typeof ms === 'number') {
+            if (lastFrameMs !== null) {
+                const d = ms - lastFrameMs;
+                if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
+            }
+            lastFrameMs = ms;
+        }
+        return dt;
+    }
+
+    function applySensorData(data) {
                 targetW   = data.hW;
                 targetLG  = data.lG;
                 targetLA  = data.lA;
@@ -512,16 +597,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                   let wDiv = document.getElementById('battWarnDiv');
                   if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ AKKU SCHWACH: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
                 }
-
-                setTimeout(fetchSensorData, intervalMs);
-            })
-            .catch(err => {
-                console.warn("Sensor-Data fetch failed:", err);
-                targetHOk = false;
-                targetLOk = false;
-                targetROk = false;
-                setTimeout(fetchSensorData, 100);
-            });
     }
 
     function onZeroBtn() {
@@ -536,10 +611,34 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         pitchRightAngleRaw = rightMountOffset;
     }
 
-    fetchSensorData();
+    // One tick per 100 Hz frame, with the real time step from the master clock. While the stream is
+    // down, idle ticks (10 per 100 ms) keep the graphs scrolling at the same speed with empty points.
+    let streamUp = false;
+    openSensorStream(data => {
+        streamUp = true;
+        if (isFrozen) return;
+        streamSync(data.ms);
+        forEachFrame(data, (d, frameMs) => {
+            applySensorData(d);
+            partnerTick(streamTime(frameMs), frameDt(frameMs));
+        });
+    }, () => {
+        streamUp = false;
+        streamClockOffset = null;
+        lastFrameMs = null;
+        targetHOk = false;
+        targetLOk = false;
+        targetROk = false;
+        targetPOk = false;
+    });
+    setInterval(() => {
+        if (streamUp) return;
+        for (let i = 0; i < nFrames(100); i++) partnerTick(Date.now(), FRAME_S);
+    }, 100);
 
-    // Interpolation & Glättungs-Schleife
-    setInterval(function() {
+    // Interpolation & Glättungs-Schleife — one call per frame; `sampleNow` = sample time in ms,
+    // `stepS` = seconds since the previous frame
+    function partnerTick(sampleNow, stepS) {
         if (isFrozen) return;
 
         // Anzeige Oben Links
@@ -553,10 +652,10 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
         // --- HAND / WAAGE (KraftGraph) ---
         if (targetHOk) {
-            currentW  += (targetW - currentW) * 0.4;
-            currentAx += (targetAx - currentAx) * 0.4;
-            currentAy += (targetAy - currentAy) * 0.4;
-            currentAz += (targetAz - currentAz) * 0.4;
+            currentW  += (targetW - currentW) * SMOOTH_ALPHA;
+            currentAx += (targetAx - currentAx) * SMOOTH_ALPHA;
+            currentAy += (targetAy - currentAy) * SMOOTH_ALPHA;
+            currentAz += (targetAz - currentAz) * SMOOTH_ALPHA;
 
             let y_kraft = 125 - (currentW / 10000) * 125; // 10000g = full scale (±10 kg)
             y_kraft = Math.max(0, Math.min(250, y_kraft));
@@ -572,7 +671,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
             // Express both terms as per-second rates so units are consistent before combining.
             // Previously dWeight/50 mixed grams with g*15 — that was unit-incoherent.
-            let dt_s = intervalMs / 1000;
+            let dt_s = stepS;
             let forceRate  = dWeight / dt_s;                                         // g/s
             lastForceRate  = forceRate;
             let motionRate = Math.sqrt(dAx*dAx + dAy*dAy + dAz*dAz) / dt_s;        // g/s
@@ -622,8 +721,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
         // --- LINKER FUSS ---
         if (targetLOk) {
-            currentLG += (targetLG - currentLG) * 0.4;
-            currentLA += (targetLA - currentLA) * 0.4;
+            currentLG += (targetLG - currentLG) * SMOOTH_ALPHA;
+            currentLA += (targetLA - currentLA) * SMOOTH_ALPHA;
 
             let leftImpactDev = Math.max(0, Math.abs(currentLA) - 1.0); // only penalise impacts above 1g, not foot-lifting
             let leftQuality  = Math.abs(currentLG) / (1.0 + leftImpactDev * 2.0);
@@ -638,8 +737,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
         // --- RECHTER FUSS ---
         if (targetROk) {
-            currentRG += (targetRG - currentRG) * 0.4;
-            currentRA += (targetRA - currentRA) * 0.4;
+            currentRG += (targetRG - currentRG) * SMOOTH_ALPHA;
+            currentRA += (targetRA - currentRA) * SMOOTH_ALPHA;
 
             let rightImpactDev = Math.max(0, Math.abs(currentRA) - 1.0); // only penalise impacts above 1g, not foot-lifting
             let rightQuality = Math.abs(currentRG) / (1.0 + rightImpactDev * 2.0);
@@ -653,30 +752,29 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         // === STEP DETECTION (same algorithm as solo.h) ===
-        const now = Date.now();
-        const dt  = intervalMs / 1000;
+        const now = sampleNow;
+        const dt  = stepS;
         let gPitchL_s = targetLG, aZL_s = targetLA, aYL_s = targetLAy;
         let gPitchR_s = targetRG, aZR_s = targetRA, aYR_s = targetRAy;
 
-        // CF update — left aY physically inverted (same as solo.h)
-        const CF_ALPHA = 0.94;
+        // CF update — left aY physically inverted (same as solo.h); α=0.94 per 20 ms
+        const CF_ALPHA = 1 - emaAlpha(0.06);
         let accelAngleL = Math.atan2(-aYL_s, aZL_s) * (180 / Math.PI);
         let accelAngleR = Math.atan2( aYR_s, aZR_s) * (180 / Math.PI);
         lastAccelAngleL = accelAngleL; lastAccelAngleR = accelAngleR;
-        prevPitchLeftAngle  = pitchLeftAngleRaw;
-        prevPitchRightAngle = pitchRightAngleRaw;
+        prevPitchLeftAngle  = lastPitchLeftAngle;  lastPitchLeftAngle  = pitchLeftAngleRaw;   // T-1 = 20 ms ago
+        prevPitchRightAngle = lastPitchRightAngle; lastPitchRightAngle = pitchRightAngleRaw;
         if (targetLOk) pitchLeftAngleRaw  = CF_ALPHA*(pitchLeftAngleRaw  + gPitchL_s*dt) + (1-CF_ALPHA)*accelAngleL;
         if (targetROk) pitchRightAngleRaw = CF_ALPHA*(pitchRightAngleRaw + gPitchR_s*dt) + (1-CF_ALPHA)*accelAngleR;
 
-        // Theta ring buffers (T-1 … T-8 window for ambiguous zone)
-        if (thetaBufferL.length >= 10) thetaBufferL.shift();
+        // Theta ring buffers (θ after this frame's CF update; window for the ambiguous zone)
+        if (thetaBufferL.length >= THETA_BUF_LEN) thetaBufferL.shift();
         thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
-        if (thetaBufferR.length >= 10) thetaBufferR.shift();
+        if (thetaBufferR.length >= THETA_BUF_LEN) thetaBufferR.shift();
         thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
-        if (Date.now() < cfWarmupUntil) { leftSig = false; rightSig = false; }
-        // Step trigger (same thresholds as solo.h)
-        let preJerkL_s = Math.abs(aZL_s - prevAzLeft)  / 0.005;
-        let preJerkR_s = Math.abs(aZR_s - prevAzRight) / 0.005;
+        // Step trigger (same thresholds as solo.h) — aZ change over 20 ms (LAG frames) ÷ 0.005
+        let preJerkL_s = Math.abs(aZL_s - prevAzLeft2)  / 0.005;
+        let preJerkR_s = Math.abs(aZR_s - prevAzRight2) / 0.005;
         let aZThr_s = stepDurationMs > 800 ? 0.92 : 0.95;
         let leftSig  = targetLOk && ((Math.abs(aZL_s) > aZThr_s && preJerkL_s > 2.0) || (Math.abs(gPitchL_s) > 80 && preJerkL_s > 8));
         let rightSig = targetROk && ((Math.abs(aZR_s) > aZThr_s && preJerkR_s > 2.0) || (Math.abs(gPitchR_s) > 80 && preJerkR_s > 8));
@@ -711,11 +809,13 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             lastStepTimestamp = now; stepDurationMs = stepDur;
             // Direction: T-1 vs mount offset
             let activeDir = (isLeft ? prevPitchLeftAngle < leftMountOffset : prevPitchRightAngle < rightMountOffset) ? "BACKWARD" : "FORWARD";
-            // Ambiguous zone override (same as solo.h: T-1 minus T-8 trend)
+            // Ambiguous zone override: θ trend. tBuf[len-1] = θ now, tBuf[len-j] = θ (j-1) frames ago.
+            // Tuned at 50 Hz as tBuf[len-2] − tBuf[len-9] = θ 20 ms ago minus θ 160 ms ago.
             if (activeTheta > 0 && activeTheta < 10) {
                 let tBuf = isLeft ? thetaBufferL : thetaBufferR;
-                if (tBuf.length >= 9) {
-                    let trend = tBuf[tBuf.length - 2] - tBuf[tBuf.length - 9];
+                const TR_NEW = LAG + 1, TR_OLD = 8 * LAG + 1;
+                if (tBuf.length >= TR_OLD) {
+                    let trend = tBuf[tBuf.length - TR_NEW] - tBuf[tBuf.length - TR_OLD];
                     let trendThr = activeTheta > 5 ? 0.5 : 0.8;
                     if      (trend >  trendThr) activeDir = "FORWARD";
                     else if (trend < -trendThr) activeDir = "BACKWARD";
@@ -805,7 +905,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             let dlEl = document.getElementById('p-loadBadge');
             if (dlEl) { dlEl.className='p-badge'; dlEl.innerText='…'; }
         }
-        prevAzLeft = aZL_s; prevAzRight = aZR_s;
+        prevAzLeft2 = prevAzLeft;   prevAzLeft  = aZL_s;
+        prevAzRight2 = prevAzRight; prevAzRight = aZR_s;
 
         // === DELAY RAMP MONITOR — tempo-normalised weight transfer timing ===
         if (delayMonActive) {
@@ -817,9 +918,9 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                 delayMonConsec = 0;
             }
             let elapsed = now - delayMonStartTime;
-            if (delayMonConsec >= 2 || elapsed >= 500) {
+            if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
                 delayMonActive = false;
-                let rampMs   = delayMonConsec >= 2 ? elapsed : 500;
+                let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
                 let ratio    = rampMs / stepDurationMs;
                 let isFwd    = (delayMonDir === "FORWARD");
                 let quickThr = isFwd ? 0.12 : 0.18;
@@ -836,13 +937,16 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         // === PELVIS METRICS (all 5 — same thresholds as solo.h, no level gating) ===
-        let gYawP_p = targetPYaw, aZP_p = -targetPAy, aYP_p = targetPAx, aXP_p = targetPA;
+        // Axis mapping identical to solo.h (since commit 263879a) and the docs:
+        // pA = accel_z = vertical (+1 g at rest), pAy = accel_y = sagittal, pAx = accel_x = lateral.
+        // (Previously still the pre-263879a mapping: pA as lateral, -pAy as vertical, pAx as sagittal.)
+        let gYawP_p = targetPYaw, aZP_p = targetPA, aYP_p = targetPAy, aXP_p = targetPAx;
         if (targetPOk) {
             document.getElementById('pelvisInfoDiv').style.visibility = 'visible';
             // Hip Activation — rolling max of |gYawP| over 500ms, IIR-smoothed
             gYawAbsHistory.shift(); gYawAbsHistory.push(Math.abs(gYawP_p));
             let gYawPeak = Math.max(...gYawAbsHistory);
-            hipActSmoothed = hipActSmoothed * 0.9 + gYawPeak * 0.1;
+            hipActSmoothed += (gYawPeak - hipActSmoothed) * emaAlpha(0.1);
             let hipEl = document.getElementById('p-hipActBadge');
             if (hipEl) {
                 let hipThrActive = Math.round(45 * 500 / Math.max(400, stepDurationMs));
@@ -896,7 +1000,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             anchorSettleActive = false;
             if (anchorSettleBwdCount >= 2) {
                 let n = anchorSettleSamples.aYP.length;
-                if (n >= 3) {
+                if (n >= nFrames(60)) {
                     let half = Math.floor(n/2);
                     let earlyAY  = anchorSettleSamples.aYP.slice(0,half),  lateAY  = anchorSettleSamples.aYP.slice(half);
                     let earlyYaw = anchorSettleSamples.gYawP.slice(0,half), lateYaw = anchorSettleSamples.gYawP.slice(half);
@@ -941,7 +1045,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             }
         }
 
-    }, intervalMs); 
+    }
 
     function draw() {
         if (!isFrozen) {
