@@ -93,7 +93,9 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
         /* METRICS & GAUGES */
         .metric-value { font-size: 2rem; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; line-height: 1.2; }
+        /* Fixed line-height: with "normal", a colour emoji in the text (➡ FWD, 🚀 POWER PUSH on Android) makes
+           the badge taller than its "—" placeholder, so the step card and the cards above it jumped. */
         .badge-green { background: var(--ok-color); color: #fff; }
         .badge-yellow { background: var(--warn-color); color: #000; }
         .badge-red { background: var(--danger-color); color: #fff; }
@@ -128,12 +130,25 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         /* ====================================================
            CARD TITLE
            ==================================================== */
-        .card-title {
-            font-size: 0.8rem;
-            color: #8b949e;
-            margin-bottom: 6px;
+        /* Titles and row labels sit on the near-transparent cards (camera behind them). Grey text with
+           the cards' soft dark shadow smeared on light backgrounds, so they get their own dark backing
+           like the badges: light text, no blur shadow, readable over any camera image. */
+        .card-title, .row-label {
+            background: rgba(13, 17, 23, 0.5);  /* half see-through: camera stays visible behind */
+            color: #e6edf3;
+            text-shadow: none;
+            border-radius: 6px;
+            padding: 1px 6px;
             font-weight: 600;
         }
+        .card-title {
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .row-label { font-size: 0.78rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; }  /* backing on each wrapped line */
 
         /* ====================================================
            GRAPH CARD & CANVAS WRAPPER
@@ -314,7 +329,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             main.level-advanced.core-online #pelvicCard .card-title { margin-bottom: 2px; }
             main.level-advanced.core-online #pelvicCard #pelvisRows > div,
             main.level-advanced.core-online #pelvicCard #torsoRows > div { margin-bottom: 0 !important; line-height: 1.15; }
-            main.level-advanced.core-online #pelvicCard .badge { padding: 1px 7px; }
+            main.level-advanced.core-online #pelvicCard .badge { padding: 1px 7px; line-height: 1.15; }
             main.level-advanced.core-online #pelvicCard #torsoRows > .pelvis-int:first-child { margin: 3px 0 1px !important; padding-top: 3px !important; }
 
             /* Last Step is full-width at the bottom → badges flow 4 across in 2 rows */
@@ -395,50 +410,50 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     <div class="card-title">Pelvis &amp; Torso — Core Mechanics</div>
                     <div id="pelvisRows">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Hip Activation</span>
+                        <span class="row-label">Hip Activation</span>
                         <span id="hipActBadge" class="badge" style="background:#1e272e;color:#8b949e;">— HIP</span>
                     </div>
                     <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Lateral Stability</span>
+                        <span class="row-label">Lateral Stability</span>
                         <span id="slotBadge" class="badge" style="background:#1e272e;color:#8b949e;">— LATERAL</span>
                     </div>
                     <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Hip-Foot Coupling</span>
+                        <span class="row-label">Hip-Foot Coupling</span>
                         <span id="hipFootBadge" class="badge" style="background:#1e272e;color:#8b949e;">— COUPLING</span>
                     </div>
                     <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Vertical Bounce</span>
+                        <span class="row-label">Vertical Bounce</span>
                         <span id="bounceBadge" class="badge" style="background:#1e272e;color:#8b949e;">— BOUNCE</span>
                     </div>
                     <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Pelvic Tilt</span>
+                        <span class="row-label">Pelvic Tilt</span>
                         <span id="pelvicTiltBadge" class="badge" style="background:#1e272e;color:#8b949e;">— TILT</span>
                     </div>
                     <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Anchor Settle</span>
+                        <span class="row-label">Anchor Settle</span>
                         <span id="anchorSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— ANCHOR</span>
                     </div>
                     <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-size:0.78rem;color:#8b949e;">Hip Settle</span>
+                        <span class="row-label">Hip Settle</span>
                         <span id="hipSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— HIP SETTLE</span>
                     </div>
                     </div><!-- /pelvisRows -->
                     <div id="torsoRows">
-                        <div class="pelvis-int" style="font-size:0.7rem;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;margin:5px 0 2px;border-top:1px solid #2a2a3a;padding-top:4px;">Torso</div>
+                        <div class="pelvis-int" style="margin:5px 0 2px;border-top:1px solid #2a2a3a;padding-top:4px;"><span class="row-label" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;">Torso</span></div>
                         <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                            <span style="font-size:0.78rem;color:#8b949e;">Poise (upright)</span>
+                            <span class="row-label">Poise (upright)</span>
                             <span id="thoraxPoiseBadge" class="badge" style="background:#1e272e;color:#8b949e;">— POISE</span>
                         </div>
                         <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                            <span style="font-size:0.78rem;color:#8b949e;">Level (side)</span>
+                            <span class="row-label">Level (side)</span>
                             <span id="thoraxRollBadge" class="badge" style="background:#1e272e;color:#8b949e;">— LEVEL</span>
                         </div>
                         <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                            <span style="font-size:0.78rem;color:#8b949e;">Top-Line Quiet</span>
+                            <span class="row-label">Top-Line Quiet</span>
                             <span id="thoraxQuietBadge" class="badge" style="background:#1e272e;color:#8b949e;">— QUIET</span>
                         </div>
                         <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
-                            <span style="font-size:0.78rem;color:#8b949e;">Torso–Pelvis Stack</span>
+                            <span class="row-label">Torso–Pelvis Stack</span>
                             <span id="thoraxFlexBadge" class="badge" style="background:#1e272e;color:#8b949e;">— STACK</span>
                         </div>
                     </div>
@@ -450,7 +465,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     <div style="display: flex; justify-content: space-between; align-items: baseline;">
                         <div>
                             <span class="metric-value" id="doubleStanceVal">0 ms</span>
-                            <span id="stanceRatioVal" style="font-size: 1.2rem; color: #8b949e; margin-left: 6px;">(0%)</span>
+                            <span id="stanceRatioVal" style="font-size: 1.2rem; color: #f0f6fc; margin-left: 6px;">(0%)</span>
                         </div>
                         <span id="stanceBadge" class="badge badge-green">OPTIMAL ROLL</span>
                     </div>
@@ -471,12 +486,12 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     <div class="card-title">Roll-off Symmetry (ASI) & Smoothness</div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                         <div style="flex: 0 0 50%;">
-                            <div style="font-size: 0.8rem; color:#8b949e;">Symmetry Index (ASI):</div>
+                            <div><span class="row-label" style="font-size: 0.8rem;">Symmetry Index (ASI):</span></div>
                             <div class="metric-value" id="asiVal">0 %</div>
                             <span id="asiBadge" class="badge badge-green">SYMMETRIC</span>
                         </div>
                         <div style="flex: 0 0 50%; text-align: right;">
-                            <div style="font-size: 0.8rem; color:#8b949e;">Roll-Smoothness (100 = smooth):</div>
+                            <div><span class="row-label" style="font-size: 0.8rem;">Roll-Smoothness (100 = smooth):</span></div>
                             <div class="metric-value" id="smoothVal" style="font-size: 1.4rem;">0</div>
                             <span id="smoothBadge" class="badge badge-green">SMOOTH</span>
                         </div>
@@ -512,7 +527,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <span id="dirBadge" class="badge" style="background:#30363d; font-size:0.85rem; white-space:nowrap;">—</span>
-                        <div class="jerk-section" style="text-align: right; font-size: 0.9rem; color: #8b949e;">
+                        <div class="jerk-section row-label" style="text-align: right; font-size: 0.9rem;">
                             Impact Jerk: <strong id="jerkVal" style="color:#fff;">0</strong> g/s
                         </div>
                     </div>
