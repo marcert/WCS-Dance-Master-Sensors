@@ -53,9 +53,18 @@ uint32_t lastSeenPelvic = 0;
 uint32_t lastSeenThorax = 0;
 const uint32_t SENSOR_TIMEOUT_MS = 3500;
 
-// Helper variables for Jerk calculation on M5
+// Hand jerk (lead smoothness), computed per unit of time from consecutive hand packets.
+// The hand unit sends only with a new HX711 value (10 SPS) and only when a value moved, so a change
+// after a quiet spell happened within the last HX711 period: the interval is capped at that period.
 float prevHandWeight = 0;
 float prevHandAx = 0, prevHandAy = 0, prevHandAz = 1.0;
+uint32_t prevHandTms = 0;                    // sensor millis() of the previous hand packet
+const uint32_t HAND_JERK_DT_MIN_MS = 10;
+const uint32_t HAND_JERK_DT_MAX_MS = 100;    // one HX711 sample at 10 SPS
+// Alarm when forceRate/HAND_FORCE_RATE_FULL + motionRate/HAND_MOTION_RATE_FULL > 1. At the HX711's
+// 100 ms spacing this equals the former per-packet rule (dWeight/50 g + |Δaccel|·15 > 12).
+const float HAND_FORCE_RATE_FULL  = 6000.0f; // grams per second
+const float HAND_MOTION_RATE_FULL = 8.0f;    // g per second
 volatile bool isJerkAlert = false;
 volatile uint32_t jerkAlertTime = 0;
 
@@ -467,10 +476,20 @@ void handleHandPacket(const uint8_t *mac, const uint8_t *data, int len) {
   prevHandAz = handAz;
 
   float accelJerk = sqrtf(dAx*dAx + dAy*dAy + dAz*dAz);
-  float fuehrungshaerteRaw = (dWeight / 50.0f) + (accelJerk * 15.0f);
+
+  // Rates per second over the time since the previous packet (sensor clock; a reboot of the hand
+  // unit or a long gap falls under the cap). Independent of how often the hand unit sends.
+  uint32_t dtMs = p.t_ms - prevHandTms;
+  prevHandTms = p.t_ms;
+  if (dtMs > HAND_JERK_DT_MAX_MS) dtMs = HAND_JERK_DT_MAX_MS;
+  if (dtMs < HAND_JERK_DT_MIN_MS) dtMs = HAND_JERK_DT_MIN_MS;
+  const float dtS        = dtMs / 1000.0f;
+  const float forceRate  = dWeight / dtS;    // g (grams) per second
+  const float motionRate = accelJerk / dtS;  // g (acceleration) per second
+  const float handJerk   = forceRate / HAND_FORCE_RATE_FULL + motionRate / HAND_MOTION_RATE_FULL;
 
   // Latch (cleared in loop() after ALERT_HOLD_MS) — a one-packet spike must survive until the next push.
-  if (fuehrungshaerteRaw > 12.0f) {
+  if (handJerk > 1.0f) {
     uint32_t t = millis();
     portENTER_CRITICAL(&alertMux);
     isJerkAlert   = true;
