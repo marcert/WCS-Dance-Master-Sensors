@@ -688,13 +688,13 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     pitchLeftAngleRaw  = leftMountOffset;
                     pitchRightAngleRaw = rightMountOffset;
                     // Also zero the pelvis sagittal tilt
-                    pelvicPitchOffset   = Math.atan2(lastPelvicSagP, lastPelvicVertP) * (180 / Math.PI);
+                    pelvicPitchOffset   = tiltPitchDeg(lastPelvicVertP, lastPelvicSagP, lastPelvicLatP);
                     pelvicPitchSmoothed = 0;
                     // Zero the thorax poise (sagittal lean + lateral tilt) — one ZERO serves feet,
                     // pelvis & thorax, pressed in the natural dance-ready stance (NOT bolt-upright),
                     // consistent with the foot/pelvis baseline. Same sign convention as the poise formula below.
-                    thoraxPitchOffset   = Math.atan2(lastThoraxSagT, lastThoraxVertT) * (180 / Math.PI);
-                    thoraxRollOffset    = Math.atan2(lastThoraxLatT, lastThoraxVertT) * (180 / Math.PI);
+                    thoraxPitchOffset   = tiltPitchDeg(lastThoraxVertT, lastThoraxSagT, lastThoraxLatT);
+                    thoraxRollOffset    = tiltRollDeg(lastThoraxVertT, lastThoraxSagT, lastThoraxLatT);
                     thoraxPitchSmoothed = 0;
                     thoraxRollSmoothed  = 0;
         
@@ -756,10 +756,18 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         let hipActSmoothed = 0;                       // IIR-smoothed hip activation amplitude
         let pelvicPitchOffset   = 0;                  // zeroed at ZERO press, sagittal tilt reference
         let pelvicPitchSmoothed = 0;                  // IIR-smoothed pelvis pitch deviation
-        let lastPelvicSagP  = 0, lastPelvicVertP = 1.0; // last known accel values for tare
+        let lastPelvicSagP  = 0, lastPelvicVertP = 1.0, lastPelvicLatP = 0; // last known accel values for tare
         let thoraxPitchOffset = 0, thoraxRollOffset = 0;      // zeroed at ZERO press (standing tall/upright)
         let thoraxPitchSmoothed = 0, thoraxRollSmoothed = 0;  // IIR-smoothed thorax pitch/roll deviation
         let lastThoraxSagT = 0, lastThoraxVertT = 1.0, lastThoraxLatT = 0; // last accel values for tare
+
+        // Gravity-referenced tilt angles that do not leak into each other: pitch depends only on the
+        // sagittal component and roll only on the lateral one. The naive atan2(sag, vert) grows when
+        // the sensor also rolls (roll shrinks vert): with the thorax resting ~35° inclined, a pure side
+        // bend read as ~8° forward lean (POISE + PIKING false alarms), and a deep hip hinge (vert < 0)
+        // made atan2(lat, vert) jump to ~170° roll. Measured on hardware 2026-12-07.
+        function tiltPitchDeg(vert, sag, lat) { return Math.atan2(sag, Math.hypot(vert, lat)) * (180 / Math.PI); }
+        function tiltRollDeg(vert, sag, lat)  { return Math.atan2(lat, Math.hypot(vert, sag)) * (180 / Math.PI); }
 
         // --- Grounding metrics state ---
         let prevAVertP_g = 1.0;
@@ -991,7 +999,8 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         // Pelvic Tilt — sagittal angle from accel, IIR-smoothed, zeroed at ZERO press
                         lastPelvicSagP  = aSagP;
                         lastPelvicVertP = aVertP;
-                        let pelvicPitchRaw = Math.atan2(aSagP, aVertP) * (180 / Math.PI) - pelvicPitchOffset;
+                        lastPelvicLatP  = aLatP;
+                        let pelvicPitchRaw = tiltPitchDeg(aVertP, aSagP, aLatP) - pelvicPitchOffset;
                         pelvicPitchSmoothed = pelvicPitchSmoothed * 0.92 + pelvicPitchRaw * 0.08;
                         let tiltBadge = document.getElementById('pelvicTiltBadge');
                         if (tiltBadge) {
@@ -1027,7 +1036,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
 
                         // Poise — sagittal chest lean, zeroed at ZERO press (dance-ready neutral)
                         // Forward lean → positive (body-frame tAy from the thorax firmware)
-                        let thoraxPitchRaw = Math.atan2(aSagT, aVertT) * (180 / Math.PI) - thoraxPitchOffset;
+                        let thoraxPitchRaw = tiltPitchDeg(aVertT, aSagT, aLatT) - thoraxPitchOffset;
                         thoraxPitchSmoothed = thoraxPitchSmoothed * 0.92 + thoraxPitchRaw * 0.08;
                         let poiseBadge = document.getElementById('thoraxPoiseBadge');
                         if (poiseBadge) {
@@ -1040,7 +1049,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                         }
 
                         // Level — lateral tilt of the torso, zeroed at ZERO press
-                        let thoraxRollRaw = Math.atan2(aLatT, aVertT) * (180 / Math.PI) - thoraxRollOffset;
+                        let thoraxRollRaw = tiltRollDeg(aVertT, aSagT, aLatT) - thoraxRollOffset;
                         thoraxRollSmoothed = thoraxRollSmoothed * 0.92 + thoraxRollRaw * 0.08;
                         let rollBadge = document.getElementById('thoraxRollBadge');
                         if (rollBadge) {
