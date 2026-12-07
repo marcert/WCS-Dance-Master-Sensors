@@ -27,7 +27,7 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
  | ID: 4 | M5Stick @ 200Hz|   |  M5Stick S3 Web Server         |
  +------------------------+   +----------------+---------------+
                                                |
-                                               | Web HTTP / JSON Stream (`/data`) @ 50 Hz
+                                               | WebSocket JSON push (`/ws`) @ 50 Hz
                                                v
                               +--------------------------------+
                               | Web Browser Dashboard (`/solo`)|
@@ -39,7 +39,7 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
 * **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware operates at **200 Hz (5 ms sampling interval)** to capture ultra-fast transient impact peaks during heel-strikes and toe-landings.
 * **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 200 Hz. Enables hip activation, lateral stability, hip–foot coupling, vertical bounce, pelvic tilt, Anchor Settle, and Hip Settle analysis. When absent, the dashboard operates normally without pelvis cards.
 * **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 200 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
-* **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser via the `/data` endpoint.
+* **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). The dashboard takes the time step of each processing step from `ms`, so irregular push spacing does not distort its filters. The `/data` endpoint returns the same snapshot on request.
 * **Web Dashboard (`/solo`):** Client-side JavaScript executes state machine filtering, direction mapping, pitch integration, stance timeline calculations, and Web Audio API feedback.
 
 > 📸 **[Screenshot: Solo Dashboard showing all four sensor nodes connected and live telemetry streaming to the browser]**

@@ -27,7 +27,7 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
  | ID: 4 | M5Stick @ 200Hz|   |  M5Stick S3 Web-Server        |
  +------------------------+   +---------------+---------------+
                                               |
-                                              | Web HTTP / JSON-Stream (`/data`) @ 50 Hz
+                                              | WebSocket-JSON-Push (`/ws`) @ 50 Hz
                                               v
                              +--------------------------------+
                              | Web-Browser-Dashboard (`/solo`)|
@@ -39,7 +39,7 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
 * **Fußknoten (IDs 1 & 2):** M5Stick-S3-Einheiten mit 6-Achsen-IMUs (Inertial Measurement Units, BMI270 / MPU6886). Die Firmware arbeitet mit **200 Hz (5 ms Abtastintervall)**, um ultraschnelle transiente Impulsspitzen bei Fersenaufsatz und Zehenlandungen zu erfassen.
 * **Beckenknoten (ID 4, optional):** Gleiche Hardware, am Kreuzbein auf einem Gürtel getragen. Überträgt 3-Achsen-Beschleunigung (`pA`, `pAy`, `pAx`) und Gier-Gyro (`pYaw`, `pG`) bei 200 Hz. Ermöglicht Hüftaktivierung, seitliche Stabilität, Hüft-Fuß-Kopplung, vertikales Hüpfen, Beckenneigung, Anchor Settle und Hip Settle. Fehlt der Sensor, arbeitet das Dashboard normal ohne Beckenkarten.
 * **Thoraxknoten (ID 5, optional):** Gleiche Hardware, hoch am oberen Rücken (C7–T1) getragen, identisch montiert und achsen-gemappt wie der Beckenknoten. Überträgt `tA`/`tAy`/`tAx`-Beschleunigung und `tYaw`/`tG`-Gyro bei 200 Hz. Ermöglicht die Oberkörper-Poise-Metriken (§7). **Provisorisch — noch nicht WCS-validiert.** Fehlt der Sensor, sind die Torso-Zeilen ausgeblendet.
-* **Zentrale Master-Einheit:** Aggregiert ESP-NOW-Streams und liefert JSON-Datenpakete (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optional `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) über den `/data`-Endpunkt an den Browser.
+* **Zentrale Master-Einheit:** Aggregiert ESP-NOW-Streams und liefert JSON-Datenpakete (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optional `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) an den Browser: alle 20 ms einen Snapshot über den WebSocket `/ws`, jeweils mit Master-Zeitstempel (`ms`) und Zähler (`seq`). Das Dashboard nimmt den Zeitschritt jedes Verarbeitungsschritts aus `ms`, damit unregelmäßige Abstände zwischen den Snapshots seine Filter nicht verfälschen. Der Endpunkt `/data` liefert denselben Snapshot auf Anfrage.
 * **Web-Dashboard (`/solo`):** Clientseitiges JavaScript führt Zustandsmaschinen-Filterung, Richtungszuordnung, Neigungsintegration, Standphasen-Berechnungen und Web-Audio-API-Feedback aus.
 
 > 📸 **[Screenshot: Solo-Dashboard mit allen vier verbundenen Sensorknoten und laufendem Live-Telemetrie-Stream im Browser]**

@@ -795,17 +795,17 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         let heelBallActive = false, heelBallFoot = '', heelBallStart = 0, heelBallWindowMs = 500;
         let heelBallSamples = [];
 
-        // --- DIAGNOSTICS: real poll rate + raw /data recording ---
-        // Developer tool (shown via /solo?dev=1). Measures the ACTUAL interval between /data responses
-        // (the DSP below still assumes dt = 20 ms) and records every raw response as CSV, so thresholds
-        // can later be re-tuned offline against the same recordings. Columns: t_ms, poll_dt_ms,
-        // fetch_err (failed fetches since start), then all /data fields incl. the master's rx* packet rates.
+        // --- DIAGNOSTICS: real stream rate + raw snapshot recording ---
+        // Developer tool (shown via /solo?dev=1). Measures the ACTUAL interval between arriving snapshots
+        // and records every raw snapshot as CSV, so thresholds can later be re-tuned offline against the
+        // same recordings. Columns: t_ms (arrival), poll_dt_ms (arrival interval), stream_err (reconnects +
+        // processing exceptions since start), proc_ms (time the dashboard spent on this snapshot), then all
+        // snapshot fields incl. the master's rx* packet rates and its "ms"/"seq" stamps.
         let pollLastT = 0, pollWinStart = 0, pollCount = 0, pollHz = 0, fetchErrCount = 0;
         let logActive = false, logRows = [], logKeys = null, logStartT = 0;
         const LOG_MAX_ROWS = 30000; // ≈ 10 min at 50 Hz — auto-stop to bound phone memory
 
-        function notePoll(data) {
-            const t = performance.now();
+        function notePoll(data, t, procMs) {
             const dtMs = pollLastT ? t - pollLastT : 0;
             pollLastT = t;
             if (!pollWinStart) pollWinStart = t;
@@ -818,7 +818,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             if (logActive) {
                 if (!logKeys) logKeys = Object.keys(data);
                 const vals = logKeys.map(k => { const v = data[k]; return v === true ? 1 : v === false ? 0 : (v ?? ''); });
-                logRows.push((t - logStartT).toFixed(1) + ',' + dtMs.toFixed(1) + ',' + fetchErrCount + ',' + vals.join(','));
+                logRows.push((t - logStartT).toFixed(1) + ',' + dtMs.toFixed(1) + ',' + fetchErrCount + ',' + procMs.toFixed(1) + ',' + vals.join(','));
                 if (logRows.length >= LOG_MAX_ROWS) toggleLog();
             }
         }
@@ -842,7 +842,7 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             if (btn) btn.style.background = 'rgba(80,80,80,0.5)';
             updateLogBtn();
             if (!logRows.length || !logKeys) return;
-            const csv = 't_ms,poll_dt_ms,fetch_err,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
+            const csv = 't_ms,poll_dt_ms,stream_err,proc_ms,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
             logRows = [];
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
             const a = document.createElement('a');
@@ -853,13 +853,71 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
             setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
         }
 
-        function fetchStream() {
-            fetch('/data')
-                .then(res => res.json())
-                .then(data => {
-                    notePoll(data);
-                    let dt = 0.02; // 20ms — nominal; see notePoll() for the measured interval
-                    let now = Date.now();
+        // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
+        // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls) while this
+        // DSP assumes one sample per 20 ms. Each snapshot carries "ms" (master clock) and "seq" (counter).
+        // Reconnects on its own; a connection that stays silent for 2 s is abandoned and reopened.
+        function openSensorStream(onData, onDown) {
+            let ws = null, lastMsgT = 0, retryTimer = null;
+            function drop() {
+                if (ws) {
+                    ws.onmessage = ws.onclose = ws.onerror = null;
+                    try { ws.close(); } catch (e) {}
+                    ws = null;
+                    if (onDown) onDown();
+                }
+                if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 500);
+            }
+            function connect() {
+                lastMsgT = performance.now();
+                ws = new WebSocket('ws://' + location.host + '/ws');
+                ws.onmessage = ev => {
+                    lastMsgT = performance.now();
+                    let data;
+                    try { data = JSON.parse(ev.data); } catch (e) { return; }
+                    onData(data, lastMsgT);
+                };
+                ws.onclose = drop;
+                ws.onerror = drop;
+            }
+            connect();
+            setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
+        }
+
+        // Sample time in the Date.now() time base, from the snapshot's master "ms" stamp. Snapshots often
+        // arrive in bunches (phone WiFi power save), so stamping them on arrival would squash several
+        // 20 ms samples onto one instant. offset = arrival − master time; the smallest offset seen belongs
+        // to the least-delayed snapshot. It creeps up 1 ms/s to follow clock drift and is reset when the
+        // connection drops (e.g. master reboot) or the offset jumps by more than 5 s.
+        let streamClockOffset = null;
+        function streamNow(ms) {
+            if (typeof ms !== 'number') return Date.now();
+            const off = Date.now() - ms;
+            if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
+            else streamClockOffset += 0.02;
+            return ms + streamClockOffset;
+        }
+
+        // Time step from the master's clock ("ms" = push time). Pushes are nominally 20 ms apart, but on
+        // hardware the spacing measured 8–137 ms (average 25 ms ≈ 40 Hz: the master loop stalls and then
+        // catches up), so a fixed 0.02 s per snapshot under-integrated the gyro by ~20 %. Steps are
+        // clamped to 5–100 ms; after a long gap (reconnect, master reboot) one 20 ms step is assumed.
+        let lastStreamMs = null;
+        function streamDt(ms) {
+            let dt = 0.02;
+            if (typeof ms === 'number') {
+                if (lastStreamMs !== null) {
+                    const d = ms - lastStreamMs;
+                    if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
+                }
+                lastStreamMs = ms;
+            }
+            return dt;
+        }
+
+        function onSensorData(data) {
+                    let dt = streamDt(data.ms);   // real time since the previous master snapshot (s)
+                    let now = streamNow(data.ms); // sample time: master clock mapped onto Date.now()
 
                                         let gPitchL = data.lG   ?? 0;
                     let aZL     = data.lA   ?? 1.0;
@@ -1965,9 +2023,6 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
                     }
 
                     drawPitchChart();
-                    setTimeout(fetchStream, 20);
-                })
-                .catch(() => { fetchErrCount++; setTimeout(fetchStream, 100); });
         }
 
     function drawPitchChart() {
@@ -2003,7 +2058,10 @@ const char HTML_SOLO_PAGE[] PROGMEM = R"rawliteral(
         ctx.stroke(); ctx.setLineDash([]);
     }
 
-    fetchStream();
+    openSensorStream((data, tArrive) => {
+        try { onSensorData(data); } catch (e) { fetchErrCount++; console.error(e); }
+        notePoll(data, tArrive, performance.now() - tArrive);
+    }, () => { fetchErrCount++; streamClockOffset = null; lastStreamMs = null; });
 
     // --- LEVEL SELECTOR ---
     const LEVELS      = ['beginner', 'intermediate', 'advanced'];

@@ -463,18 +463,69 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
     }
 
-    function fetchSensorData() {
-        if (isFrozen) {
-            setTimeout(fetchSensorData, 100);
-            return;
+    // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
+    // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls); the tick
+    // below then replayed each poll ~12 times. Now every snapshot drives exactly one tick.
+    // Each snapshot carries "ms" (master clock) and "seq" (counter). Reconnects on its own; a connection
+    // that stays silent for 2 s is abandoned and reopened.
+    function openSensorStream(onData, onDown) {
+        let ws = null, lastMsgT = 0, retryTimer = null;
+        function drop() {
+            if (ws) {
+                ws.onmessage = ws.onclose = ws.onerror = null;
+                try { ws.close(); } catch (e) {}
+                ws = null;
+                if (onDown) onDown();
+            }
+            if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 500);
         }
+        function connect() {
+            lastMsgT = performance.now();
+            ws = new WebSocket('ws://' + location.host + '/ws');
+            ws.onmessage = ev => {
+                lastMsgT = performance.now();
+                let data;
+                try { data = JSON.parse(ev.data); } catch (e) { return; }
+                onData(data);
+            };
+            ws.onclose = drop;
+            ws.onerror = drop;
+        }
+        connect();
+        setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
+    }
 
-        fetch('/data')
-            .then(response => {
-                if (!response.ok) throw new Error("HTTP-Fehler " + response.status);
-                return response.json();
-            })
-            .then(data => {
+    // Sample time in the Date.now() time base, from the snapshot's master "ms" stamp (snapshots often
+    // arrive in bunches, so arrival time would squash several 20 ms samples onto one instant).
+    // offset = arrival − master time; the smallest offset seen belongs to the least-delayed snapshot.
+    // It creeps up 1 ms/s to follow clock drift and is reset when the connection drops (e.g. master
+    // reboot) or the offset jumps by more than 5 s.
+    let streamClockOffset = null;
+    function streamNow(ms) {
+        if (typeof ms !== 'number') return Date.now();
+        const off = Date.now() - ms;
+        if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
+        else streamClockOffset += 0.02;
+        return ms + streamClockOffset;
+    }
+
+    // Time step from the master's clock — same rule as solo.h: pushes are nominally 20 ms apart but
+    // measured 8–137 ms (avg 25 ms), so the step is taken from "ms", clamped to 5–100 ms, with one
+    // 20 ms step after a long gap (reconnect, master reboot).
+    let lastStreamMs = null;
+    function streamDt(ms) {
+        let dt = 0.02;
+        if (typeof ms === 'number') {
+            if (lastStreamMs !== null) {
+                const d = ms - lastStreamMs;
+                if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
+            }
+            lastStreamMs = ms;
+        }
+        return dt;
+    }
+
+    function applySensorData(data) {
                 targetW   = data.hW;
                 targetLG  = data.lG;
                 targetLA  = data.lA;
@@ -512,16 +563,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                   let wDiv = document.getElementById('battWarnDiv');
                   if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ AKKU SCHWACH: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
                 }
-
-                setTimeout(fetchSensorData, intervalMs);
-            })
-            .catch(err => {
-                console.warn("Sensor-Data fetch failed:", err);
-                targetHOk = false;
-                targetLOk = false;
-                targetROk = false;
-                setTimeout(fetchSensorData, 100);
-            });
     }
 
     function onZeroBtn() {
@@ -536,10 +577,28 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         pitchRightAngleRaw = rightMountOffset;
     }
 
-    fetchSensorData();
+    // One tick per master snapshot, with the real time step from the master clock. While the stream
+    // is down, an idle tick every 100 ms keeps the graphs scrolling with empty points.
+    let streamUp = false;
+    openSensorStream(data => {
+        streamUp = true;
+        if (isFrozen) return;
+        applySensorData(data);
+        partnerTick(streamNow(data.ms), streamDt(data.ms));
+    }, () => {
+        streamUp = false;
+        streamClockOffset = null;
+        lastStreamMs = null;
+        targetHOk = false;
+        targetLOk = false;
+        targetROk = false;
+        targetPOk = false;
+    });
+    setInterval(() => { if (!streamUp) partnerTick(Date.now(), 0.1); }, 100);
 
-    // Interpolation & Glättungs-Schleife
-    setInterval(function() {
+    // Interpolation & Glättungs-Schleife — one call per snapshot; `sampleNow` = sample time in ms,
+    // `stepS` = seconds since the previous snapshot
+    function partnerTick(sampleNow, stepS) {
         if (isFrozen) return;
 
         // Anzeige Oben Links
@@ -572,7 +631,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
 
             // Express both terms as per-second rates so units are consistent before combining.
             // Previously dWeight/50 mixed grams with g*15 — that was unit-incoherent.
-            let dt_s = intervalMs / 1000;
+            let dt_s = stepS;
             let forceRate  = dWeight / dt_s;                                         // g/s
             lastForceRate  = forceRate;
             let motionRate = Math.sqrt(dAx*dAx + dAy*dAy + dAz*dAz) / dt_s;        // g/s
@@ -653,8 +712,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
 
         // === STEP DETECTION (same algorithm as solo.h) ===
-        const now = Date.now();
-        const dt  = intervalMs / 1000;
+        const now = sampleNow;
+        const dt  = stepS;
         let gPitchL_s = targetLG, aZL_s = targetLA, aYL_s = targetLAy;
         let gPitchR_s = targetRG, aZR_s = targetRA, aYR_s = targetRAy;
 
@@ -943,7 +1002,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             }
         }
 
-    }, intervalMs); 
+    }
 
     function draw() {
         if (!isFrozen) {

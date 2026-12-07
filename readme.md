@@ -108,20 +108,21 @@ When the optional **Pelvis Sensor** is attached, both dashboards display five ad
  +-------------------------+           |
  | Pelvis Sensor (opt.)    |..........>| (ESP-NOW, same channel)
  | ID: 4 | M5Stack + IMU   |           |
- +-------------------------+           | Wi-Fi AP/STA + WebServer (port 80)
+ +-------------------------+           | Wi-Fi AP/STA + async web server (port 80)
                                        v
                            +-----------+-------------+
                            |   Web Dashboard (HTML5) |
                            |  /      Main dashboard  |
                            |  /solo  Solo dashboard  |
-                           |  /data  JSON endpoint   |
+                           |  /ws    50 Hz push      |
+                           |  /data  JSON snapshot   |
                            +-------------------------+
 ```
 
 ### Data flow
 - Foot, Hand, and Pelvis sensors broadcast IMU/scale packets via **ESP-NOW** at 200 Hz.
-- Master receives packets, aggregates them, and exposes a `/data` JSON endpoint.
-- Dashboard polls `/data` at 50 Hz and renders badges, graphs, and camera overlay in the browser.
+- Master receives packets, aggregates them, and pushes a JSON snapshot of all sensors every 20 ms (50 Hz) over a WebSocket (`/ws`) to each open dashboard. `/data` returns the same snapshot on request.
+- The dashboard processes each snapshot (one DSP step per 20 ms) and renders badges, graphs, and camera overlay in the browser.
 
 ---
 
@@ -146,7 +147,7 @@ Install the following libraries in **Arduino IDE** or **PlatformIO**:
 - `M5Unified`
 - `WiFi.h` / `esp_wifi.h`
 - `esp_now.h`
-- `WebServer.h`
+- `ESP32Async/ESPAsyncWebServer` + `ESP32Async/AsyncTCP` (master; PlatformIO installs them from `platformio.ini`)
 - `HX711.h`
 
 ---

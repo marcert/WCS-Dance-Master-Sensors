@@ -64,7 +64,7 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 
 ## 5. Visualisierungsarchitektur
 
-Das Frontend stellt Echtzeit-Daten über HTML5-Canvas-Elemente dar, die über `requestAnimationFrame`-Schleifen mit 20 ms Abfrageintervall aktualisiert werden:
+Das Frontend erhält alle 20 ms einen Sensor-Snapshot über den WebSocket-Push des Masters (`/ws`, 50 Hz), führt pro Snapshot einen Verarbeitungsschritt aus und stellt die Ergebnisse über `requestAnimationFrame` auf HTML5-Canvas-Elementen dar:
 
 1.  **Verbindungskraft-Diagramm (`graph_kraft`):**
     *   Echtzeit-Gewichtskurven über ein gleitendes 10-Sekunden-Fenster.

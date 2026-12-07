@@ -64,7 +64,7 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 
 ## 5. Visualization Architecture
 
-The frontend renders real-time data using HTML5 Canvas elements updated via `requestAnimationFrame` loops at a 20 ms polling interval:
+The frontend receives a sensor snapshot every 20 ms from the master's WebSocket push (`/ws`, 50 Hz), runs one processing step per snapshot, and renders the results on HTML5 Canvas elements via `requestAnimationFrame`:
 
 1.  **Connection Force Graph (`graph_kraft`):**
     *   Displays real-time weight curves across a 10-second sliding window.

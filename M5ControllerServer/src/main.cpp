@@ -2,7 +2,7 @@
 #include <esp_now.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
-#include <WebServer.h>
+#include <ESPAsyncWebServer.h>
 
 #if __has_include("secrets.h")
   #include "secrets.h"
@@ -77,7 +77,7 @@ volatile uint32_t errorStartTime = 0;
 
 // Alerts are SET in the ESP-NOW callback (Wi-Fi task, core 0) and CLEARED in loop() (core 1).
 // Both sides hold this lock so a fresh alert can never be wiped by a concurrent clear.
-// Each alert stays latched for ALERT_HOLD_MS so the ~50 Hz /data poll cannot miss a one-packet event.
+// Each alert stays latched for ALERT_HOLD_MS so the 50 Hz WebSocket push cannot miss a one-packet event.
 portMUX_TYPE alertMux = portMUX_INITIALIZER_UNLOCKED;
 const uint32_t ALERT_HOLD_MS = 200;
 
@@ -91,11 +91,21 @@ uint16_t rxRate[S_COUNT] = {0};
 uint16_t ackErrRate = 0;
 
 
-// Web server on port 80
-WebServer server(80);
+// --- WEB SERVER (port 80) + 50 Hz WEBSOCKET PUSH (/ws) ---
+// The dashboards used to poll /data. Measured in the home WiFi (2026-12-07) that gave only ~4 polls/s
+// (median 165 ms, p90 ~400 ms) plus ~5.5 s stalls about once a minute: the synchronous Arduino
+// WebServer serves ONE client at a time and waits up to HTTP_MAX_DATA_WAIT (5 s) on a connection that
+// sends no request (e.g. a browser pre-connect). The dashboard DSP assumes one sample per 20 ms, so it
+// was running ~12x too slow. Now the master pushes a snapshot every PUSH_INTERVAL_MS over one persistent
+// WebSocket per dashboard (async server: several clients, no per-request TCP handshake).
+// /data stays available as a polling fallback and for quick checks in a browser.
+AsyncWebServer server(80);
+AsyncWebSocket ws("/ws");
+const uint32_t PUSH_INTERVAL_MS = 20;  // 50 Hz — the dt the dashboards' DSP is written for
+uint32_t pushSeq = 0;                  // snapshot counter sent as "seq": gaps = snapshots a client missed
 
 // Web server Endpoint: Trigger hardware tare on scale sensor
-void handleTare() {
+void handleTare(AsyncWebServerRequest *request) {
     uint8_t tare_cmd = 0xA1;
     uint8_t bcast[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
     esp_now_peer_info_t peerTemp;
@@ -107,16 +117,22 @@ void handleTare() {
         esp_now_add_peer(&peerTemp);
     }
     esp_now_send(bcast, &tare_cmd, 1);
-    server.send(200, "text/plain", "OK");
+    request->send(200, "text/plain", "OK");
 }
 
-// Web server Endpoint: Send JSON data
-void handleData() {
-  bool leftOk   = (millis() - lastSeenLeft   < SENSOR_TIMEOUT_MS);
-  bool rightOk  = (millis() - lastSeenRight  < SENSOR_TIMEOUT_MS);
-  bool handOk   = (millis() - lastSeenHand   < SENSOR_TIMEOUT_MS);
-  bool pelvicOk = (millis() - lastSeenPelvic < SENSOR_TIMEOUT_MS);
-  bool thoraxOk = (millis() - lastSeenThorax < SENSOR_TIMEOUT_MS);
+// Snapshot of all live values as JSON — sent by the WebSocket push and by the /data endpoint.
+// "ms" = master millis() when the snapshot was taken (dashboards time their samples with it),
+// "seq" = pushSeq at that moment. Returns the JSON length.
+size_t buildDataJson(char *buf, size_t bufSize) {
+  const uint32_t now = millis();
+  // Signed difference: the ESP-NOW callback may stamp lastSeen* a moment AFTER `now` was taken —
+  // unsigned, that wraps to ~49 days and would report the sensor offline for one snapshot.
+  auto online = [now](uint32_t lastSeen) { return (int32_t)(now - lastSeen) < (int32_t)SENSOR_TIMEOUT_MS; };
+  bool leftOk   = online(lastSeenLeft);
+  bool rightOk  = online(lastSeenRight);
+  bool handOk   = online(lastSeenHand);
+  bool pelvicOk = online(lastSeenPelvic);
+  bool thoraxOk = online(lastSeenThorax);
 
     // Send zero/defaults if sensor is offline to prevent frozen "phantom" values on dashboard
     float sendLG   = leftOk  ? leftGyro      : 0.0f;
@@ -144,9 +160,8 @@ void handleData() {
     float sendAy   = handOk  ? handAy     : 0.0f;
     float sendAz   = handOk  ? handAz     : 1.0f;
 
-    char buf[1024];
-    snprintf(buf, sizeof(buf),
-      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d,\"rxL\":%u,\"rxR\":%u,\"rxP\":%u,\"rxT\":%u,\"rxH\":%u,\"ackErr\":%u}",
+    int n = snprintf(buf, bufSize,
+      "{\"lG\":%.1f,\"lA\":%.2f,\"lAy\":%.2f,\"lGr\":%.1f,\"lAx\":%.2f,\"rG\":%.1f,\"rA\":%.2f,\"rAy\":%.2f,\"rGr\":%.1f,\"rAx\":%.2f,\"pG\":%.1f,\"pA\":%.2f,\"pAy\":%.2f,\"pYaw\":%.1f,\"pAx\":%.2f,\"tG\":%.1f,\"tA\":%.2f,\"tAy\":%.2f,\"tYaw\":%.1f,\"tAx\":%.2f,\"hW\":%.1f,\"hAx\":%.2f,\"hAy\":%.2f,\"hAz\":%.2f,\"lOk\":%s,\"rOk\":%s,\"pOk\":%s,\"tOk\":%s,\"hOk\":%s,\"err\":%d,\"jerk\":%s,\"lBatt\":%d,\"rBatt\":%d,\"pBatt\":%d,\"tBatt\":%d,\"mBatt\":%d,\"hBatt\":%d,\"rxL\":%u,\"rxR\":%u,\"rxP\":%u,\"rxT\":%u,\"rxH\":%u,\"ackErr\":%u,\"ms\":%lu,\"seq\":%lu}",
       sendLG, sendLA, sendLAy, sendLGr, sendLAx, sendRG, sendRA, sendRAy, sendRGr, sendRAx,
       sendPG, sendPA, sendPAy, sendPYaw, sendPAx, sendTG, sendTA, sendTAy, sendTYaw, sendTAx,
       sendHW, sendAx, sendAy, sendAz,
@@ -155,9 +170,30 @@ void handleData() {
       (int)currentError, isJerkAlert ? "true" : "false",
       (int)leftBatt, (int)rightBatt, (int)pelvicBatt, (int)thoraxBatt, (int)masterBatt, (int)handBatt,
       (unsigned)rxRate[S_LEFT], (unsigned)rxRate[S_RIGHT], (unsigned)rxRate[S_PELVIC],
-      (unsigned)rxRate[S_THORAX], (unsigned)rxRate[S_HAND], (unsigned)ackErrRate
+      (unsigned)rxRate[S_THORAX], (unsigned)rxRate[S_HAND], (unsigned)ackErrRate,
+      (unsigned long)now, (unsigned long)pushSeq
     );
-    server.send(200, "application/json", buf);
+    if (n < 0) return 0;
+    return (size_t)n < bufSize ? (size_t)n : bufSize - 1;
+}
+
+// Web server Endpoint: one JSON snapshot (polling fallback; the dashboards use the /ws push)
+void handleData(AsyncWebServerRequest *request) {
+  char buf[1024];
+  buildDataJson(buf, sizeof(buf));
+  request->send(200, "application/json", buf);
+}
+
+void onWsEvent(AsyncWebSocket *wsServer, AsyncWebSocketClient *client, AwsEventType type,
+               void *arg, uint8_t *data, size_t len) {
+  if (type == WS_EVT_CONNECT) {
+    // Drop snapshots for a client that cannot keep up (e.g. phone tab in the background) instead
+    // of disconnecting it — the dashboard sees a "seq" gap and simply continues.
+    client->setCloseClientOnQueueFull(false);
+    // Send each ~700-byte snapshot immediately. With Nagle on, small frames wait for the phone's
+    // delayed ACK (up to ~200 ms) and arrive in bursts.
+    if (client->client()) client->client()->setNoDelay(true);
+  }
 }
 
 // ESP-NOW Receive Callback with automatic acknowledgement
@@ -375,12 +411,18 @@ void setup() {
 
   delay(500);
 
-    // send_P streams the pages straight from flash. send(code, type, const char*) would first copy
-    // the whole page into a heap String (142 KB for /solo) on every page load.
-    server.on("/", []() { server.send_P(200, "text/html", HTML_PAGE, sizeof(HTML_PAGE) - 1); });
-    server.on("/solo", []() { server.send_P(200, "text/html", HTML_SOLO_PAGE, sizeof(HTML_SOLO_PAGE) - 1); });
-    server.on("/data", handleData);
-    server.on("/tare", handleTare);
+    // The (uint8_t*, len) overload streams the pages straight from flash in chunks. Sending them as
+    // const char* would first copy the whole page into a heap String (142 KB for /solo).
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) {
+      r->send(200, "text/html", (const uint8_t *)HTML_PAGE, sizeof(HTML_PAGE) - 1);
+    });
+    server.on("/solo", HTTP_GET, [](AsyncWebServerRequest *r) {
+      r->send(200, "text/html", (const uint8_t *)HTML_SOLO_PAGE, sizeof(HTML_SOLO_PAGE) - 1);
+    });
+    server.on("/data", HTTP_GET, handleData);
+    server.on("/tare", HTTP_GET, handleTare);
+    ws.onEvent(onWsEvent);
+    server.addHandler(&ws);
     server.begin();
   
   M5.Display.fillScreen(BLACK);
@@ -394,7 +436,6 @@ void setup() {
 
 void loop() {
   M5.update();
-  server.handleClient();
 
   if (M5.BtnB.wasHold()) {
     M5.Display.fillScreen(BLACK);
@@ -429,6 +470,7 @@ void loop() {
       uint32_t e = ackErrCount;
       ackErrRate = (uint16_t)((e - prevAckErr) * 1000UL / elapsed);
       prevAckErr = e;
+      ws.cleanupClients(); // free closed WebSocket connections (and cap the client count)
     }
   }
   bool leftOnline   = (now - lastSeenLeft   < SENSOR_TIMEOUT_MS);
@@ -501,5 +543,27 @@ void loop() {
     M5.Display.printf("BAT: %3d%%        ", batLevel);
   }
 
-  delay(20);
+  // --- 50 Hz SNAPSHOT PUSH to every connected dashboard ---
+  // Fixed schedule (nextPushMs += interval) rather than "20 ms after the last one", so the average
+  // rate stays at 50 Hz as long as the loop is never more than 100 ms late. On hardware (home WiFi,
+  // 4 sensors) the spacing measured 8–137 ms and the average 40 Hz: the loop sometimes stalls for
+  // tens of ms (most likely in ws.textAll while the radio is busy) and then catches up. The
+  // dashboards take each snapshot's time and time step from its "ms" field, so this irregular
+  // spacing does not distort their filters.
+  static uint32_t nextPushMs = 0;
+  uint32_t t = millis();
+  if ((int32_t)(t - nextPushMs) >= 0) {
+    if ((int32_t)(t - nextPushMs) > 100) nextPushMs = t;  // fell far behind — resync instead of bursting
+    nextPushMs += PUSH_INTERVAL_MS;
+    if (ws.count() > 0) {
+      static char buf[1024];
+      pushSeq++;
+      size_t len = buildDataJson(buf, sizeof(buf));
+      ws.textAll(buf, len);
+    }
+  }
+
+  // Sleep until the next push is due (the web server runs in its own AsyncTCP task).
+  int32_t wait = (int32_t)(nextPushMs - millis());
+  delay(wait > 0 ? (uint32_t)wait : 1);
 }
