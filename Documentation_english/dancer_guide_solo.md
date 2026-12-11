@@ -169,7 +169,7 @@ The ROLL badge measures how smoothly the front of your foot lowers after your he
 
 > **Rolling through the feet — mental cues:** Don't over-reach the strike; if the step is too big, the foot can no longer roll through. Let your leg muscles brake the landing instead of crashing onto the foot, settle your balance over the landing foot before you commit your weight, and guide the foot to its place rather than planting it. Together these turn `SLAPPING` and `HARD IMPACT` into `CLEAN ROLL ✓` and `SMOOTH LOAD`.
 
-> 📸 **[Screenshot: Step Badge card showing CLEAN ROLL ✓ badge in the lower badge row]**
+![Last Step card with CLEAN ROLL ✓ in the lower badge row](/Attachments/screenshots/solo_step_clean_roll.jpg)
 
 ### Roll-through badges (INT + ADV)
 
@@ -255,7 +255,7 @@ Visible from **Intermediate** level. This card tells you how long both feet are 
 
 Watch this card during **triple steps and walks**. `HECTIC` on an anchor step often means you are rushing out of the anchor before building connection.
 
-> 📸 **[Screenshot: Double Stance Overlap card showing OPTIMAL ROLL badge with the overlap percentage displayed]**
+![Double Stance Overlap card: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
 ---
 
@@ -349,7 +349,7 @@ Once the pelvis sensor is online, the pelvis card appears at the top-left. If th
 | **Top-Line Quiet** | ADV | How still the upper body stays during footwork (needs the torso sensor) |
 | **Torso–Pelvis Stack** | ADV | Whether you lean as one piece or fold/break at the waist (needs torso **and** pelvis) |
 
-> 📸 **[Screenshot: Pelvis card in the top-left slot showing all badge rows (Hip Activation through Anchor Settle) with sensor active]**
+![Pelvis & Torso card with all badge rows active](/Attachments/screenshots/solo_pelvis_card.jpg)
 
 ---
 

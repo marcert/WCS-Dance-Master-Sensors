@@ -12,7 +12,7 @@ This document covers the mathematical and biomechanical foundations of the **Con
 
 The cyan (left) and magenta (right) lines in the combined analysis graph represent a continuous quality score derived from impact acceleration and rotational articulation:
 
-$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1.0 + \max(0,\; \lvert a_z \rvert - 1.0) \times 2.0}$$
+$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1.0 + \max(0,\  \lvert a_z \rvert - 1.0) \times 2.0}$$
 
 > The denominator only penalises impacts above 1 g — foot-lifting (values below 1 g) does not degrade the quality score.
 
@@ -38,11 +38,19 @@ For the full biomechanical derivation (Rocker Model, plantarflexion phases, empi
 Jerk is the rate of change of acceleration — abrupt spikes correlate directly with harsh, unannounced redirections or yanks in the partner connection.
 
 *   **Calculations:**
-    1.  **Weight rate of change (force rate):** $\text{forceRate} = \dfrac{\lvert \text{weight}_\text{current} - \text{weight}_\text{previous} \rvert}{\Delta t}$ — expressed in g/s.
-    2.  **Spatial acceleration rate (motion rate):**
-        *   $\Delta a_x = a_{x,\text{current}} - a_{x,\text{previous}}$, likewise $\Delta a_y$, $\Delta a_z$
-        *   $\text{motionRate} = \dfrac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$ — expressed in g/s.
-    3.  **Normalised hand-jerk index:** $\text{jerkIndex} = \min\!\left(1.0,\; \dfrac{\text{forceRate}}{2000} \times 0.5 + \dfrac{\text{motionRate}}{10} \times 0.5\right)$
+    1.  **Weight rate of change (force rate)** in g/s, from the smoothed hand force $W$ (in g):
+
+        $$\text{forceRate} = \frac{\lvert W_{\text{current}} - W_{\text{previous}} \rvert}{\Delta t}$$
+
+    2.  **Spatial acceleration rate (motion rate)** in g/s, with $\Delta a_x = a_{x,\text{current}} - a_{x,\text{previous}}$ (likewise $\Delta a_y$, $\Delta a_z$):
+
+        $$\text{motionRate} = \frac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$$
+
+    3.  **Normalised hand-jerk index** (0 to 1):
+
+        $$\text{jerkIndex} = \min\left(1,\ 0.5 \cdot \frac{\text{forceRate}}{2000\ \text{g/s}} + 0.5 \cdot \frac{\text{motionRate}}{10\ \text{g/s}}\right)$$
+
+        $\Delta t$ is the dashboard frame interval (10 ms); force and acceleration are smoothed before the difference is taken.
 
     > Both terms are converted to per-second rates *before* combining, so the units are coherent (the earlier `ΔW/50 + accelJerk×15` form mixed grams with g and is no longer used). Full scale is defined as 2000 g/s force rate and 10 g/s motion rate, each weighted equally.
 
@@ -54,11 +62,11 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 
 | Parameter | Value | Origin / Rationale |
 | :--- | :--- | :--- |
-| **`GYRO_MIN`** | $80.0\,\text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
-| **`ACCEL_MAX`** | $1.5\,g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
-| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\,\text{g/s}} + \dfrac{\text{motionRate}}{8\,\text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
-| **Step-jerk (SLAM/JAM/HARD)** | $520$ internal (= $130\,\text{g/s}$ displayed); `MODERATE` above $220$ (= $55\,\text{g/s}$) | Same values as the solo dashboard. History: originally $88$ (= $22\,\text{g/s}$), later $136$ (= $34\,\text{g/s}$) with a connection-force gate. Aligned with solo in December 2026; the force gate is off for now. See §7. |
-| **Graph scaling** | $-10000\,\text{g}$ to $+10000\,\text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
+| **`GYRO_MIN`** | $80.0\ \text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
+| **`ACCEL_MAX`** | $1.5\ g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
+| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
+| **Step-jerk (SLAM/JAM/HARD)** | $520$ internal (= $130\ \text{g/s}$ displayed); `MODERATE` above $220$ (= $55\ \text{g/s}$) | Same values as the solo dashboard. History: originally $88$ (= $22\ \text{g/s}$), later $136$ (= $34\ \text{g/s}$) with a connection-force gate. Aligned with solo in December 2026; the force gate is off for now. See §7. |
+| **Graph scaling** | $-10000\ \text{g}$ to $+10000\ \text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
 
 ---
 
@@ -94,7 +102,7 @@ When the pelvis sensor (`foot_id = 4`) is online, six badge metrics appear in th
 | **Anchor Settle** | Weighted score (0–100) over a tempo-adaptive window after each backward step | ≥ 42 → ANCHORED ✅ \| 30–41 → SETTLING ⚠ (score shown) \| < 30 → UNSTABLE ❌ |
 | **Hip Settle** | Peak lateral pelvic acceleration (`earlyLatPeak`) in first half of Anchor Settle window | `earlyLatPeak` > 0.30 g → OVERSWING ⚠ \| 0.10–0.30 g + late variance < 0.015 → HIP SETTLE ✓ ✅ \| 0.05–0.10 g → SLIGHT SETTLE ⚠ \| ≤ 0.05 g → NO HIP SETTLE ❌ |
 
-> 📸 **[Screenshot: Partner Dashboard status bar showing all six pelvis metric badges (Hip Activation through Hip Settle) simultaneously active]**
+![Partner status bar: step row and all six pelvis badges active](/Attachments/screenshots/partner_status_bar.jpg)
 
 > **Hip Activation — tempo-adaptive thresholds:** The 45 °/s / 25 °/s values shown above are reference values at 500 ms/step. At runtime the thresholds scale with the current step interval: `scaleFactor = 500 / max(400, stepDurationMs)`. Effective thresholds: ACTIVE ≥ `round(45 × scaleFactor)` °/s, MODERATE ≥ `round(25 × scaleFactor)` °/s. At slow tempo (700 ms/step, scaleFactor ≈ 0.71): ACTIVE ≥ 32 °/s, MODERATE ≥ 18 °/s. At fast tempo (400 ms/step, scaleFactor = 1.25): ACTIVE ≥ 56 °/s, MODERATE ≥ 31 °/s. The ACTIVE base was lowered from 60 to 45 °/s for the partner context — the slot damps rotational velocity even when the hips are genuinely active.
 

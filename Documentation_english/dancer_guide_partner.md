@@ -33,7 +33,7 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BWD R   −7°   TOE-FIRST ✓                         │
+│  STEP:  ⬅ BACK R  −7°   TOE-FIRST ✓                         │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -120,7 +120,7 @@ Updates on each detected foot contact. There is no level selection on the partne
 | Element | Meaning |
 | :--- | :--- |
 | **➡ FWD L / R** | Forward step (foot angle +8° or more), left or right foot |
-| **⬅ BWD L / R** | Backward step (foot angle below −8°), left or right foot |
+| **⬅ BACK L / R** | Backward step (foot angle below −8°), left or right foot |
 | **— L / R** | Ambiguous zone (−8° to +7°) — direction not clear from the angle alone |
 | **Foot angle** | Foot tilt at landing (positive = heel up / toes up, negative = toes down) |
 | **Strike badge** | Classification of the landing — see table below |
@@ -141,8 +141,7 @@ Updates on each detected foot contact. There is no level selection on the partne
 
 > **No connection-force gate on these limits (for now):** Earlier versions raised the limit while the connection force was above ±2 kg, because force from the hands reaches the foot sensor as a jolt. With the higher 130 g/s limit this gate is switched off. It can come back if tests show false alarms while you lead or follow with a lot of force.
 
-> 📷 **Screenshot placeholder — status bar: step badges**  
-> *(Replace with: close-up of the status bar row showing e.g. `⬅ BWD R  −7°  TOE-FIRST ✓` with the pelvis row hidden)*
+![Step row: ⬅ BACK L, −14°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Delay badge reference
 
@@ -160,8 +159,7 @@ Thresholds differ by direction because a backward (toe-first) landing naturally 
 
 > **Coaching tip:** `QUICK` on every anchor step is the most common finding at Newcomer/Intermediate level. The dancer steps back but immediately drops their weight, losing the stretch in the connection. Watch for `QUICK` in the status bar and cue: *"Step back and breathe before you land."*
 
-> 📷 **Screenshot placeholder — delay badge: DELAYED ✓ on anchor**
-> *(Replace with: status bar showing `⬅ BWD R  −12°  TOE-FIRST ✓  DELAYED ✓` — all green, good technique)*
+![Anchor step with DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame badge (`LINK`) — force-to-motion coupling
 
@@ -201,8 +199,7 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dan
 > - **Vertical Bounce:** the `BOUNCY` threshold is 0.038 instead of 0.030 on the solo view. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
 > - **Hip Activation:** the `ACTIVE` threshold was lowered from 60°/s to 45°/s. The partner slot damps rotational velocity, so genuine active hips read slower than in solo dancing.
 
-> 📷 **Screenshot placeholder — status bar: pelvis badges active**  
-> *(Replace with: close-up of the full status bar with both rows visible — step row + PELVIS: row showing all 6 badges lit in various colours)*
+![Full status bar: step row and PELVIS row with all six badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -251,8 +248,9 @@ Watch the **Connection Force graph** while the pair is dancing. A good lead prod
 
 Compare the **cyan vs magenta lines** in the Combined Analysis graph across a full phrase. If one line tracks consistently lower, that foot is the one to drill. Use `FREEZE` after a run and compare peak heights visually.
 
-> 📷 **Screenshot placeholder — FREEZE: comparing cyan vs magenta**  
-> *(Replace with: screenshot after tapping FREEZE, graphs paused, with a visible difference in peak height between the two foot quality lines)*
+![Partner dashboard after tapping FREEZE (button shows FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
+
+*The hand unit was not connected in this recording, so the connection force graph is empty.*
 
 ### Checking hip initiation
 

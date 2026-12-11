@@ -12,7 +12,7 @@ Dieses Dokument beschreibt die mathematischen und biomechanischen Grundlagen des
 
 Die Cyan- (links) und Magenta- (rechts) Linien im kombinierten Analyse-Graphen zeigen einen kontinuierlichen Qualitätswert aus Aufprallbeschleunigung und Rotationsartikulation:
 
-$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1{,}0 + \max(0,\; \lvert a_z \rvert - 1{,}0) \times 2{,}0}$$
+$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1{,}0 + \max(0,\  \lvert a_z \rvert - 1{,}0) \times 2{,}0}$$
 
 > Der Nenner bestraft nur Aufpralle oberhalb von 1 g — das Anheben des Fußes (Werte unter 1 g) verschlechtert den Qualitätswert nicht.
 
@@ -38,11 +38,19 @@ Die vollständige biomechanische Herleitung dieser Schwellenwerte (Rocker-Modell
 Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen korrelieren direkt mit ruckartiger, unangekündigter Umlenkung oder Ziehen in der Partnerverbindung.
 
 *   **Berechnungen:**
-    1.  **Gewichts-Änderungsrate (Kraftrate):** $\text{forceRate} = \dfrac{\lvert \text{weight}_\text{current} - \text{weight}_\text{previous} \rvert}{\Delta t}$ — in g/s.
-    2.  **Räumliche Beschleunigungsrate (Bewegungsrate):**
-        *   $\Delta a_x = a_{x,\text{current}} - a_{x,\text{previous}}$, ebenso $\Delta a_y$, $\Delta a_z$
-        *   $\text{motionRate} = \dfrac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$ — in g/s.
-    3.  **Normierter Hand-Jerk-Index:** $\text{jerkIndex} = \min\!\left(1{,}0;\; \dfrac{\text{forceRate}}{2000} \times 0{,}5 + \dfrac{\text{motionRate}}{10} \times 0{,}5\right)$
+    1.  **Gewichts-Änderungsrate (Kraftrate)** in g/s, aus der geglätteten Handkraft $W$ (in g):
+
+        $$\text{forceRate} = \frac{\lvert W_{\text{aktuell}} - W_{\text{vorher}} \rvert}{\Delta t}$$
+
+    2.  **Räumliche Beschleunigungsrate (Bewegungsrate)** in g/s, mit $\Delta a_x = a_{x,\text{aktuell}} - a_{x,\text{vorher}}$ (ebenso $\Delta a_y$, $\Delta a_z$):
+
+        $$\text{motionRate} = \frac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$$
+
+    3.  **Normierter Hand-Jerk-Index** (0 bis 1):
+
+        $$\text{jerkIndex} = \min\left(1;\ 0{,}5 \cdot \frac{\text{forceRate}}{2000\ \text{g/s}} + 0{,}5 \cdot \frac{\text{motionRate}}{10\ \text{g/s}}\right)$$
+
+        $\Delta t$ ist der Frame-Abstand des Dashboards (10 ms); Kraft und Beschleunigung werden vor der Differenzbildung geglättet.
 
     > Beide Terme werden *vor* der Kombination in Raten pro Sekunde umgerechnet, sodass die Einheiten kohärent sind (die frühere Form `ΔW/50 + accelJerk×15` mischte Gramm mit g und wird nicht mehr verwendet). Als Vollausschlag gelten 2000 g/s Kraftrate und 10 g/s Bewegungsrate, jeweils gleich gewichtet.
 
@@ -54,11 +62,11 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 
 | Parameter | Wert | Herleitung / Begründung |
 | :--- | :--- | :--- |
-| **`GYRO_MIN`** | $80{,}0\,\text{deg/s}$ | Empirisch aus Tests sauberer Fußartikulierung abgeleitet; Werte darunter fehlt die notwendige Rollbewegung. |
-| **`ACCEL_MAX`** | $1{,}5\,g$ | Typische Grenze zwischen gedämpften Schritten und harten Aufprallstößen. |
-| **Jerk-Alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\,\text{g/s}} + \dfrac{\text{motionRate}}{8\,\text{g/s}} > 1$ | Berechnet der Master für jedes Hand-Paket mit den Raten aus §3. $\Delta t$ ist die Zeit zwischen zwei Hand-Paketen nach der eigenen Uhr der Hand-Einheit, begrenzt auf 10–100 ms (der HX711 liefert alle 100 ms einen neuen Wert). Der Alarm wird für die Alarm-Haltezeit gehalten und erzeugt die senkrechte gelbe Markierung; der Browser leitet ihn nicht neu ab. Die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. Frühere Firmware verglich die rohen Differenzen pro Paket, sodass der Alarm davon abhing, wie oft die Hand-Einheit sendete. |
-| **Schritt-Jerk (SLAM/JAM/HARD)** | $520$ intern (= $130\,\text{g/s}$ angezeigt); `MODERATE` über $220$ (= $55\,\text{g/s}$) | Dieselben Werte wie im Solo-Dashboard. Historie: ursprünglich $88$ (= $22\,\text{g/s}$), später $136$ (= $34\,\text{g/s}$) mit Verbindungskraft-Gate. Im Dezember 2026 an Solo angeglichen; das Kraft-Gate ist vorerst aus. Siehe §7. |
-| **Diagramm-Skalierung** | $-10000\,\text{g}$ bis $+10000\,\text{g}$ | Von ±5000 g erweitert, nachdem Kraftspitzen über 6 kg auf All-Star-Niveau am alten Bereich clippten. |
+| **`GYRO_MIN`** | $80{,}0\ \text{deg/s}$ | Empirisch aus Tests sauberer Fußartikulierung abgeleitet; Werte darunter fehlt die notwendige Rollbewegung. |
+| **`ACCEL_MAX`** | $1{,}5\ g$ | Typische Grenze zwischen gedämpften Schritten und harten Aufprallstößen. |
+| **Jerk-Alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Berechnet der Master für jedes Hand-Paket mit den Raten aus §3. $\Delta t$ ist die Zeit zwischen zwei Hand-Paketen nach der eigenen Uhr der Hand-Einheit, begrenzt auf 10–100 ms (der HX711 liefert alle 100 ms einen neuen Wert). Der Alarm wird für die Alarm-Haltezeit gehalten und erzeugt die senkrechte gelbe Markierung; der Browser leitet ihn nicht neu ab. Die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. Frühere Firmware verglich die rohen Differenzen pro Paket, sodass der Alarm davon abhing, wie oft die Hand-Einheit sendete. |
+| **Schritt-Jerk (SLAM/JAM/HARD)** | $520$ intern (= $130\ \text{g/s}$ angezeigt); `MODERATE` über $220$ (= $55\ \text{g/s}$) | Dieselben Werte wie im Solo-Dashboard. Historie: ursprünglich $88$ (= $22\ \text{g/s}$), später $136$ (= $34\ \text{g/s}$) mit Verbindungskraft-Gate. Im Dezember 2026 an Solo angeglichen; das Kraft-Gate ist vorerst aus. Siehe §7. |
+| **Diagramm-Skalierung** | $-10000\ \text{g}$ bis $+10000\ \text{g}$ | Von ±5000 g erweitert, nachdem Kraftspitzen über 6 kg auf All-Star-Niveau am alten Bereich clippten. |
 
 ---
 
@@ -94,7 +102,7 @@ Wenn der Pelvis-Sensor (`foot_id = 4`) online ist, erscheinen sechs Badge-Metrik
 | **Anchor Settle** | Gewichteter Score (0–100) über tempo-adaptives Fenster nach jedem Rückwärtsschritt | ≥ 42 → ANCHORED ✅ \| 30–41 → SETTLING ⚠ (Score eingeblendet) \| < 30 → UNSTABLE ❌ |
 | **Hip Settle** | Peak der lateralen Beckenbeschleunigung (`earlyLatPeak`) in der ersten Fensterhälfte | `earlyLatPeak` > 0,30 g → OVERSWING ⚠ \| 0,10–0,30 g + späte Varianz < 0,015 → HIP SETTLE ✓ ✅ \| 0,05–0,10 g → SLIGHT SETTLE ⚠ \| ≤ 0,05 g → NO HIP SETTLE ❌ |
 
-> 📸 **[Screenshot: Statusleiste im Partner-Dashboard mit allen sechs Becken-Metriken (Hüftaktivierung bis Hip Settle) gleichzeitig aktiv]**
+![Partner-Statusleiste: Schritt-Zeile und alle sechs Becken-Badges aktiv](/Attachments/screenshots/partner_status_bar.jpg)
 
 > **Hip Activation — tempoabhängige Schwellenwerte:** Die oben angezeigten Werte (45 °/s / 25 °/s) sind Referenzwerte bei 500 ms/Schritt. Zur Laufzeit skalieren die Schwellenwerte mit dem aktuellen Schrittintervall: `scaleFactor = 500 / max(400, stepDurationMs)`. Effektive Schwellenwerte: ACTIVE ≥ `round(45 × scaleFactor)` °/s, MODERATE ≥ `round(25 × scaleFactor)` °/s. Bei langsamem Tempo (700 ms/Schritt, scaleFactor ≈ 0,71): ACTIVE ≥ 32 °/s, MODERATE ≥ 18 °/s. Bei schnellem Tempo (400 ms/Schritt, scaleFactor = 1,25): ACTIVE ≥ 56 °/s, MODERATE ≥ 31 °/s. Die ACTIVE-Basis wurde für den Partner-Kontext von 60 auf 45 °/s gesenkt — der Slot dämpft die Rotationsgeschwindigkeit auch bei echter aktiver Hüftnutzung.
 

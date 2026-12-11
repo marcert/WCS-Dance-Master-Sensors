@@ -33,7 +33,7 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BWD R   −7°   TOE-FIRST ✓                         │
+│  STEP:  ⬅ BACK R  −7°   TOE-FIRST ✓                         │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -120,7 +120,7 @@ Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in
 | Element | Bedeutung |
 | :--- | :--- |
 | **➡ FWD L / R** | Vorwärtsschritt (Fußwinkel +8° oder mehr), linker oder rechter Fuß |
-| **⬅ BWD L / R** | Rückwärtsschritt (Fußwinkel unter −8°), linker oder rechter Fuß |
+| **⬅ BACK L / R** | Rückwärtsschritt (Fußwinkel unter −8°), linker oder rechter Fuß |
 | **— L / R** | Unklare Zone (−8° bis +7°) — Richtung aus dem Winkel allein nicht erkennbar |
 | **Fußwinkel** | Fußneigung beim Aufsetzen (positiv = Zehen hoch, negativ = Zehen runter) |
 | **Schritt-Badge** | Klassifizierung der Landung — siehe Tabelle unten |
@@ -141,8 +141,7 @@ Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in
 
 > **Kein Verbindungskraft-Gate auf diesen Grenzen (vorerst):** Frühere Versionen haben die Grenze angehoben, solange die Verbindungskraft über ±2 kg lag, weil Kraft aus den Händen als Stoß im Fußsensor ankommt. Mit der höheren Grenze von 130 g/s ist dieses Gate abgeschaltet. Es kann zurückkommen, falls Tests Falschalarme zeigen, wenn du mit viel Kraft führst oder folgst.
 
-> 📷 **Screenshot-Platzhalter — Statusleiste: Schritt-Badges**  
-> *(Ersetzen durch: Nahaufnahme der Statusleistenzeile, z. B. `⬅ BWD R  −7°  TOE-FIRST ✓` mit ausgeblendeter Becken-Zeile)*
+![Schritt-Zeile: ⬅ BACK L, −14°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Verzögerungs-Badge Referenz
 
@@ -160,8 +159,7 @@ Die Schwellenwerte unterscheiden sich je nach Richtung, da eine Rückwärtslandu
 
 > **Coaching-Tipp:** `QUICK` bei jedem Anchor-Schritt ist der häufigste Befund auf Newcomer-/Intermediate-Niveau. Der Tänzer tritt zurück, verlagert aber sofort das Gewicht und verliert damit die Dehnung in der Verbindung. Auf `QUICK` in der Statusleiste achten und als Cue geben: *„Tritt zurück und atme, bevor du landest."*
 
-> 📷 **Screenshot-Platzhalter — Verzögerungs-Badge: DELAYED ✓ im Anchor**
-> *(Ersetzen durch: Statusleiste mit `⬅ BWD R  −12°  TOE-FIRST ✓  DELAYED ✓` — alles grün, gute Technik)*
+![Anchor-Schritt mit DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame-Badge (`LINK`) — Kraft-zu-Bewegung-Kopplung
 
@@ -201,8 +199,7 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 > - **Vertikales Wippen:** Die `BOUNCY`-Schwelle liegt bei 0,038 statt 0,030 in der Solo-Ansicht. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
 > - **Hüftaktivierung:** Die `ACTIVE`-Schwelle wurde von 60°/s auf 45°/s gesenkt. Der Partner-Slot dämpft die Rotationsgeschwindigkeit, sodass echte aktive Hüften langsamer messen als im Solo-Tanz.
 
-> 📷 **Screenshot-Platzhalter — Statusleiste: Becken-Badges aktiv**  
-> *(Ersetzen durch: Nahaufnahme der vollständigen Statusleiste mit beiden Zeilen sichtbar — Schritt-Zeile + PELVIS:-Zeile mit allen 6 Badges in verschiedenen Farben)*
+![Vollständige Statusleiste: Schritt-Zeile und PELVIS-Zeile mit allen sechs Badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -251,8 +248,9 @@ Beobachte das **Verbindungskraft-Diagramm**, während das Paar tanzt. Ein gutes 
 
 Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm über eine vollständige Phrase. Wenn eine Linie konstant niedriger verläuft, ist das der Fuß, den es zu trainieren gilt. `FREEZE` nach einem Durchlauf verwenden und die Spitzenhöhen visuell vergleichen.
 
-> 📷 **Screenshot-Platzhalter — FREEZE: Cyan vs. Magenta vergleichen**  
-> *(Ersetzen durch: Screenshot nach dem Tippen auf FREEZE, Diagramme pausiert, mit sichtbarem Unterschied in der Spitzenhöhe zwischen den beiden Fußqualitätslinien)*
+![Partner-Dashboard nach dem Tippen auf FREEZE (Button zeigt FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
+
+*In dieser Aufnahme war die Hand-Einheit nicht verbunden, deshalb bleibt das Verbindungskraft-Diagramm leer.*
 
 ### Hüftinitiierung prüfen
 

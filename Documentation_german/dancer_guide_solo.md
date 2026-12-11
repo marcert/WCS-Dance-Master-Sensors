@@ -167,7 +167,7 @@ Das ROLL-Badge misst, wie gleichmäßig sich der vordere Teil deines Fußes nach
 
 > **Abrollen — mentale Cues:** Übertreibe die Schrittweite nicht — ist der Schritt zu groß, kann der Fuß nicht mehr abrollen. Lass die Beinmuskulatur die Landung abbremsen, statt auf den Fuß zu krachen, bring deine Balance über dem Landefuß zur Ruhe, bevor du dein Gewicht gibst, und führe den Fuß gleitend an seine Position, statt ihn hinzustellen. Zusammen machen diese Cues aus `SLAPPING` und `HARD IMPACT` ein `CLEAN ROLL ✓` und `SMOOTH LOAD`.
 
-> 📸 **[Screenshot: Schritt-Badge-Karte mit CLEAN ROLL ✓ Badge in der unteren Badge-Reihe]**
+![Karte „Last Step“ mit CLEAN ROLL ✓ in der unteren Badge-Reihe](/Attachments/screenshots/solo_step_clean_roll.jpg)
 
 ### Abroll-Badges (INT + ADV)
 
@@ -255,7 +255,7 @@ Sichtbar ab **Fortgeschritten**. Diese Karte zeigt, wie lange beide Füße währ
 
 Beobachte diese Karte während **Tripleschritten und Gängen**. `HECTIC` bei einem Ankerschritt bedeutet oft, dass du den Anker verlässt, bevor du Verbindung aufgebaut hast.
 
-> 📸 **[Screenshot: Doppelstand-Überschneidungs-Karte mit OPTIMAL ROLL Badge und angezeigtem Überschneidungsprozentsatz]**
+![Karte „Double Stance Overlap“: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
 ---
 
@@ -349,7 +349,7 @@ Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn di
 | **Top-Line-Ruhe** | ADV | Wie ruhig der Oberkörper während der Fußarbeit bleibt (braucht den Torso-Sensor) |
 | **Torso–Becken-Stack** | ADV | Ob du als eine Einheit lehnst oder in der Hüfte einknickst (braucht Torso **und** Becken) |
 
-> 📸 **[Screenshot: Beckenkarte oben links mit allen Badge-Reihen (Hüftaktivierung bis Anchor Settle) bei aktivem Sensor]**
+![Karte „Pelvis & Torso“ mit allen aktiven Badge-Reihen](/Attachments/screenshots/solo_pelvis_card.jpg)
 
 ---
 

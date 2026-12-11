@@ -42,7 +42,9 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
 * **Zentrale Master-Einheit:** Aggregiert ESP-NOW-Streams und liefert JSON-Datenpakete (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optional `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) an den Browser: alle 20 ms einen Snapshot über den WebSocket `/ws`, jeweils mit Master-Zeitstempel (`ms`) und Zähler (`seq`). Jedes Sample bekommt den Zeitpunkt, zu dem es gemessen wurde (Sensoruhr auf die Master-Uhr umgerechnet), und alle Sensoren werden auf ein gemeinsames 10-ms-Raster gelegt: Jeder Snapshot enthält die **100-Hz-Frames** seit dem vorherigen (`f0` = Master-Zeit des ersten Frames, `f` = 20 Werte pro Frame). Ein Frame wird 40 ms nach seinem Zeitpunkt gebaut, damit verspätete Pakete noch hineinkommen; die Zähler `hdL`… (Frames, die den vorherigen Wert halten mussten) und `dpL`… (verworfene Samples) zeigen, wie oft das nicht klappt. Das Dashboard führt pro Frame einen Verarbeitungsschritt aus. Seine Konstanten wurden auf den früheren 50-Hz-Schritt (20 ms) abgestimmt und so umgerechnet, dass sie zeitlich gleich wirken (Fensterlängen in ms, IIR-Gewichte pro 20 ms, Sample-Differenzen über 20 ms). Der Endpunkt `/data` liefert die neuesten Werte auf Anfrage.
 * **Web-Dashboard (`/solo`):** Clientseitiges JavaScript führt Zustandsmaschinen-Filterung, Richtungszuordnung, Neigungsintegration, Standphasen-Berechnungen und Web-Audio-API-Feedback aus. Quelle: `M5ControllerServer/web/solo.html`; der Code, den es mit der Partner-Seite teilt (Kamera, Vollbild, WebSocket-Stream, Frame-Timing), steht in `web/common.js` (`/common.js`). Der Build packt beide gzip-komprimiert in die Firmware, und der Master liefert sie komprimiert aus.
 
-> 📸 **[Screenshot: Solo-Dashboard mit allen vier verbundenen Sensorknoten und laufendem Live-Telemetrie-Stream im Browser]**
+![Solo-Dashboard im ADV-Level mit allen vier Sensoren](/Attachments/screenshots/solo_dashboard_adv.jpg)
+
+*ADV-Level, Querformat, Kamera aus: Im leeren Bereich oben links erscheint sonst das Kamerabild.*
 
 ---
 
@@ -87,8 +89,8 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
 
    | Sensor | Beschleunigungsreferenz | Grund |
    | :--- | :--- | :--- |
-   | Rechts (ID 2) | $\theta_{\text{accel}} = \text{atan2}(aY_R,\; aZ_R)$ | Standardausrichtung |
-   | Links (ID 1) | $\theta_{\text{accel}} = \text{atan2}(-aY_L,\; aZ_L)$ | aY-Achse durch Montage physisch invertiert |
+   | Rechts (ID 2) | $\theta_{\text{accel}} = \text{atan2}(aY_R,\  aZ_R)$ | Standardausrichtung |
+   | Links (ID 1) | $\theta_{\text{accel}} = \text{atan2}(-aY_L,\  aZ_L)$ | aY-Achse durch Montage physisch invertiert |
 
    $$\theta_{\text{raw}}(t) = \alpha \cdot \bigl(\theta_{\text{raw}}(t-\Delta t) + \omega_{\text{pitch}} \cdot \Delta t\bigr) + (1-\alpha) \cdot \theta_{\text{accel}}, \quad \alpha = 0.94$$
 
@@ -143,7 +145,7 @@ WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom S
 
 * **Erkennung — zwei komplementäre Signale:**
   * **Momentaner Spitzenwert:** $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ UND $aY > 0.15g$ — erfasst kurze explosive Abstoßbewegungen.
-  * **Energieintegral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\,dt$ während $aY > 0.15g$, akkumuliert seit der letzten Landung, zurückgesetzt bei jedem Schrittauslöser — erfasst anhaltende Antriebe mit geringerer Amplitude, die der Spitzendetektor allein übersehen würde.
+  * **Energieintegral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\ dt$ während $aY > 0.15g$, akkumuliert seit der letzten Landung, zurückgesetzt bei jedem Schrittauslöser — erfasst anhaltende Antriebe mit geringerer Amplitude, die der Spitzendetektor allein übersehen würde.
 
   Das $aY > 0.15g$-Gate bestätigt die Bodenscherkraft (Translationskomponente des dritten Newtonschen Gesetzes) und unterdrückt unbelastete Schwungbein-Artefakte. Der endgültige Push-Level ist das Maximum beider Signale — entweder ein hoher Spitzenwert *oder* ein ausreichendes Integral qualifiziert als POWER PUSH.
 
@@ -178,22 +180,22 @@ $$J_{\text{impact}} = \left| \frac{aZ_{\text{current}} - aZ_{\text{previous}}}{\
 
 ### E. Doppelstandphasen-Überlappung ($\Delta t_{\text{double-stance}}$) & Bodenkontakt-Verhältnis
 
-West Coast Swing betont einen kontinuierlichen, gegrundeten „Abroll"-Gewichtstransfer anstelle von abruptem Hüpfen oder verfrühtem Abheben vom Boden. Bodenkontakt wird über einen **Hysterese-Algorithmus** erkannt: Ein Fuß wechselt auf „am Boden" (●) wenn $|aZ| > 0{,}65\,g$, und auf „abgehoben" (○) wenn $|aZ| <$ exitAZ **ODER** $|\omega_{\text{pitch}}| > 80\,°/\text{s}$ **ODER** $|\omega_{\text{roll}}| > 80\,°/\text{s}$, nach Ablauf einer Mindest-Kontaktzeit.
+West Coast Swing betont einen kontinuierlichen, gegrundeten „Abroll"-Gewichtstransfer anstelle von abruptem Hüpfen oder verfrühtem Abheben vom Boden. Bodenkontakt wird über einen **Hysterese-Algorithmus** erkannt: Ein Fuß wechselt auf „am Boden" (●) wenn $|aZ| > 0{,}65\ g$, und auf „abgehoben" (○) wenn $|aZ| <$ exitAZ **ODER** $|\omega_{\text{pitch}}| > 80\ °/\text{s}$ **ODER** $|\omega_{\text{roll}}| > 80\ °/\text{s}$, nach Ablauf einer Mindest-Kontaktzeit.
 
 > **Signalhinweis:** Der $|aZ|$-Schwellenwert ist eine Sensor-Heuristik für die Bodenreaktionskraft — keine direkte Kraftmessung. Dynamische Fußrotationen können $aZ$ unabhängig vom tatsächlichen Bodenkontakt verschieben. Der Gyro-Exit-Guard (80 °/s) verhindert vorzeitiges ○ beim normalen Push-off-Abrollen, das typischerweise 60–75 °/s erreicht. Die Schwellenwerte sind empirisch kalibriert.
 
 > **Implementierungsdetail — Hysterese-Parameter:**
-> * **Eintritt:** $|aZ| > 0{,}65\,g$ → Fuß wird ● (gelandet); `landedAt`-Timer startet
-> * **Austrittsschwelle (exitAZ):** $0{,}48\,g$ wenn Gegenfuß $|aZ| > 0{,}75\,g$ (trägt Last), sonst $0{,}45\,g$
-> * **Mindest-Kontaktzeit (minGnd):** $\text{clamp}(t_{\text{step}} \times 0{,}40,\;150\,\text{ms},\;300\,\text{ms})$ — Austritts-Bedingung wird bis zum Ablauf dieser Zeit nach Landung gesperrt
-> * **Maximale Kontaktzeit (Timed-Exit):** $\text{clamp}(t_{\text{step}} \times 0{,}75,\;350\,\text{ms},\;600\,\text{ms})$ — Fuß wird nach dieser Dauer unabhängig von $aZ$ zwangsweise ○
+> * **Eintritt:** $|aZ| > 0{,}65\ g$ → Fuß wird ● (gelandet); `landedAt`-Timer startet
+> * **Austrittsschwelle (exitAZ):** $0{,}48\ g$ wenn Gegenfuß $|aZ| > 0{,}75\ g$ (trägt Last), sonst $0{,}45\ g$
+> * **Mindest-Kontaktzeit (minGnd):** $\text{clamp}(t_{\text{step}} \times 0{,}40,\ 150\ \text{ms},\ 300\ \text{ms})$ — Austritts-Bedingung wird bis zum Ablauf dieser Zeit nach Landung gesperrt
+> * **Maximale Kontaktzeit (Timed-Exit):** $\text{clamp}(t_{\text{step}} \times 0{,}75,\ 350\ \text{ms},\ 600\ \text{ms})$ — Fuß wird nach dieser Dauer unabhängig von $aZ$ zwangsweise ○
 > * **Schrittintervall-Glättung (EMA):** $t_{\text{step}} = 0{,}45 \times t_{\text{step,prev}} + 0{,}55 \times t_{\text{step,aktuell}}$ — schnell konvergierende EMA (α = 0,55) verhindert, dass ein einzelnes Ausreißer-Intervall den DS%-Nenner verfälscht
 
-$$\text{Standphasenverhältnis} = \left( \frac{\Delta t_{\text{double-stance}}}{t_{\text{step}}} \right) \times 100\%$$
+$$\text{Standphasenverhältnis in Prozent} = \left( \frac{\Delta t_{\text{double-stance}}}{t_{\text{step}}} \right) \times 100$$
 
 #### Warum Überlappung in der WCS-Mechanik wichtig ist:
-* **Geerdetes Abrollen:** Im West Coast Swing ist der Gewichtstransfer graduell. Während ein Fuß den Boden verlässt, nimmt der andere das Gewicht auf und erzeugt eine natürliche bilaterale Überlappungsphase (Bodenkontakt-Eintritt bei $|aZ| > 0{,}65\,g$).
-* **Elastische Ausdehnung & Timing:** Ein gesundes Überlappungsverhältnis ($15\%\text{ bis }60\%$) erzeugt die charakteristische „elastische" Dehnung und den reibungslosen Impulsübergang im WCS. Zu wenig Überlappung zeigt Hetzen oder Springen an, zu viel führt zu schwerfälligen Übergängen.
+* **Geerdetes Abrollen:** Im West Coast Swing ist der Gewichtstransfer graduell. Während ein Fuß den Boden verlässt, nimmt der andere das Gewicht auf und erzeugt eine natürliche bilaterale Überlappungsphase (Bodenkontakt-Eintritt bei $|aZ| > 0{,}65\ g$).
+* **Elastische Ausdehnung & Timing:** Ein gesundes Überlappungsverhältnis (15 % bis 60 %) erzeugt die charakteristische „elastische" Dehnung und den reibungslosen Impulsübergang im WCS. Zu wenig Überlappung zeigt Hetzen oder Springen an, zu viel führt zu schwerfälligen Übergängen.
 * **Hinweis zur Fachliteratur:** Die klassische Ganganalyse (Perry & Burnfield, 2010 — zitiert in §2A; Winter, D.A., 1990: *Biomechanics and Motor Control of Human Gait*, University of Waterloo Press) gibt die Standphase mit ~60 % und die Schwungphase mit ~40 % des Gangzyklus bei komfortabler Gehgeschwindigkeit an. Dies ist eine andere Messung — sie beschreibt, wie lange *ein* Fuß während eines Gangzyklus auf dem Boden bleibt. Die hiesige Metrik misst das *gleichzeitige bilaterale Kontaktverhältnis* innerhalb eines Schrittintervalls, was ein Subset der Einzel-Fuß-Standphase ist. Freier Überblick über Gangphasendefinitionen: [Wikipedia — Ganganalyse](https://de.wikipedia.org/wiki/Ganganalyse).
 
 | Verhältnisbereich (%) | Badge-Bewertung | Biomechanische Bedeutung |
@@ -208,8 +210,8 @@ $$\text{Standphasenverhältnis} = \left( \frac{\Delta t_{\text{double-stance}}}{
 
 **Asymmetrie-Index (ASI):**
    Vergleicht die integrierte Winkelarbeit über linke und rechte Fuß-Abrollzyklen während die Füße aktiv in Bewegung sind ($|\omega_{\text{pitch}}| > 15^\circ/\text{s}$):
-   $$\text{ASI} = \frac{2 \cdot \left|\int|\omega_{\text{left}}|\,dt - \int|\omega_{\text{right}}|\,dt\right|}{\int|\omega_{\text{left}}|\,dt + \int|\omega_{\text{right}}|\,dt} \times 100\%$$
-   * **Ziel:** $< 15\%$ (`SYMMETRIC`), $16\text{--}35\%$ (`MINOR ASYM`), $>35\%$ (`ASYMMETRIC`).
+   $$\text{ASI in Prozent} = \frac{2 \cdot \left|\int|\omega_{\text{left}}|\ dt - \int|\omega_{\text{right}}|\ dt\right|}{\int|\omega_{\text{left}}|\ dt + \int|\omega_{\text{right}}|\ dt} \times 100$$
+   * **Ziel:** < 15 % (`SYMMETRIC`), 16–35 % (`MINOR ASYM`), > 35 % (`ASYMMETRIC`).
 
 ---
 
@@ -249,13 +251,13 @@ Beide Metriken werden aus einem Post-Aufprall-Überwachungsfenster berechnet, da
 
 **Gewichtstransfer-Gradient** (240-ms-Fenster):
 
-$$\text{loadRise} = \overline{aZ}_{[160-240\text{ ms}]} - \overline{aZ}_{[0-80\text{ ms}]}$$
+$$\text{loadRise} = \mathop{\overline{aZ}}\nolimits_{[160-240\text{ ms}]} - \mathop{\overline{aZ}}\nolimits_{[0-80\text{ ms}]}$$
 
 | loadRise | Badge | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
-| $> 0.12\,g$ | `SMOOTH LOAD` (Grün) | Progressiver Gewichtstransfer — Körperschwerpunkt bewegt sich schrittweise über den Fuß |
-| $-0.10\text{ bis }+0.12\,g$ | `INSTANT LOAD` (Gelb) | Gewicht sofort beim Aufprall übertragen — weniger Gelenkschutz |
-| $< -0.10\,g$ | `EARLY UNLOAD` (Gelb) | Gewicht verlagert sich bereits vor Stabilisierung zum nächsten Fuß |
+| $> 0.12\ g$ | `SMOOTH LOAD` (Grün) | Progressiver Gewichtstransfer — Körperschwerpunkt bewegt sich schrittweise über den Fuß |
+| $-0.10\text{ bis }+0.12\ g$ | `INSTANT LOAD` (Gelb) | Gewicht sofort beim Aufprall übertragen — weniger Gelenkschutz |
+| $< -0.10\ g$ | `EARLY UNLOAD` (Gelb) | Gewicht verlagert sich bereits vor Stabilisierung zum nächsten Fuß |
 
 **Sprunggelenk-Stoßdämpfung + Abrollumkehr** (200-ms-Fenster von `gRoll`):
 
@@ -263,11 +265,11 @@ $$\text{loadRise} = \overline{aZ}_{[160-240\text{ ms}]} - \overline{aZ}_{[0-80\t
 
 Fußroll-Integral über die ersten 100 ms:
 
-$$\text{rollIntegral} = \left\lvert\int_{0}^{100\,\text{ms}} \omega_{\text{roll}}\,dt\right\rvert \quad [\text{Grad}]$$
+$$\text{rollIntegral} = \left\lvert\int_{0}^{100\ \text{ms}} \omega_{\text{roll}}\ dt\right\rvert \quad [\text{Grad}]$$
 
 Abrollumkehr-Prüfung — Vorzeichenwechsel zwischen früher Phase (erste 80 ms) und später Phase (letzte 80 ms des Fensters):
 
-$$\text{rollReversal} = \lvert\overline{\omega}_{\text{früh}}\rvert > 8°/\text{s} \quad\text{UND}\quad \overline{\omega}_{\text{früh}} \cdot \overline{\omega}_{\text{spät}} < 0$$
+$$\text{rollReversal} = \lvert\overline\omega_{\text{früh}}\rvert > 8°/\text{s} \quad\text{UND}\quad \overline\omega_{\text{früh}} \cdot \overline\omega_{\text{spät}} < 0$$
 
 | Bedingung | Badge | Biomechanische Interpretation |
 | :---: | :---: | :--- |
@@ -282,7 +284,7 @@ $$\text{rollReversal} = \lvert\overline{\omega}_{\text{früh}}\rvert > 8°/\text
 
 Die Verzögerungsrampe misst, wie schnell das Gewicht nach dem Fußkontakt übertragen wurde — ausgedrückt als Bruchteil des aktuellen Schrittintervalls. Die Metrik passt sich dadurch automatisch an das Musiktempo an.
 
-**Berechnung:** Nach jedem Schrittauslöser wird ein 500-ms-Überwachungsfenster gestartet. Das Fenster gilt als abgeschlossen, wenn $|aZ - 1{,}0| < 0{,}15\,g$ UND $|\omega_{\text{pitch}}| < 40°/\text{s}$ für etwa 20 ms (3 aufeinanderfolgende 10-ms-Frames) erfüllt sind; andernfalls zählt die Rampe als 500 ms.
+**Berechnung:** Nach jedem Schrittauslöser wird ein 500-ms-Überwachungsfenster gestartet. Das Fenster gilt als abgeschlossen, wenn $|aZ - 1{,}0| < 0{,}15\ g$ UND $|\omega_{\text{pitch}}| < 40°/\text{s}$ für etwa 20 ms (3 aufeinanderfolgende 10-ms-Frames) erfüllt sind; andernfalls zählt die Rampe als 500 ms.
 
 $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 
@@ -308,17 +310,17 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | **Mehrdeutig — weich** | $-6° \le \theta < +6°$, Jerk $\le 55$ g/s | `SOFT ✓` (Grün) | Kein |
 | **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}130$ g/s | `MODERATE` (Gelb) | Kein |
 | **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 130$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
-| **BRUSH+HEEL-Neuklassifikation** | mehrdeutig → zweites aZ $> 1{,}05\,g$ + accelAngle $> 8°$ innerhalb 200 ms | `BRUSH+HEEL` (Grün) → ➡ FWD | Kein |
+| **BRUSH+HEEL-Neuklassifikation** | mehrdeutig → zweites aZ $> 1{,}05\ g$ + accelAngle $> 8°$ innerhalb 200 ms | `BRUSH+HEEL` (Grün) → ➡ FWD | Kein |
 | **Standbein-Abstoß (vorwärts, optimal)** | BACKWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
 | **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
 | **Standbein-Abstoß (schwach)** | Beide Richtungen, $120\text{–}159/199^\circ/\text{s}$ UND $aY > 0.15g$ | `↗ PUSH` (Gelb) — hält 400 ms | Kein |
 | **Aufprall-Jerk ($J_{\text{impact}}$)** | $> 130\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
 | **Doppelstandphase — Optimal** | 15 % bis sluggishThr | `OPTIMAL ROLL` (Grün) | Kein |
-| **Doppelstandphase — Hetzen** | $< 15\%$ | `HECTIC` (Gelb) | Kein |
+| **Doppelstandphase — Hetzen** | < 15 % | `HECTIC` (Gelb) | Kein |
 | **Doppelstandphase — Träge** | $> \text{sluggishThr}$ (60–80 %, tempoadaptiv) | `SLUGGISH` (Gelb) | Kein |
-| **Gewichtstransfer — Progressiv** | loadRise $> 0.12\,g$ | `SMOOTH LOAD` (Grün) | Kein |
+| **Gewichtstransfer — Progressiv** | loadRise $> 0.12\ g$ | `SMOOTH LOAD` (Grün) | Kein |
 | **Gewichtstransfer — Sofort** | $-0.10 \le$ loadRise $\le 0.12$ | `INSTANT LOAD` (Gelb) | Kein |
-| **Gewichtstransfer — Frühzeitig** | loadRise $< -0.10\,g$ | `EARLY UNLOAD` (Gelb) | Kein |
+| **Gewichtstransfer — Frühzeitig** | loadRise $< -0.10\ g$ | `EARLY UNLOAD` (Gelb) | Kein |
 | **Verzögerungsrampe — VW verzögert** | ratio 0,12–0,38 (VW) | `DELAYED ✓` (Grün) | Kein |
 | **Verzögerungsrampe — VW schnell** | ratio $< 0.12$ (VW) | `QUICK` (Gelb) | Kein |
 | **Verzögerungsrampe — VW spät** | ratio $> 0.38$ (VW) | `LATE` (Gelb) — nur ADV | Kein |
@@ -367,7 +369,7 @@ Zum Zeitpunkt des Rückwärtsschritt-Auslösers wird der Fußwinkel aus T-1 (vor
 
 $$\theta_{T-1} = \text{Fußwinkel zum Auslösezeitpunkt, vor Reset (T-1-Snapshot)}$$
 
-$$\theta_{\text{spät}} = \overline{\theta}_{[n-q,\,n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\,\text{ms}) \quad \text{(letztes Viertel des 280–900 ms Post-Reset-Fensters)}$$
+$$\theta_{\text{spät}} = \overline\theta_{[n-q,\ n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\ \text{ms}) \quad \text{(letztes Viertel des 280–900 ms Post-Reset-Fensters)}$$
 
 | Bedingung | Badge | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
@@ -388,7 +390,7 @@ Die Vorwärtsschritt-Rollmetrik erkennt das sagittale Sprunggelenk-Artikulations
 
 **Berechnung:**
 
-$$\theta_{\text{früh}} = \overline{\theta}_{[0,\,\lfloor n/2 \rfloor]} \qquad \theta_{\text{spät}} = \overline{\theta}_{[\lfloor n/2 \rfloor,\,n]}$$
+$$\theta_{\text{früh}} = \overline\theta_{[0,\ \lfloor n/2 \rfloor]} \qquad \theta_{\text{spät}} = \overline\theta_{[\lfloor n/2 \rfloor,\ n]}$$
 
 $$\text{drop} = \theta_{\text{früh}} - \theta_{\text{spät}} \quad \text{(positiv = θ sank = Ferse rollt zum Ballen)}$$
 $$\text{rise} = \theta_{\text{spät}} - \theta_{\text{früh}} \quad \text{(positiv = θ stieg = Ballen rollt zur Ferse)}$$
@@ -444,6 +446,8 @@ SLAPPING entsteht **nicht** durch die Stärke des Fersenaufschlags selbst. Die U
 
 Die Grounding-Kachel erscheint im Querformat neben dem Abroll-Dynamik-Graphen und ist ausschließlich im **ADV-Traininglevel** sichtbar. Sie aggregiert drei Metriken der Stoßdämpfungs- und Impulsübertragungs-Qualität der kinematischen Kette: SDR, SETTLE und ROLL (letzteres wird aus der Step-Kachel eingelesen). SDR und SETTLE erfordern den Beckensensor (ID 4).
 
+![Grounding-Kachel: ABSORBING ✓, QUICK 50ms, 55 GND mit Fortschrittsbalken](/Attachments/screenshots/solo_grounding_card.jpg)
+
 ---
 
 #### SDR-Badge (Shock Damping Ratio — Stoßdämpfungsverhältnis)
@@ -469,7 +473,7 @@ Ein SDR von 1,0 bedeutet vollständige Dämpfung (kein Jerk erreicht das Becken)
 
 Misst die Zeit vom Fußkontakt bis zum **ersten** Minimum der vertikalen Beckenbeschleunigung (`pAz`) — die frühe Stoßabsorptions-Reaktion der Beinkette (Loading-Response-Phase). Dies ist NICHT das vollständige WCS-Settle (das erst bei 60–90 % des Schrittintervalls nach vollständiger Gewichtsübertragung eintritt — erfasst durch den Anchor-Settle-Badge).
 
-$$\text{SETTLE-Zeit} = t\!\left(\min(pA_z)\right) - t_{\text{Fußkontakt}} \quad [\text{ms}]$$
+$$\text{SETTLE-Zeit} = t\left(\min(pA_z)\right) - t_{\text{Fußkontakt}} \quad [\text{ms}]$$
 
 Ein gesundes Impact-Absorptions-Fenster von 10–32 % des aktuellen Schrittintervalls (mindestens 40 ms, Obergrenze zwischen 120 und 180 ms) zeigt an, dass Knie- und Hüftgelenk den Aufprall in der Loading-Response-Phase aktiv abfedern — nicht starr in die kinetische Kette weiterleiten. Das Suchfenster beträgt `clamp(t_Schritt × 0,35, 160 ms, 220 ms)` — begrenzt auf 220 ms, um sicherzustellen, dass nur Dip 1 (Impact-Absorption) erfasst wird, nicht Dip 2 (vollständiges WCS-Settle).
 
@@ -507,16 +511,16 @@ Um falsche sekundäre Schrittauslöser durch Mikrotipps, Fußentlastungen oder B
 1. **Transientes Signal-Kandidaten-Sensing:**
    Jeder Fuß qualifiziert sich unabhängig als Aufprallkandidat über ODER-Logik:
 
-   $$\text{signal}_{\text{foot}} = \bigl(\lvert aZ\rvert > \theta_{\text{thr}} \quad\mathbf{UND}\quad \text{preJerk} > 2\bigr) \quad\mathbf{ODER}\quad \bigl(\lvert\omega_{\text{pitch}}\rvert > 80\,\text{deg/s} \quad\mathbf{UND}\quad \text{preJerk} > 8\bigr)$$
+   $$\text{Fuß-Signal} = \bigl(\lvert aZ\rvert > \theta_{\text{thr}} \quad\mathbf{UND}\quad \text{preJerk} > 2\bigr) \quad\mathbf{ODER}\quad \bigl(\lvert\omega_{\text{pitch}}\rvert > 80\ \text{deg/s} \quad\mathbf{UND}\quad \text{preJerk} > 8\bigr)$$
 
-   Dabei gilt $\theta_{\text{thr}} = 0{,}92\,g$ wenn $t_{\text{Schritt}} > 800\,\text{ms}$ (Trainingstempo $< 75\,\text{BPM}$), sonst $0{,}95\,g$. Das `preJerk > 2`-Gate auf dem aZ-Pfad unterdrückt langsame Standfuß-Gewichtsdrift (typischer preJerk 0,5–2), lässt aber echte Aufprallimpulse (preJerk typisch 5–30+) durch.
+   Dabei gilt $\theta_{\text{thr}} = 0{,}92\ g$ wenn $t_{\text{Schritt}} > 800\ \text{ms}$ (Trainingstempo $< 75\ \text{BPM}$), sonst $0{,}95\ g$. Das `preJerk > 2`-Gate auf dem aZ-Pfad unterdrückt langsame Standfuß-Gewichtsdrift (typischer preJerk 0,5–2), lässt aber echte Aufprallimpulse (preJerk typisch 5–30+) durch.
 
    Das `preJerk`-Gate (`|aZ_t - aZ_{t-1}| / Δt > 8`) auf dem Gyro-Pfad unterdrückt Abhebebewegungs-Artefakte. Wenn beide Füße im gleichen Frame signalisieren, wird der dominante Fuß nach maximaler Bodenreaktionskraft ausgewählt: $\text{detectedFoot} = \arg\max(|aZ_L|, |aZ_R|)$.
 
    > **Hinweis:** Der Gyro-Pfad erkennt korrekt flache Ballenauftrittte (aZ unter Schwellenwert) über `|gPitch| > 80°/s`. Beobachteter Minimalwert preJerk in echten WCS-Schritten: **6,0** — deutlich über dem Gate von 2,0. Schrittbalance in der Praxis: L/R-Zähler bleiben bei Einzel- und Triple-Steps ausgeglichen.
 
 2. **Gegenfuß-Plausibilitätsprüfung (Phantom-Trigger-Unterdrückung):**
-   Nach der Kandidatenauswahl wird der Auslöser verworfen, wenn der erkannte Fuß $|aZ| < 0{,}90\,g$ zeigt, während der Gegenfuß $|aZ| > 1{,}1\,g$ aufweist (klar das belastete Standbein). Dadurch werden Schwungphasenartefakte eliminiert — Wischbewegungen, Bodentipps oder abrupte Abhebbewegungen, die einen hohen Jerk-Impuls ohne echte Gewichtsübertragung erzeugen. Ohne diese Prüfung kann ein kurzes Streifen des Schwungfußes ein falsches `HARD IMPACT ⚠`-Badge auslösen (Beispiel: 48 g/s Phantom-Trigger bei Sekunde 18, während der Standfuß die volle Last trug).
+   Nach der Kandidatenauswahl wird der Auslöser verworfen, wenn der erkannte Fuß $|aZ| < 0{,}90\ g$ zeigt, während der Gegenfuß $|aZ| > 1{,}1\ g$ aufweist (klar das belastete Standbein). Dadurch werden Schwungphasenartefakte eliminiert — Wischbewegungen, Bodentipps oder abrupte Abhebbewegungen, die einen hohen Jerk-Impuls ohne echte Gewichtsübertragung erzeugen. Ohne diese Prüfung kann ein kurzes Streifen des Schwungfußes ein falsches `HARD IMPACT ⚠`-Badge auslösen (Beispiel: 48 g/s Phantom-Trigger bei Sekunde 18, während der Standfuß die volle Last trug).
 
 3. **Pro-Fuß Kadenz-Adaptives Sperrzeitfenster & Alternierungswächter:**
    * **Sperrzeitkonzept:** Das System verwaltet unabhängige Letztschritt-Zeitstempel für jedes Bein (`lastStepTimeLeft` und `lastStepTimeRight`). Wenn ein Schrittkandidat erkannt wird, prüft die Zustandsmaschine, ob die seit dem letzten Schritt *an diesem spezifischen Bein* verstrichene Zeit kleiner als das dynamische Sperrzeitfenster ist.
@@ -554,7 +558,7 @@ Wenn der Beckensensor (ID 4) verbunden ist, zeigt das Solo-Dashboard in der Beck
 
 Eine **gestrichelte gelbe Linie** im Live-Abroll-Dynamik-Graphen zeigt die gemessene Hüftgier-Rate (`pYaw` des Beckensensors), auf den gleichen Anzeigebereich wie die Fußneigungskurven skaliert. Die Kurve ist sichtbar, sobald der Beckensensor verbunden ist, und gibt in Echtzeit Aufschluss darüber, wie das Hüftrotations-Timing mit den Fußabroll-Ereignissen zusammenfällt.
 
-> 📸 **[Screenshot: Abroll-Dynamik-Graph mit linker (Cyan) und rechter (Magenta) Fußneigungskurve sowie übergelagerter gestrichelter gelber Hüftgier-Kurve]**
+![Abroll-Dynamik-Graph: linker Fuß Cyan, rechter Fuß Magenta, Hüftgierrate gestrichelt gelb](/Attachments/screenshots/solo_rolloff_graph.jpg)
 
 ### Hip Activation (Hüftaktivierung)
 
@@ -567,7 +571,7 @@ Misst die Spitzen-Rotationsgeschwindigkeit des Beckens um die Vertikalachse — 
 
 **Schwellenwerte (tempoabhängig):**
 
-$$\text{scaleFactor} = \frac{500}{\max(400,\; \text{stepDurationMs})}$$
+$$\text{scaleFactor} = \frac{500}{\max(400,\  \text{stepDurationMs})}$$
 
 | Zustand | Schwellenwert | Farbe |
 | :--- | :--- | :--- |
@@ -621,13 +625,13 @@ Erkennt übermäßige vertikale Schwingung des Beckens — ein Zeichen für spri
 
 Erkennt Anterior Tilt (Hohlkreuz / Lordose) als kontinuierliche Haltungsmetrik. Der sagittale Neigungswinkel wird aus den Beckenbeschleunigungsachsen `pAy` (sagittal) und `pA` (vertikal) abgeleitet — dasselbe Prinzip wie beim Fußneigungswinkel:
 
-$$\theta_{\text{Becken}} = \arctan2(aY_P,\; aZ_P) \cdot \frac{180°}{\pi} - \theta_{\text{Offset}}$$
+$$\theta_{\text{Becken}} = \arctan2(aY_P,\  aZ_P) \cdot \frac{180°}{\pi} - \theta_{\text{Offset}}$$
 
 Der Offset wird beim Drücken von `📐 ZERO` erfasst (Tänzer steht in neutraler Tanzposition). Der Rohwinkel wird IIR-geglättet (α = 0,08, τ ≈ 250 ms) um Schritterschütterungen zu unterdrücken.
 
 | Zustand | Bedingung | Farbe | Biomechanische Bedeutung |
 | :--- | :--- | :--- | :--- |
-| ALIGNED | $|\theta_{\text{Becken}}| \le 6°$ | Grün | Neutrales Becken — Lendenwirbelsäule geschützt, Core aktiv |
+| ALIGNED | $\lvert\theta_{\text{Becken}}\rvert \le 6°$ | Grün | Neutrales Becken — Lendenwirbelsäule geschützt, Core aktiv |
 | SLIGHT ARCH | $6° < \theta_{\text{Becken}} \le 12°$ | Gelb | Leichter Anterior Tilt — Verbindung noch funktional, aber Core-Spannung reduziert |
 | LORDOSIS ⚠ | $\theta_{\text{Becken}} > 12°$ | Rot | Deutliche Überstreckung — Partnerverbindung gestört, Verletzungsrisiko |
 | TUCKED | $\theta_{\text{Becken}} < -6°$ | Gelb | Übermäßiger Posterior Tilt — Überkorrektur reduziert Hüftbeweglichkeit und Schwung |
@@ -642,7 +646,7 @@ Bewertet die Qualität des Abbremsens und Einschwingens des Beckens nach jedem A
 
 $$t_{\text{eval}} = t_{\text{letzter BACKWARD-Schritt}} + t_{\text{Settle-Fenster}}$$
 
-$$t_{\text{Settle-Fenster}} = \text{clamp}(\text{stepDurationMs} \times 0{,}55,\ 280\,\text{ms},\ 400\,\text{ms})$$
+$$t_{\text{Settle-Fenster}} = \text{clamp}(\text{stepDurationMs} \times 0{,}55,\ 280\ \text{ms},\ 400\ \text{ms})$$
 
 Typische Werte: 367 ms bei 90 BPM · 400 ms bei 80 BPM · 400 ms bei 75 BPM (begrenzt). Das Fenster schließt früher, wenn der erste Vorwärtsschritt erkannt wird (erzwingt sofortige Auswertung). Der Score bleibt 3 Sekunden sichtbar.
 
@@ -668,7 +672,7 @@ $$\text{score} = \text{decelScore} \times 0{,}35 + \text{yawDampScore} \times 0{
 | SETTLING | score 30–49 | Gelb |
 | UNSTABLE | score < 30 | Rot |
 
-> 📸 **[Screenshot: Beckenkarte mit Anchor-Settle-Badge und numerischem Score (z. B. ANCHORED 74) in Grün nach einem Rückwärts-Ankerschritt]**
+![Beckenkarte mit ANCHORED (81) nach einem Rückwärts-Ankerschritt](/Attachments/screenshots/solo_pelvis_anchored.jpg)
 
 ### Hip Settle (Hüft-Einschwingen)
 
