@@ -1367,14 +1367,12 @@
                                                 if (activeTheta >= 6) {
                                                     if (activeJerk > 520) {
                                                         badge.className = "badge badge-red";    badge.innerText = "HEEL SLAM ⚠";
-                                                        playImpactClick(1200);
                                                     } else {
                                                         badge.className = "badge badge-green";  badge.innerText = "HEEL STRIKE ✓";
                                                     }
                                                 } else if (activeTheta < -6) {
                                                     if (activeJerk > 520) {
                                                         badge.className = "badge badge-red";    badge.innerText = "TOE JAM ⚠";
-                                                        playImpactClick(1200);
                                                     } else {
                                                         badge.className = "badge badge-green";  badge.innerText = "TOE-FIRST ✓";
                                                     }
@@ -1384,7 +1382,6 @@
                                                     // 520 = 130 g/s displayed (genuine hard impact), 220 = 55 g/s (elevated but normal)
                                                     if (activeJerk > 520) {
                                                         badge.className = "badge badge-red";    badge.innerText = "HARD IMPACT ⚠";
-                                                        playImpactClick(1200);
                                                     } else if (activeJerk > 220) {
                                                         badge.className = "badge badge-yellow"; badge.innerText = "MODERATE";
                                                     } else {
@@ -1495,7 +1492,7 @@
                         stepCard.classList.add('card-flash');
 
 
-                        if (activeJerk > 520) playImpactClick(500); // 520 = 130 g/s displayed (genuine hard impact; ×4 scale: 20 ms change ÷ 0.005 s)
+                        if (activeJerk > 520) playImpactClick(500); // the one hard-landing tone (SLAM / JAM / HARD IMPACT); 520 = 130 g/s displayed (genuine hard impact; ×4 scale: 20 ms change ÷ 0.005 s)
 
                         // Start post-impact monitoring windows — reset badges to pending
                         loadingSamples = []; loadingActive = true; loadingFoot = activeFoot;

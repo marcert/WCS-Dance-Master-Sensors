@@ -56,8 +56,8 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 | :--- | :--- | :--- |
 | **`GYRO_MIN`** | $80.0\,\text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
 | **`ACCEL_MAX`** | $1.5\,g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
-| **Jerk alarm (`jerk` → `serverJerk`)** | $dfrac{	ext{forceRate}}{6000,	ext{g/s}} + dfrac{	ext{motionRate}}{8,	ext{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
-| **Step-jerk (SLAM/JAM/HARD)** | $136$ internal (= $34\,\text{g/s}$ displayed) base; force-gated ×1.8, capped at $200$ (= $50\,\text{g/s}$) | Raised from the original $88$ (= $22\,\text{g/s}$) after partner validation — connection force transferred into the foot sensor caused false hard-impact alarms. See §7. |
+| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\,\text{g/s}} + \dfrac{\text{motionRate}}{8\,\text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
+| **Step-jerk (SLAM/JAM/HARD)** | $520$ internal (= $130\,\text{g/s}$ displayed); `MODERATE` above $220$ (= $55\,\text{g/s}$) | Same values as the solo dashboard. History: originally $88$ (= $22\,\text{g/s}$), later $136$ (= $34\,\text{g/s}$) with a connection-force gate. Aligned with solo in December 2026; the force gate is off for now. See §7. |
 | **Graph scaling** | $-10000\,\text{g}$ to $+10000\,\text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
 
 ---
@@ -120,7 +120,7 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 
 | Badge | Gate condition | Behaviour when gated |
 | :--- | :--- | :--- |
-| **Step jerk** (SLAM/JAM/HARD) | `\|currentW\| > 2000 g` | Threshold ×1.8 (136 → 245 internal), **hard-capped at 200** (= 50 g/s displayed). Genuine hard stomps above 50 g/s still fire. |
+| **Step jerk** (SLAM/JAM/HARD) | — (off for now) | No gate. The partner view uses the solo thresholds (520 internal = 130 g/s). The earlier gate (threshold ×1.8 above 2 kg, base 34 g/s) can come back if hardware tests show force-induced false alarms. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (red) downgraded to `SLIGHT SWAY` (yellow) |
 | **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Forced to `DELAYED ✓` regardless of the measured ratio |
 

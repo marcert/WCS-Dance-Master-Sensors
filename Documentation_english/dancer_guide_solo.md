@@ -463,7 +463,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 1. Walk forward. Does the badge say `HEEL STRIKE ✓`? If not — your heel is not contacting first. Lift the heel slightly more before the foot lands.
 2. Walk backward. Does the badge say `TOE-FIRST ✓`? If not — send your toe out first. If you see — (ambiguous) on backward steps, your heel is contacting the floor before the toe.
-3. If you hear the **1200 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force.
+3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force.
 4. Practise at a slow tempo until `HEEL STRIKE ✓` and `TOE-FIRST ✓` appear consistently. Only then increase speed.
 
 **With pelvis sensor:** Watch **Hip Activation** only. If `STIFF HIPS` appears consistently, your legs are moving without your core engaging.

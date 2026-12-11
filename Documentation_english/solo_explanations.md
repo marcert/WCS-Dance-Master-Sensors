@@ -126,7 +126,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    | < −6° (toe) | > 130 g/s | `TOE JAM ⚠` (Red) | Toe contact too hard |
    | −6° to +5° (ambiguous) | ≤ 55 g/s | `SOFT ✓` (Green) | Controlled landing — good quality regardless of direction |
    | −6° to +5° (ambiguous) | 55–130 g/s | `MODERATE` (Yellow) | Acceptable; reduce impact |
-   | −6° to +5° (ambiguous) | > 130 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 1200 Hz click |
+   | −6° to +5° (ambiguous) | > 130 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 500 Hz click |
 
    * **BRUSH+HEEL reclassification (200 ms window):** if a landing in the ambiguous zone is followed within 200 ms by a second aZ > 1.05 g peak with accelAngle > 8° on the same foot, the badge upgrades to `BRUSH+HEEL` (green) and the direction badge shows ➡ FWD.
 
@@ -297,12 +297,12 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | Metric / Parameter | Value / Range | Visual Badge / State | Audio Biofeedback |
 | :--- | :--- | :--- | :--- |
 | **Heel zone — clean** | θ ≥ +6°, Jerk ≤ 130 g/s | `HEEL STRIKE ✓` (Green) | None |
-| **Heel zone — slam** | θ ≥ +6°, Jerk > 130 g/s | `HEEL SLAM ⚠` (Red) | 1200 Hz Click |
+| **Heel zone — slam** | θ ≥ +6°, Jerk > 130 g/s | `HEEL SLAM ⚠` (Red) | 500 Hz Click |
 | **Toe zone — clean** | θ < −6°, Jerk ≤ 130 g/s | `TOE-FIRST ✓` (Green) | None |
-| **Toe zone — jam** | θ < −6°, Jerk > 130 g/s | `TOE JAM ⚠` (Red) | 1200 Hz Click |
+| **Toe zone — jam** | θ < −6°, Jerk > 130 g/s | `TOE JAM ⚠` (Red) | 500 Hz Click |
 | **Ambiguous zone — soft** | −6° ≤ θ < +6°, Jerk ≤ 55 g/s | `SOFT ✓` (Green) | None |
 | **Ambiguous zone — moderate** | −6° ≤ θ < +6°, 55 < Jerk ≤ 130 g/s | `MODERATE` (Yellow) | None |
-| **Ambiguous zone — hard** | −6° ≤ θ < +6°, Jerk > 130 g/s | `HARD IMPACT ⚠` (Red) | 1200 Hz Click |
+| **Ambiguous zone — hard** | −6° ≤ θ < +6°, Jerk > 130 g/s | `HARD IMPACT ⚠` (Red) | 500 Hz Click |
 | **Brush+Heel reclassification** | Ambiguous landing + second aZ > 1.05g, accelAngle > 8° within 200 ms | `BRUSH+HEEL` (Green) — upgrades from any ambiguous badge | None |
 | **Trailing Foot Push-off (forward, optimal)**| BACKWARD last step + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ AND $aY > 0.15g$ | `🚀 POWER PUSH` (Green) — real-time, holds 400 ms | None |
 | **Trailing Foot Push-off (backward/anchor, optimal)**| FORWARD last step + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ AND $aY > 0.15g$ | `🚀 POWER PUSH` (Green) — real-time, holds 400 ms | None |

@@ -736,10 +736,9 @@
             }
             // Capture jerk at trigger moment (same scaling as solo.html)
             let activeJerk_p = isLeft ? preJerkL_s : preJerkR_s;
-            // Kraft-Gate: partner force transfer raises effective jerk threshold to suppress false alarms
-            let forceBoost  = Math.abs(currentW) > 2000 ? 1.8 : 1.0;
-            let jerkThr     = Math.min(200, Math.round(136 * forceBoost));   // 34 g/s base, max 50 g/s cap (200) — genuine slams always fire
-            let jerkThrMod  = Math.round(100 * forceBoost);   // 25 g/s base → 45 g/s at high force
+            // Same thresholds as solo.html: 520 = 130 g/s displayed (hard impact), 220 = 55 g/s (moderate)
+            const jerkThr    = 520;
+            const jerkThrMod = 220;
             // Direction badge: reliable only at θ-zone extremes
             let dirEl = document.getElementById('p-dirBadge');
             let angEl = document.getElementById('p-angleVal');
@@ -754,13 +753,13 @@
             // Strike badge: landing quality, direction-agnostic
             if (strEl) {
                 if (activeTheta >= 8) {
-                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='HEEL SLAM ⚠'; playPartnerBeep(1200); }
+                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='HEEL SLAM ⚠'; playPartnerBeep(500); }
                     else                        { strEl.className='p-badge p-green';  strEl.innerText='HEEL STRIKE ✓'; }
                 } else if (activeTheta < -8) {
-                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='TOE JAM ⚠'; playPartnerBeep(1200); }
+                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='TOE JAM ⚠'; playPartnerBeep(500); }
                     else                        { strEl.className='p-badge p-green';  strEl.innerText='TOE-FIRST ✓'; }
                 } else {
-                    if      (activeJerk_p > jerkThr)    { strEl.className='p-badge p-red';    strEl.innerText='HARD IMPACT ⚠'; playPartnerBeep(1200); }
+                    if      (activeJerk_p > jerkThr)    { strEl.className='p-badge p-red';    strEl.innerText='HARD IMPACT ⚠'; playPartnerBeep(500); }
                     else if (activeJerk_p > jerkThrMod) { strEl.className='p-badge p-yellow'; strEl.innerText='MODERATE'; }
                     else                                { strEl.className='p-badge p-green';  strEl.innerText='SOFT ✓'; }
                 }

@@ -115,7 +115,7 @@ Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Auf
 
 ## 5. Schritt-Badges (Statusleiste)
 
-Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Die Partner-Ansicht nutzt eigene, strengere Schwellen als die Solo-Ansicht — Richtungszone ±8° statt ±6°, und die Grenze für harte Landungen liegt bei 34 g/s (unter Verbindungskraft angehoben, siehe unten) statt 130 g/s.
+Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Die Landegrenzen sind dieselben wie in der Solo-Ansicht (hart über 130 g/s, mittel über 55 g/s). Nur die Richtungszone ist breiter: ±8° statt ±6°.
 
 | Element | Bedeutung |
 | :--- | :--- |
@@ -131,15 +131,15 @@ Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in
 
 | Badge | Zone | Jerk | Bewertung |
 | :--- | :--- | :--- | :--- |
-| `HEEL STRIKE ✓` | HEEL (+8° oder mehr) | ≤ 34 g/s | Korrekter Fersen-zuerst-Kontakt |
-| `HEEL SLAM ⚠` | HEEL (+8° oder mehr) | > 34 g/s | Harter Fersenaufprall — zu viel Landekraft |
-| `TOE-FIRST ✓` | TOE (unter −8°) | ≤ 34 g/s | Korrekter Zehenball-Kontakt |
-| `TOE JAM ⚠` | TOE (unter −8°) | > 34 g/s | Harter Zehenaufprall — überstreckter oder erzwungener Kontakt |
-| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 25 g/s | Leichte, kontrollierte Landung — Kamera für Richtungsprüfung nutzen |
-| `MODERATE` | Ambiguous (−8° bis +7°) | 25–34 g/s | Mittlerer Aufprall in der Flachzone |
-| `HARD IMPACT ⚠` | Ambiguous (−8° bis +7°) | > 34 g/s | Harte Flachfuß-Landung — Stampfmuster |
+| `HEEL STRIKE ✓` | HEEL (+8° oder mehr) | ≤ 130 g/s | Korrekter Fersen-zuerst-Kontakt |
+| `HEEL SLAM ⚠` | HEEL (+8° oder mehr) | > 130 g/s | Harter Fersenaufprall — zu viel Landekraft |
+| `TOE-FIRST ✓` | TOE (unter −8°) | ≤ 130 g/s | Korrekter Zehenball-Kontakt |
+| `TOE JAM ⚠` | TOE (unter −8°) | > 130 g/s | Harter Zehenaufprall — überstreckter oder erzwungener Kontakt |
+| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 55 g/s | Leichte, kontrollierte Landung — Kamera für Richtungsprüfung nutzen |
+| `MODERATE` | Ambiguous (−8° bis +7°) | 55–130 g/s | Mittlerer Aufprall in der Flachzone |
+| `HARD IMPACT ⚠` | Ambiguous (−8° bis +7°) | > 130 g/s | Harte Flachfuß-Landung — Stampfmuster |
 
-> **Verbindungskraft-Gate für die Jerk-Schwelle:** Überschreitet die Verbindungskraft im Schritt-Moment ±2 kg, wird die SLAM/JAM/HARD-Schwelle angehoben (×1,8, gedeckelt bei 50 g/s). Die über die Hände übertragene Partnerkraft läuft bis in den Fußsensor und erzeugt eine Schock-Spitze, die **kein** echter Landefehler ist — das Gate unterdrückt diese Falschalarme. Echtes hartes Aufstampfen (>50 g/s) löst auch unter hoher Kraft weiterhin aus.
+> **Kein Verbindungskraft-Gate auf diesen Grenzen (vorerst):** Frühere Versionen haben die Grenze angehoben, solange die Verbindungskraft über ±2 kg lag, weil Kraft aus den Händen als Stoß im Fußsensor ankommt. Mit der höheren Grenze von 130 g/s ist dieses Gate abgeschaltet. Es kann zurückkommen, falls Tests Falschalarme zeigen, wenn du mit viel Kraft führst oder folgst.
 
 > 📷 **Screenshot-Platzhalter — Statusleiste: Schritt-Badges**  
 > *(Ersetzen durch: Nahaufnahme der Statusleistenzeile, z. B. `⬅ BWD R  −7°  TOE-FIRST ✓` mit ausgeblendeter Becken-Zeile)*
@@ -214,9 +214,9 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 
 | Ereignis | Ton | Bedingung |
 | :--- | :--- | :--- |
-| **`HEEL SLAM ⚠`** | 1200-Hz-Klick (80 ms) | Harter Fersenaufprall in der HEEL-Zone (Jerk > 34 g/s, kraft-gegated) |
-| **`TOE JAM ⚠`** | 1200-Hz-Klick (80 ms) | Harter Zehenaufprall in der TOE-Zone (Jerk > 34 g/s, kraft-gegated) |
-| **`HARD IMPACT ⚠`** | 1200-Hz-Klick (80 ms) | Harte Flachfuß-Landung in der Ambiguous-Zone (Jerk > 34 g/s, kraft-gegated) |
+| **`HEEL SLAM ⚠`** | 500-Hz-Klick (80 ms) | Harter Fersenaufprall in der HEEL-Zone (Jerk > 130 g/s) |
+| **`TOE JAM ⚠`** | 500-Hz-Klick (80 ms) | Harter Zehenaufprall in der TOE-Zone (Jerk > 130 g/s) |
+| **`HARD IMPACT ⚠`** | 500-Hz-Klick (80 ms) | Harte Flachfuß-Landung in der Ambiguous-Zone (Jerk > 130 g/s) |
 | **`LATERAL SWAY`** | 400-Hz-Ton, gehalten (250 ms) | Hüften schwingen seitlich über die Schwelle **und** Verbindungskraft ≤ 1,5 kg — feuert einmalig beim Eintritt in den Fehlerzustand |
 | **`BOUNCY`** | 600-Hz-Doppelklick | Auf-und-Ab-Bewegung der Hüften über die Schwelle — feuert einmalig beim Eintritt in den Fehlerzustand |
 | **`UNSTABLE`-Anker** | 800 → 350-Hz-Absteigsweep (300 ms) | Anchor-Settle-Score < 30 nach jedem Rückwärtsschritt |

@@ -115,7 +115,7 @@ Error markers fire when a foot lands hard (sharp impact) without rolling through
 
 ## 5. Step Badges (Status Bar)
 
-Updates on each detected foot contact. There is no level selection on the partner view. **Note:** the partner view uses its own, stricter thresholds than the solo view — direction zone ±8° instead of ±6°, and the hard-impact limit is 34 g/s (raised under connection force, see below) instead of 130 g/s.
+Updates on each detected foot contact. There is no level selection on the partner view. **Note:** the landing limits are the same as on the solo view (hard above 130 g/s, moderate above 55 g/s). Only the direction zone is wider: ±8° instead of ±6°.
 
 | Element | Meaning |
 | :--- | :--- |
@@ -131,15 +131,15 @@ Updates on each detected foot contact. There is no level selection on the partne
 
 | Badge | Zone | Jerk | Assessment |
 | :--- | :--- | :--- | :--- |
-| `HEEL STRIKE ✓` | HEEL (+8° or more) | ≤ 34 g/s | Correct heel-first contact |
-| `HEEL SLAM ⚠` | HEEL (+8° or more) | > 34 g/s | Hard heel impact — too much landing force |
-| `TOE-FIRST ✓` | TOE (below −8°) | ≤ 34 g/s | Correct toe-ball contact |
-| `TOE JAM ⚠` | TOE (below −8°) | > 34 g/s | Hard toe impact — over-extended or forced contact |
-| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 25 g/s | Light, controlled landing — use camera to check direction |
-| `MODERATE` | Ambiguous (−8° to +7°) | 25–34 g/s | Moderate impact in flat zone |
-| `HARD IMPACT ⚠` | Ambiguous (−8° to +7°) | > 34 g/s | Hard flat-foot landing — stomping pattern |
+| `HEEL STRIKE ✓` | HEEL (+8° or more) | ≤ 130 g/s | Correct heel-first contact |
+| `HEEL SLAM ⚠` | HEEL (+8° or more) | > 130 g/s | Hard heel impact — too much landing force |
+| `TOE-FIRST ✓` | TOE (below −8°) | ≤ 130 g/s | Correct toe-ball contact |
+| `TOE JAM ⚠` | TOE (below −8°) | > 130 g/s | Hard toe impact — over-extended or forced contact |
+| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 55 g/s | Light, controlled landing — use camera to check direction |
+| `MODERATE` | Ambiguous (−8° to +7°) | 55–130 g/s | Moderate impact in flat zone |
+| `HARD IMPACT ⚠` | Ambiguous (−8° to +7°) | > 130 g/s | Hard flat-foot landing — stomping pattern |
 
-> **Connection-force gate on the jerk threshold:** When the connection force exceeds ±2 kg at the moment of the step, the SLAM/JAM/HARD threshold is raised (×1.8, capped at 50 g/s). Partner force transferred through the hands travels down into the foot sensor and registers as a shock spike that is **not** a genuine landing error — the gate suppresses these false alarms. Genuine hard stomps (>50 g/s) still fire even under high force.
+> **No connection-force gate on these limits (for now):** Earlier versions raised the limit while the connection force was above ±2 kg, because force from the hands reaches the foot sensor as a jolt. With the higher 130 g/s limit this gate is switched off. It can come back if tests show false alarms while you lead or follow with a lot of force.
 
 > 📷 **Screenshot placeholder — status bar: step badges**  
 > *(Replace with: close-up of the status bar row showing e.g. `⬅ BWD R  −7°  TOE-FIRST ✓` with the pelvis row hidden)*
@@ -214,9 +214,9 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 | Event | Tone | Condition |
 | :--- | :--- | :--- |
-| **`HEEL SLAM ⚠`** | 1200 Hz click (80 ms) | Hard heel impact in the HEEL zone (jerk > 34 g/s, force-gated) |
-| **`TOE JAM ⚠`** | 1200 Hz click (80 ms) | Hard toe impact in the TOE zone (jerk > 34 g/s, force-gated) |
-| **`HARD IMPACT ⚠`** | 1200 Hz click (80 ms) | Hard flat-foot landing in the ambiguous zone (jerk > 34 g/s, force-gated) |
+| **`HEEL SLAM ⚠`** | 500 Hz click (80 ms) | Hard heel impact in the HEEL zone (jerk > 130 g/s) |
+| **`TOE JAM ⚠`** | 500 Hz click (80 ms) | Hard toe impact in the TOE zone (jerk > 130 g/s) |
+| **`HARD IMPACT ⚠`** | 500 Hz click (80 ms) | Hard flat-foot landing in the ambiguous zone (jerk > 130 g/s) |
 | **`LATERAL SWAY`** | 400 Hz sustained (250 ms) | Hips sway sideways past the threshold **and** connection force ≤ 1.5 kg — fires once on entry into error state |
 | **`BOUNCY`** | 600 Hz double click | Up-and-down hip movement past the threshold — fires once on entry into error state |
 | **`UNSTABLE` anchor** | 800 → 350 Hz descending sweep (300 ms) | Anchor settle score < 30 after each backward step |

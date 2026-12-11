@@ -127,7 +127,7 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
    | < −6° (Zehe) | > 130 g/s | `TOE JAM ⚠` (Rot) | Zehenkontakt zu hart |
    | −6° bis +5° (mehrdeutig) | ≤ 55 g/s | `SOFT ✓` (Grün) | Kontrollierte Landung — gute Qualität unabhängig von der Richtung |
    | −6° bis +5° (mehrdeutig) | 55–130 g/s | `MODERATE` (Gelb) | Akzeptabel; Aufprall reduzieren |
-   | −6° bis +5° (mehrdeutig) | > 130 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 1200-Hz-Klick aus |
+   | −6° bis +5° (mehrdeutig) | > 130 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 500-Hz-Klick aus |
 
    * **BRUSH+HEEL-Neuklassifikation (200-ms-Fenster):** Wenn eine Landung in der mehrdeutigen Zone innerhalb von 200 ms von einem zweiten aZ > 1,05 g-Peak mit accelAngle > 8° am gleichen Fuß gefolgt wird, wird das Badge zu `BRUSH+HEEL` (grün) aufgewertet und das Richtungs-Badge zeigt ➡ FWD.
 
@@ -302,12 +302,12 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | Metrik / Parameter | Wert / Bereich | Visuelles Badge / Zustand | Audio-Biofeedback |
 | :--- | :--- | :--- | :--- |
 | **Fersenzone — kontrolliert** | $\theta \ge +6°$, Jerk $\le 130$ g/s | `HEEL STRIKE ✓` (Grün) | Kein |
-| **Fersenzone — abrupt** | $\theta \ge +6°$, Jerk $> 130$ g/s | `HEEL SLAM ⚠` (Rot) | 1200-Hz-Klick |
+| **Fersenzone — abrupt** | $\theta \ge +6°$, Jerk $> 130$ g/s | `HEEL SLAM ⚠` (Rot) | 500-Hz-Klick |
 | **Zehenzone — kontrolliert** | $\theta < -6°$, Jerk $\le 130$ g/s | `TOE-FIRST ✓` (Grün) | Kein |
-| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 130$ g/s | `TOE JAM ⚠` (Rot) | 1200-Hz-Klick |
+| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 130$ g/s | `TOE JAM ⚠` (Rot) | 500-Hz-Klick |
 | **Mehrdeutig — weich** | $-6° \le \theta < +6°$, Jerk $\le 55$ g/s | `SOFT ✓` (Grün) | Kein |
 | **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}130$ g/s | `MODERATE` (Gelb) | Kein |
-| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 130$ g/s | `HARD IMPACT ⚠` (Rot) | 1200-Hz-Klick |
+| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 130$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
 | **BRUSH+HEEL-Neuklassifikation** | mehrdeutig → zweites aZ $> 1{,}05\,g$ + accelAngle $> 8°$ innerhalb 200 ms | `BRUSH+HEEL` (Grün) → ➡ FWD | Kein |
 | **Standbein-Abstoß (vorwärts, optimal)** | BACKWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
 | **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
