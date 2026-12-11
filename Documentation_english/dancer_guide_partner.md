@@ -198,11 +198,11 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dan
 
 > **Connection-force gates on the partner view.** Three pelvis/step badges behave differently here than on the solo view, because connection force contaminates the raw signals:
 > - **Lateral Stability:** `LATERAL SWAY` (red) is downgraded to `SLIGHT SWAY` (yellow) whenever connection force exceeds 1.5 kg. Redirecting the follow generates lateral pelvic acceleration that is structural, not a balance error.
-> - **Vertical Bounce:** the `BOUNCY` threshold was raised from 0.020 to 0.038. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
+> - **Vertical Bounce:** the `BOUNCY` threshold is 0.038 instead of 0.030 on the solo view. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
 > - **Hip Activation:** the `ACTIVE` threshold was lowered from 60°/s to 45°/s. The partner slot damps rotational velocity, so genuine active hips read slower than in solo dancing.
 
 > 📷 **Screenshot placeholder — status bar: pelvis badges active**  
-> *(Replace with: close-up of the full status bar with both rows visible — step row + PELVIS: row showing all 5 badges lit in various colours)*
+> *(Replace with: close-up of the full status bar with both rows visible — step row + PELVIS: row showing all 6 badges lit in various colours)*
 
 ---
 
@@ -222,6 +222,8 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 | **`UNSTABLE` anchor** | 800 → 350 Hz descending sweep (300 ms) | Anchor settle score < 30 after each backward step |
 
 > **Transition-based alerts:** `LATERAL SWAY` and `BOUNCY` fire only when the badge first enters the red state — not on every frame. The alert re-arms once the badge returns to yellow or green.
+
+> **Low battery:** If a battery is at 20 % or less, a blinking bar at the top shows `⚡ AKKU SCHWACH` ("battery low") with the unit and its percentage.
 
 ---
 
@@ -258,7 +260,7 @@ The **Hip-Foot Coupling** badge fires on each step. Consistent `HIP LAGS` means 
 
 ### Anchor quality under pressure
 
-After each anchor, the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
+After each anchor (at least two backward steps in a row, e.g. the triple at 5&6), the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
 
 > **Partner context:** The ANCHORED threshold on the partner view (≥42) is lower than on the solo view (≥50). Sustained connection tension keeps the pelvis under slight residual load, so a true "zero-motion" anchor is physically impossible while the connection is live — the lower bar reflects this.
 

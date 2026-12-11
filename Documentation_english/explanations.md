@@ -100,7 +100,7 @@ When the pelvis sensor (`foot_id = 4`) is online, six badge metrics appear in th
 
 ### Anchor Settle — detail
 
-**Sample window** (how long pelvis samples are collected): `anchorWindowMs = min(500, max(280, stepDurationMs))`.
+**Sample window:** pelvis samples are collected from the first backward step until the evaluation deadline below.
 
 **Evaluation deadline** (when the score is computed and the badge fires): `anchorSettleWindowMs = min(400, max(280, round(stepDurationMs × 0.55)))` after the last backward step. This tempo-adaptive deadline was tightened from the original fixed 700 ms: at 90 BPM (≈667 ms/beat) the old window closed a full beat later, evaluating stability while the dancer had already begun the next pattern — producing false `UNSTABLE` readings. The 0.55 factor closes the window ≈300 ms before Count 1.
 
@@ -108,9 +108,11 @@ Score composition:
 
 $$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35 + \text{stabilScore} \times 0.30$$
 
-* **decelScore** — sagittal deceleration: early mean > late mean (pelvis brakes forward momentum)
-* **yawDampScore** — yaw damping: yaw peak in early half > late half (rotation stops after landing)
-* **stabilScore** — late-phase stability: low variance of `|gYaw|` in second half of window
+* **decelScore** = `clamp((mean|aSag|_early − mean|aSag|_late + 0.05) / 0.25, 0, 1)` — sagittal deceleration: the pelvis brakes its forward/backward motion
+* **yawDampScore** = `clamp((mean|gYaw|_early − mean|gYaw|_late) / 25, 0, 1)` — yaw damping: rotation stops after landing
+* **stabilScore** = `max(0, 1 − var(|gYaw|_late) / 400)` — late-phase stability
+
+"Early" and "late" are the two halves of the sample window. The score is computed only when at least two backward steps fell into the window (an anchor triple); otherwise the badge returns to `— ANCHOR`. The solo page differs: it needs one backward step, uses RMS ratios for decelScore and yawDampScore (see [solo_explanations.md](solo_explanations.md) §6), and its ANCHORED threshold is 50 instead of 42.
 
 ---
 
@@ -126,7 +128,7 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 
 **Why the gate keys on magnitude, not direction:** In validation, both `QUICK` and `LATE` false alarms correlated with high-magnitude connection force (predominantly large-magnitude readings on one side of zero), regardless of push/pull direction. High force loads the foot sensor and distorts the weight-transfer ramp in both directions unpredictably, so the delay gate keys on `|currentW|` (magnitude) rather than force sign.
 
-**Not gated:** `OVERSWING` needs no force gate — in validation it produced zero false alarms even at force peaks above 6 kg; the `earlyLatPeak > 0.30 g` threshold is already robust. `BOUNCY` is not force-gated but its threshold was raised (0.020 → 0.038) to absorb the vertical-variance rise caused by core bracing against partner force.
+**Not gated:** `OVERSWING` needs no force gate — in validation it produced zero false alarms even at force peaks above 6 kg; the `earlyLatPeak > 0.30 g` threshold is already robust. `BOUNCY` is not force-gated but its threshold is higher than on the solo view (0.038 instead of 0.030) to absorb the vertical-variance rise caused by core bracing against partner force.
 
 ---
 

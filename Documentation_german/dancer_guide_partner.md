@@ -198,11 +198,11 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 
 > **Verbindungskraft-Gates in der Partner-Ansicht.** Drei Becken-/Schritt-Badges verhalten sich hier anders als in der Solo-Ansicht, weil die Verbindungskraft die Rohsignale verfälscht:
 > - **Seitliche Stabilität:** `LATERAL SWAY` (rot) wird auf `SLIGHT SWAY` (gelb) herabgestuft, sobald die Verbindungskraft 1,5 kg überschreitet. Das Umlenken der Followerin erzeugt laterale Beckenbeschleunigung, die strukturell ist, kein Gleichgewichtsfehler.
-> - **Vertikales Wippen:** Die `BOUNCY`-Schwelle wurde von 0,020 auf 0,038 angehoben. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
+> - **Vertikales Wippen:** Die `BOUNCY`-Schwelle liegt bei 0,038 statt 0,030 in der Solo-Ansicht. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
 > - **Hüftaktivierung:** Die `ACTIVE`-Schwelle wurde von 60°/s auf 45°/s gesenkt. Der Partner-Slot dämpft die Rotationsgeschwindigkeit, sodass echte aktive Hüften langsamer messen als im Solo-Tanz.
 
 > 📷 **Screenshot-Platzhalter — Statusleiste: Becken-Badges aktiv**  
-> *(Ersetzen durch: Nahaufnahme der vollständigen Statusleiste mit beiden Zeilen sichtbar — Schritt-Zeile + PELVIS:-Zeile mit allen 5 Badges in verschiedenen Farben)*
+> *(Ersetzen durch: Nahaufnahme der vollständigen Statusleiste mit beiden Zeilen sichtbar — Schritt-Zeile + PELVIS:-Zeile mit allen 6 Badges in verschiedenen Farben)*
 
 ---
 
@@ -222,6 +222,8 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 | **`UNSTABLE`-Anker** | 800 → 350-Hz-Absteigsweep (300 ms) | Anchor-Settle-Score < 30 nach jedem Rückwärtsschritt |
 
 > **Zustandsübergangsbasierte Alarme:** `LATERAL SWAY` und `BOUNCY` feuern nur einmal, wenn das Badge erstmals rot wird — nicht bei jedem Frame. Der Alarm wird zurückgesetzt, sobald das Badge wieder gelb oder grün wird.
+
+> **Akku schwach:** Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ AKKU SCHWACH` mit dem Gerät und seinem Prozentwert.
 
 ---
 
@@ -258,7 +260,7 @@ Der **Hüft-Fuß-Kopplungs**-Badge wird bei jedem Schritt ausgelöst. Konstantes
 
 ### Anchor-Qualität unter Belastung
 
-Nach jedem Anchor zeigt der **Anchor Settle**-Badge einen Wert von 0–100. Ein Wert konstant unter 42 über einen ganzen Song bedeutet, dass das Becken des Tänzers sich noch bewegt, nachdem der Anchor-Schritt gelandet ist. Niedrige Werte gegen Ende eines Songs (aber nicht am Anfang) weisen auf einen erschöpfungsbedingten Anchor-Zusammenbruch hin.
+Nach jedem Anchor (mindestens zwei Rückwärtsschritte in Folge, z. B. das Triple auf 5&6) zeigt der **Anchor Settle**-Badge einen Wert von 0–100. Ein Wert konstant unter 42 über einen ganzen Song bedeutet, dass das Becken des Tänzers sich noch bewegt, nachdem der Anchor-Schritt gelandet ist. Niedrige Werte gegen Ende eines Songs (aber nicht am Anfang) weisen auf einen erschöpfungsbedingten Anchor-Zusammenbruch hin.
 
 > **Partner-Kontext:** Die ANCHORED-Schwelle in der Partner-Ansicht (≥42) ist niedriger als in der Solo-Ansicht (≥50). Anhaltende Verbindungsspannung hält das Becken unter leichter Restlast, sodass ein echter „Null-Bewegungs"-Anchor bei aktiver Verbindung physikalisch unmöglich ist — die niedrigere Schwelle bildet das ab.
 

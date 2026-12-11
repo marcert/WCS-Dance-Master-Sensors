@@ -17,13 +17,15 @@
 4. **Öffne das Solo-Dashboard** in deinem Browser (`http://192.168.4.1/solo` im M5-Hotspot oder die auf dem M5-Display angezeigte Heimnetz-IP).
 5. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
 6. **Ziehe deine Tanzschuhe an**, bevor du mit dem nächsten Schritt fortfährst.
-7. **Nimm deine natürliche Tanzstellung ein** — Füße schulterbreit, leichtes Gewicht nach vorne. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
+7. **Steh still in deiner natürlichen Tanzstellung** — Füße flach auf dem Boden. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
 8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis.
 9. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.
 
 > **Kalibriere neu, wann immer du Schuhe oder Untergrund wechselst.** Die `📐 ZERO`-Kalibrierung ist schuhspezifisch.
 
 > **Die Sensor-Displays gehen nach 30 s aus**, um Akku zu sparen — der Sensor sendet weiter. Ein Druck auf die vordere Taste zeigt Kanal und Akku wieder an. Der Akku-Wert wird über etwa eine Minute gemittelt: Beim Tanzen sinkt er nur, nach oben springt er nur am Ladegerät.
+
+> **Warnungen:** Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne — sobald du den Ton einmal eingeschaltet hast, auch wenn du die Biofeedback-Töne wieder stumm schaltest. Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ AKKU SCHWACH` mit dem Gerät und seinem Prozentwert.
 
 ---
 
@@ -89,7 +91,7 @@ Der **👤 LEADER**-Button (blau) in der oberen Leiste schaltet auf **💃 FOLLO
 | **Abdruck** (Push-Off) | Es wird ein etwas kompakterer Abdruck erwartet als beim Leader |
 | **Seiten-Symmetrie** (ASI, links vs. rechts) | Größere Toleranz — durch die Verbindungsseite sind Follower strukturell etwas asymmetrischer |
 
-**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Richtungs-Badge zusätzlich den gemessenen Fußwinkel an (z. B. `⬅ BWD −4°`) und der Abdruck-Badge einen Stärke-Wert (z. B. `↗ PUSH 148`). Diese Zusatzwerte sind im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
+**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Richtungs-Badge zusätzlich den gemessenen Fußwinkel an (z. B. `⬅ BWD −4°`) und der Abdruck-Badge einen Stärke-Wert (z. B. `↗ PUSH 148°/s`). Diese Zusatzwerte sind im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
 
 ---
 
@@ -108,6 +110,7 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 | **LOADING-Badge** | Wie gleichmäßig (Gradient) das Gewicht auf den Landefuß geladen wurde — [siehe Abschnitt unten](#lade-badge-nur-adv) (nur Experte) |
 | **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-delay-int--adv) (Fortgeschritten + Experte) |
 | **ANKLE ROLL-Badge** | Sprunggelenksdämpfung beim Aufsetzen (nur Experte) |
+| **BALL→HEEL- / HEEL→BALL-Badge** | Ob der Fuß nach einem Rückwärts- bzw. Vorwärtsschritt durchrollt — [siehe Abschnitt unten](#abroll-badges-int--adv) (Fortgeschritten + Experte) |
 
 ### Wie die Richtung bestimmt wird
 
@@ -165,6 +168,29 @@ Das ROLL-Badge misst, wie gleichmäßig sich der vordere Teil deines Fußes nach
 > **Abrollen — mentale Cues:** Übertreibe die Schrittweite nicht — ist der Schritt zu groß, kann der Fuß nicht mehr abrollen. Lass die Beinmuskulatur die Landung abbremsen, statt auf den Fuß zu krachen, bring deine Balance über dem Landefuß zur Ruhe, bevor du dein Gewicht gibst, und führe den Fuß gleitend an seine Position, statt ihn hinzustellen. Zusammen machen diese Cues aus `SLAPPING` und `HARD IMPACT` ein `CLEAN ROLL ✓` und `SMOOTH LOAD`.
 
 > 📸 **[Screenshot: Schritt-Badge-Karte mit CLEAN ROLL ✓ Badge in der unteren Badge-Reihe]**
+
+### Abroll-Badges (INT + ADV)
+
+Zwei weitere Badges verfolgen deinen Fuß in den Momenten nach der Landung und prüfen, ob er wirklich durchrollt. Gemessen wird nur das Badge, das zur Schrittrichtung passt; ein Schritt in der unklaren Zone (—) setzt beide zurück.
+
+**BALL→HEEL — nach einem Rückwärtsschritt** (Anker, Rückwärtsgänge): Ist zuerst der Ballen gelandet, und hat sich dann die Ferse abgesenkt?
+
+| Badge | Was es bedeutet | Wie man es verbessert |
+| :--- | :--- | :--- |
+| `BALL→HEEL ✓` ✅ | Erst Ballen, dann Ferse abgesenkt — kontrollierte Landung | Beibehalten |
+| `PARTIAL ROLL` ⚠️ | Erst Ballen, aber die Ferse kam nur wenig herunter | Die Ferse ganz ankommen lassen, bevor du den Fuß verlässt |
+| `HEEL-FIRST` ⚠️ | Der Fuß kam flach oder mit der Ferse zuerst an | Bei Rückwärtsschritten zuerst die Zehe nach hinten schicken |
+| `BALL ONLY ⚠` ❌ | Erst Ballen, und die Ferse kam nie herunter | Du hetzt — den Gewichtstransfer abschließen, bevor der nächste Schritt kommt |
+
+**HEEL→BALL — nach einem Vorwärtsschritt:** Rollt der Fuß von der Ferse auf den Ballen (oder, bei einem Ballen-zuerst-Schritt, vom Ballen auf die Ferse)?
+
+| Badge | Was es bedeutet | Wie man es verbessert |
+| :--- | :--- | :--- |
+| `HEEL→BALL ✓` ✅ | Erst Ferse, dann auf den Ballen gerollt | Beibehalten |
+| `TOE→HEEL ✓` ✅ | Erst Ballen, dann Ferse abgesenkt — richtig bei Ballen-zuerst-Schritten (z. B. Triple Steps) | Beibehalten |
+| `PARTIAL ROLL` ⚠️ | Das Abrollen begann, stoppte aber früh | Ganz durch den Fuß rollen |
+| `HEEL STUCK ⚠` ❌ | Erst Ferse, aber der Fuß blieb auf der Ferse | Das Sprunggelenk lösen, damit der Fuß nach vorn rollen kann |
+| `FLAT-FOOT` ⚠️ | Kein klares Abrollen — der Fuß landete flach und blieb flach | Mit der Ferse (oder dem Ballen) aufsetzen, dann durchrollen |
 
 ---
 
@@ -259,7 +285,7 @@ Nur auf **Experten**-Stufe sichtbar. Die Grounding-Kachel erscheint **links nebe
 | **Becken-Reaktion** (SETTLE-Badge) | Beckensensor | Ob dein Becken den Aufprall aktiv und rechtzeitig abfedert |
 | **Grounding-Gesamtwert** (GND-Score) | Fußsensoren | Ein Gesamtwert (0–100), der Stoßdämpfung, Becken-Reaktion und Abrollqualität zusammenfasst; Balken wird grün / gelb / rot |
 
-> Wenn der Beckensensor offline ist, werden Stoßdämpfung und Becken-Reaktion ausgeblendet. Der Gesamtwert spiegelt dann nur die Abrollqualität der Fußsensoren wider.
+> Ohne Beckensensor bleiben die Badges für Stoßdämpfung und Becken-Reaktion grau (`— SDR`, `— SETTLE`). Der Gesamtwert spiegelt dann nur die Abrollqualität der Fußsensoren wider.
 
 ### Stoßdämpfung (SDR-Badge)
 
@@ -446,6 +472,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 | `SLIGHT LEAN` | Oberkörper beginnt nach vorn zu sacken | Groß werden über den Scheitel; das Brustbein anheben |
 | `SLOUCHING ⚠` | Brust sackt nach vorn — oberer Rücken rundet sich | Haltung zurücksetzen: Rippen über der Hüfte, Schultern zurück und nach unten |
 | `LEANING BACK` | Oberkörper hinter die Basis gekippt | Die Brust zurück über dein Zentrum bringen |
+| `LEANING BACK ⚠` | Oberkörper deutlich hinter die Basis gekippt | Wie oben — die Brust zurück über dein Zentrum bringen |
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — wie waagerecht deine Schultern seitlich bleiben. Dauerhafte Neigung bedeutet meist, dass du bei Drehungen oder Gewichtsverlagerungen eine Schulter fallen lässt.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — wie ruhig der Oberkörper bleibt, während die Füße arbeiten. `RESTLESS` heißt, schnelle Fußarbeit dringt bis in die Schultern durch, statt im Rumpf abgefangen zu werden. Ziel: eine ruhige Top-Line über arbeitenden Füßen.
@@ -480,7 +507,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 4. Die **Doppelstand-Karte** einführen: bei Tripleschritten auf `OPTIMAL ROLL` hinarbeiten.
 5. Das neue **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 
-**Mit Beckensensor:** **Laterale Stabilität**, **Hüft-Fuß-Kopplung** und **Vertikales Auf-und-Ab** hinzufügen. Die wertvollste Einzelmetrik auf dieser Stufe ist die Hüft-Fuß-Kopplung — konstantes `HIP LAGS` bedeutet, dass du mit deinen Füßen gehst, nicht mit deinem Körper.
+**Mit Beckensensor:** **Laterale Stabilität**, **Hüft-Fuß-Kopplung**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Die wertvollste Einzelmetrik auf dieser Stufe ist die Hüft-Fuß-Kopplung — konstantes `HIP LAGS` bedeutet, dass du mit deinen Füßen gehst, nicht mit deinem Körper.
 
 ### Experte — `⭐ ADV` verwenden
 

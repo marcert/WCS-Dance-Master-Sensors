@@ -26,6 +26,7 @@ Beide Dashboards können gleichzeitig auf getrennten Geräten laufen. Der option
 | [**Tänzerguide — Partner**](dancer_guide_partner.md) | Trainer / Tanzpartner | Partner-Dashboard: Kraftkurve, kombinierter Analyse-Graph, Pelvis-Badges, Coaching-Anwendungsfälle |
 | [**Solo-Dashboard — Technische Referenz**](solo_explanations.md) | Entwickler / Nerds | Architektur, Sensorik, Komplementärfilter, Schrittalgorithmus, alle Metriken und Schwellenwerte |
 | [**Verbindungs-Dashboard — Technische Referenz**](explanations.md) | Entwickler / Nerds | Verbindungskraft, Jerk-Formel, Fußabrollqualität, Schwellenwert-Herleitung, Visualisierungsarchitektur |
+| [**Teileliste**](../Documentation_english/parts.md) (englisch) | Selbstbauer | Stückliste, Verkabelung und Bezugsquellen |
 
 ---
 

@@ -100,7 +100,7 @@ Wenn der Pelvis-Sensor (`foot_id = 4`) online ist, erscheinen sechs Badge-Metrik
 
 ### Anchor Settle — Details
 
-**Sammelfenster** (wie lange Becken-Samples erfasst werden): `anchorWindowMs = min(500, max(280, stepDurationMs))`.
+**Sammelfenster:** Becken-Samples werden vom ersten Rückwärtsschritt bis zur unten genannten Auswertungs-Deadline erfasst.
 
 **Auswerte-Deadline** (wann der Score berechnet wird und das Badge feuert): `anchorSettleWindowMs = min(400, max(280, round(stepDurationMs × 0,55)))` nach dem letzten Rückwärtsschritt. Diese tempo-adaptive Deadline wurde vom ursprünglichen festen 700-ms-Fenster verkürzt: Bei 90 BPM (≈667 ms/Beat) schloss das alte Fenster einen ganzen Beat später und bewertete die Stabilität, während der Tänzer bereits die nächste Figur begonnen hatte — was falsche `UNSTABLE`-Anzeigen erzeugte. Der Faktor 0,55 schließt das Fenster ≈300 ms vor Count 1.
 
@@ -108,9 +108,11 @@ Score-Zusammensetzung:
 
 $$\text{score} = \text{decelScore} \times 0{,}35 + \text{yawDampScore} \times 0{,}35 + \text{stabilScore} \times 0{,}30$$
 
-* **decelScore** — sagittale Dezeleration: früher Mittelwert > später Mittelwert (Becken bremst Vorwärtsmomentum ab)
-* **yawDampScore** — Yaw-Dämpfung: Yaw-Peak frühe Hälfte > späte Hälfte (Rotation stoppt nach der Landung)
-* **stabilScore** — Spät-Phasen-Stabilität: niedrige Varianz von `|gYaw|` in der zweiten Fensterhälfte
+* **decelScore** = `clamp((Mittel|aSag|_früh − Mittel|aSag|_spät + 0,05) / 0,25, 0, 1)` — sagittale Dezeleration: das Becken bremst seine Vor-/Rückwärtsbewegung ab
+* **yawDampScore** = `clamp((Mittel|gYaw|_früh − Mittel|gYaw|_spät) / 25, 0, 1)` — Yaw-Dämpfung: die Rotation stoppt nach der Landung
+* **stabilScore** = `max(0, 1 − Var(|gYaw|_spät) / 400)` — Spät-Phasen-Stabilität
+
+„Früh“ und „spät“ sind die beiden Hälften des Sample-Fensters. Der Score wird nur berechnet, wenn mindestens zwei Rückwärtsschritte ins Fenster fielen (ein Anker-Triple); sonst springt das Badge auf `— ANCHOR` zurück. Die Solo-Seite weicht ab: Ihr reicht ein Rückwärtsschritt, sie nutzt für decelScore und yawDampScore RMS-Verhältnisse (siehe [solo_explanations.md](solo_explanations.md) §6), und ihre ANCHORED-Schwelle liegt bei 50 statt 42.
 
 ---
 
@@ -126,7 +128,7 @@ Das Partner-Dashboard liest die Live-Verbindungskraft (`currentW`, Gramm) im Mom
 
 **Warum das Gate auf den Betrag statt die Richtung reagiert:** In der Validierung korrelierten sowohl `QUICK`- als auch `LATE`-Falschalarme mit betragsmäßig hoher Verbindungskraft (überwiegend großen Werten auf einer Seite der Null), unabhängig von der Druck-/Zug-Richtung. Hohe Kraft belastet den Fußsensor und verzerrt die Gewichtsverlagerungs-Rampe in beide Richtungen unvorhersehbar — deshalb reagiert das Delay-Gate auf `|currentW|` (Betrag) statt auf das Kraftvorzeichen.
 
-**Nicht gegated:** `OVERSWING` braucht kein Kraft-Gate — in der Validierung erzeugte es null Falschalarme selbst bei Kraftspitzen über 6 kg; die Schwelle `earlyLatPeak > 0,30 g` ist bereits robust. `BOUNCY` ist nicht kraft-gegated, aber seine Schwelle wurde angehoben (0,020 → 0,038), um den Anstieg der vertikalen Varianz durch Rumpfanspannung gegen Partnerkraft aufzufangen.
+**Nicht gegated:** `OVERSWING` braucht kein Kraft-Gate — in der Validierung erzeugte es null Falschalarme selbst bei Kraftspitzen über 6 kg; die Schwelle `earlyLatPeak > 0,30 g` ist bereits robust. `BOUNCY` ist nicht kraft-gegated, aber seine Schwelle liegt höher als in der Solo-Ansicht (0,038 statt 0,030), um den Anstieg der vertikalen Varianz durch Rumpfanspannung gegen Partnerkraft aufzufangen.
 
 ---
 

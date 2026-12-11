@@ -19,7 +19,7 @@ A real-time wireless sensor network and video-overlay feedback system built for 
 | :--- | :--- |
 | **Left & Right Foot** | Foot roll-off quality (gyro angular rate), heel/toe strike angle, impact force (Z-axis g-force), push-off power |
 | **Hand / Scale Unit** | Push and pull in the connection, in grams (shown up to ±10 kg; strain gauge + HX711), connection jerk index |
-| **Pelvis Sensor** *(optional)* | Lateral pelvic tilt, yaw damping (Anchor Settle score), hip activation (yaw rate), hip–foot coupling timing, vertical bounce |
+| **Pelvis Sensor** *(optional)* | Hip activation (yaw rate), side-to-side sway, hip–foot coupling timing, vertical bounce, pelvic tilt (solo view), settling after the anchor (Anchor Settle, Hip Settle) |
 | **Thorax Sensor** *(optional)* | Upper-body poise: torso pitch (upright vs. slouch), lateral tilt, top-line quiet, and torso–pelvis stack (when the pelvis sensor is also worn) |
 
 Alerts fire immediately as audio beeps and coloured badge overlays — faster than you can read a graph.
@@ -43,9 +43,9 @@ Three training levels hide or reveal cards depending on what is relevant:
 
 | Level | What is shown | Who it is for |
 | :--- | :--- | :--- |
-| `👤 BEG` | Step direction, heel/toe badge and ROLL badge | Learning basic foot contact |
-| `🏃 INT` | + Jerk bar, Push-Off badge, Double Stance card | Technique refinement |
-| `⭐ ADV` | All cards — full biomechanical feedback incl. pelvis metrics | Detailed analysis |
+| `👤 BEG` | Step direction, heel/toe badge and ROLL badge (+ Hip Activation with the pelvis sensor) | Learning basic foot contact |
+| `🏃 INT` | + Impact jerk bar, Push-Off, Delay and roll-through badges, Double Stance card, more pelvis rows | Technique refinement |
+| `⭐ ADV` | All cards — + Loading and Ankle Roll badges, Symmetry card, Grounding Card, Anchor and Hip Settle | Detailed analysis |
 
 <p align="center">
   <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>

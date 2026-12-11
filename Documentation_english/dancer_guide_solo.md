@@ -17,13 +17,15 @@
 4. **Open the Solo Dashboard** in your browser (`http://192.168.4.1/solo` on the M5 hotspot, or the home WiFi IP shown on the M5 display).
 5. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
 6. **Put on your dance shoes** before the next step.
-7. **Stand in your natural dance stance** — feet shoulder-width, slight forward weight. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
+7. **Stand still in your natural dance stance** — feet flat on the floor. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
 8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert.
 9. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.
 
 > **Re-tare whenever you change shoes or surfaces.** The `📐 ZERO` calibration is shoe-specific.
 
 > **Sensor displays go dark after 30 s** to save battery — the sensor keeps sending. Press the front button to see channel and battery again. The battery % is averaged over about a minute: it only goes down while you dance and jumps up only on the charger.
+
+> **Warnings:** If a foot sensor drops out, the dashboard plays two falling tones — once you have switched the audio on, even if you mute the beeps again. If a battery is at 20 % or less, a blinking bar at the top shows `⚡ AKKU SCHWACH` ("battery low") with the unit and its percentage.
 
 ---
 
@@ -91,7 +93,7 @@ The **👤 LEADER** button (blue) in the top bar switches to **💃 FOLLOWER** m
 | **Push-Off** | A more compact push-off is expected than for the leader role |
 | **Side symmetry** (ASI, left vs. right) | More tolerance — the connection side makes followers structurally slightly more asymmetric |
 
-**Calibration display:** In Follower mode, the Direction badge shows the measured foot angle (e.g. `⬅ BWD −4°`) and the Push-Off badge shows a strength value (e.g. `↗ PUSH 148`). These values are hidden in Leader mode to keep the UI clean.
+**Calibration display:** In Follower mode, the Direction badge shows the measured foot angle (e.g. `⬅ BWD −4°`) and the Push-Off badge shows a strength value (e.g. `↗ PUSH 148°/s`). These values are hidden in Leader mode to keep the UI clean.
 
 ---
 
@@ -110,6 +112,7 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 | **LOADING badge** | How smoothly (gradient) weight loaded onto the landing foot — [see section below](#loading-badge-adv-only) (Advanced only) |
 | **DELAY badge** | How quickly weight committed relative to the beat tempo — [see section below](#delay-badge-int--adv) (Intermediate + Advanced) |
 | **ANKLE ROLL badge** | Ankle shock absorption at landing (Advanced only) |
+| **BALL→HEEL / HEEL→BALL badges** | Whether the foot rolls through after a backward / forward step — [see section below](#roll-through-badges-int--adv) (Intermediate + Advanced) |
 
 ### How direction is determined
 
@@ -167,6 +170,29 @@ The ROLL badge measures how smoothly the front of your foot lowers after your he
 > **Rolling through the feet — mental cues:** Don't over-reach the strike; if the step is too big, the foot can no longer roll through. Let your leg muscles brake the landing instead of crashing onto the foot, settle your balance over the landing foot before you commit your weight, and guide the foot to its place rather than planting it. Together these turn `SLAPPING` and `HARD IMPACT` into `CLEAN ROLL ✓` and `SMOOTH LOAD`.
 
 > 📸 **[Screenshot: Step Badge card showing CLEAN ROLL ✓ badge in the lower badge row]**
+
+### Roll-through badges (INT + ADV)
+
+Two more badges follow your foot through the moments after the landing and check whether it really rolls through. Only the one that fits the step direction is measured; a step in the ambiguous zone (—) resets both.
+
+**BALL→HEEL — after a backward step** (anchors, backward walks): did the ball land first, and did the heel then lower?
+
+| Badge | What it means | How to improve |
+| :--- | :--- | :--- |
+| `BALL→HEEL ✓` ✅ | Ball first, then the heel lowered — controlled landing | Maintain |
+| `PARTIAL ROLL` ⚠️ | Ball first, but the heel only came down a little | Let the heel arrive fully before you leave the foot |
+| `HEEL-FIRST` ⚠️ | The foot arrived flat or heel first | Send the toe out first on backward steps |
+| `BALL ONLY ⚠` ❌ | Ball first, and the heel never came down | You are rushing — finish the weight transfer before the next step |
+
+**HEEL→BALL — after a forward step:** did the foot roll from the heel onto the ball (or, on a ball-first step, from the ball down onto the heel)?
+
+| Badge | What it means | How to improve |
+| :--- | :--- | :--- |
+| `HEEL→BALL ✓` ✅ | Heel first, then the foot rolled onto the ball | Maintain |
+| `TOE→HEEL ✓` ✅ | Ball first, then the heel lowered — correct for ball-first steps (e.g. triple steps) | Maintain |
+| `PARTIAL ROLL` ⚠️ | The roll started but stopped early | Roll all the way through the foot |
+| `HEEL STUCK ⚠` ❌ | Heel first, but the foot stayed on the heel | Release the ankle so the foot can roll forward |
+| `FLAT-FOOT` ⚠️ | No clear roll — the foot landed flat and stayed flat | Land on the heel (or the ball), then roll through |
 
 ---
 
@@ -259,11 +285,11 @@ Visible only at **Advanced** level. The Grounding Card appears to the **left of 
 | **SETTLE badge** | Pelvis sensor | Pelvis response timing after foot contact — how quickly the pelvis settles |
 | **GND Score + bar** | Foot sensors | Combined grounding score (0–100) blending SDR + SETTLE + ROLL; bar turns green / yellow / red |
 
-> When the pelvis sensor is offline, SDR and SETTLE badges are hidden. The GND Score still reflects ROLL quality from the foot sensors alone.
+> Without the pelvis sensor, the SDR and SETTLE badges stay grey (`— SDR`, `— SETTLE`). The GND Score then reflects only the ROLL quality from the foot sensors.
 
 ### SDR badge
 
-SDR (Shock-absorbing Dynamic Response) measures how much of the foot-impact force is attenuated by the time it reaches the pelvis — i.e. how effectively the ankle, knee, and hip chain absorbs landing energy.
+SDR (Shock Damping Ratio) measures how much of the foot-impact force is attenuated by the time it reaches the pelvis — i.e. how effectively the ankle, knee, and hip chain absorbs landing energy.
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
@@ -444,6 +470,7 @@ These rows appear in the same top-left card as the pelvis rows.
 | `SLIGHT LEAN` | Upper body starting to drop forward | Grow tall through the crown of the head; lift the sternum |
 | `SLOUCHING ⚠` | Chest collapsing forward — rounding the upper back | Reset your posture: ribs over hips, shoulders back and down |
 | `LEANING BACK` | Upper body tipped behind your base | Bring the chest back over your centre |
+| `LEANING BACK ⚠` | Upper body clearly tipped behind your base | As above — bring the chest back over your centre |
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — how level your shoulders stay side to side. Persistent tilt usually means you drop one shoulder on turns or weight shifts.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — how still the upper body stays while your feet work. `RESTLESS` means fast footwork is leaking up into the shoulders instead of being absorbed in the core. Aim for a quiet top line over busy feet.
@@ -478,7 +505,7 @@ These rows appear in the same top-left card as the pelvis rows.
 4. Introduce the **Double Stance card**: work toward `OPTIMAL ROLL` during triple steps.
 5. Watch the new **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 
-**With pelvis sensor:** Add **Lateral Stability**, **Hip-Foot Coupling**, and **Vertical Bounce**. The single most valuable metric at this level is Hip-Foot Coupling — consistent `HIP LAGS` means you are walking with your feet, not your body.
+**With pelvis sensor:** Add **Lateral Stability**, **Hip-Foot Coupling**, **Vertical Bounce** and **Pelvic Tilt**. The single most valuable metric at this level is Hip-Foot Coupling — consistent `HIP LAGS` means you are walking with your feet, not your body.
 
 ### Advanced — use `⭐ ADV`
 

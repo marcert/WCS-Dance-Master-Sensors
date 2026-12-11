@@ -198,9 +198,9 @@ $$\text{Standphasenverhältnis} = \left( \frac{\Delta t_{\text{double-stance}}}{
 
 | Verhältnisbereich (%) | Badge-Bewertung | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
-| **15% bis 60%** | `OPTIMAL ROLL` | Ideale geerdete Abrollphase für Läufe und Ausdehnung. |
+| **15% bis sluggishThr** | `OPTIMAL ROLL` | Ideale geerdete Abrollphase für Läufe und Ausdehnung. |
 | **< 15%** | `HECTIC` | Gehetzter Gewichtstransfer; fehlende Abrollartikulierung. |
-| **> sluggishThr (tempoadaptiv)** | `SLUGGISH` | Übermäßiger Bodenkontakt; schwerfälliger Tempoübergang. Schwellenwert: 60 % bei ≥ 120 BPM, 67 % bei 90 BPM, 70 % bei 80 BPM, 72 % bei 75 BPM. Formel: `min(80, 60 + max(0, stepDurationMs − 500) × 0,04)` |
+| **> sluggishThr (tempoadaptiv)** | `SLUGGISH` | Übermäßiger Bodenkontakt; schwerfälliger Tempoübergang. Schwellenwert: 60 % bei ≥ 120 BPM, 67 % bei 90 BPM, 70 % bei 80 BPM, 72 % bei 75 BPM, 80 % bei 60 BPM und langsamer. Formel: `min(80, 60 + max(0, stepDurationMs − 500) × 0,04)` |
 
 ---
 
@@ -313,20 +313,21 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
 | **Standbein-Abstoß (schwach)** | Beide Richtungen, $120\text{–}159/199^\circ/\text{s}$ UND $aY > 0.15g$ | `↗ PUSH` (Gelb) — hält 400 ms | Kein |
 | **Aufprall-Jerk ($J_{\text{impact}}$)** | $> 130\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
-| **Doppelstandphase — Optimal** | 15% bis 60% | `OPTIMAL ROLL` (Grün) | Kein |
+| **Doppelstandphase — Optimal** | 15 % bis sluggishThr | `OPTIMAL ROLL` (Grün) | Kein |
 | **Doppelstandphase — Hetzen** | $< 15\%$ | `HECTIC` (Gelb) | Kein |
-| **Doppelstandphase — Träge** | $> \text{sluggishThr}$ (60–72 %, tempoadaptiv) | `SLUGGISH` (Gelb) | Kein |
+| **Doppelstandphase — Träge** | $> \text{sluggishThr}$ (60–80 %, tempoadaptiv) | `SLUGGISH` (Gelb) | Kein |
 | **Gewichtstransfer — Progressiv** | loadRise $> 0.12\,g$ | `SMOOTH LOAD` (Grün) | Kein |
 | **Gewichtstransfer — Sofort** | $-0.10 \le$ loadRise $\le 0.12$ | `INSTANT LOAD` (Gelb) | Kein |
 | **Gewichtstransfer — Frühzeitig** | loadRise $< -0.10\,g$ | `EARLY UNLOAD` (Gelb) | Kein |
 | **Verzögerungsrampe — VW verzögert** | ratio 0,12–0,38 (VW) | `DELAYED ✓` (Grün) | Kein |
 | **Verzögerungsrampe — VW schnell** | ratio $< 0.12$ (VW) | `QUICK` (Gelb) | Kein |
-| **Verzögerungsrampe — VW spät** | ratio $> 0.38$ (VW) | `LATE` (Gelb) | Nur ADV |
+| **Verzögerungsrampe — VW spät** | ratio $> 0.38$ (VW) | `LATE` (Gelb) — nur ADV | Kein |
 | **Verzögerungsrampe — RW verzögert** | ratio 0,18–0,50 (RW) | `DELAYED ✓` (Grün) | Kein |
 | **Verzögerungsrampe — RW schnell** | ratio $< 0.18$ (RW) | `QUICK` (Gelb) | Kein |
-| **Verzögerungsrampe — RW spät** | ratio $> 0.50$ (RW) | `LATE` (Gelb) | Nur ADV |
+| **Verzögerungsrampe — RW spät** | ratio $> 0.50$ (RW) | `LATE` (Gelb) — nur ADV | Kein |
 | **Rigid Lever** | Pronation $> 8°/\text{s}$ UND Vorzeichenumkehr in 200 ms | `RIGID LEVER` (Grün) | Kein |
 | **Sprunggelenk-Stoßdämpfung** | rollIntegral $> 4°$ (keine Umkehr) | `ANKLE FLEX` (Grün) | Kein |
+| **Sprunggelenk — moderat** | rollIntegral $1°\text{–}4°$ | `MODERATE ROLL` (Gelb) | Kein |
 | **Sprunggelenk-Steifigkeit** | rollIntegral $< 1°$ | `STIFF ANKLE` (Gelb) | Kein |
 | **Ball→Ferse — optimal** | $\theta_{T-1} < -2°$, lateMean $> 3°$ | `BALL→HEEL ✓` (Grün) | Kein |
 | **Ball→Ferse — partiell** | $\theta_{T-1} < 0°$, lateMean $> 0°$ | `PARTIAL ROLL` (Gelb) | Kein |
@@ -337,16 +338,16 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | **Ferse→Ball — blockiert** | earlyMean $> 2°$, drop $\le 1°$ | `HEEL STUCK ⚠` (Rot) | Kein |
 | **Zehe→Ferse — optimal (Ballensch.)** | earlyMean $< -2°$, rise $> 3°$ | `TOE→HEEL ✓` (Grün) | Kein |
 | **Zehe→Ferse — partiell (Ballensch.)** | earlyMean $< 0°$, rise $> 1°$ | `PARTIAL ROLL` (Gelb) | Kein |
-| **Ferse→Ball — Flachfuß** | earlyMean $\le 0°$, rise $\le 1°$ | `FLAT-FOOT` (Gelb) | Kein |
+| **Ferse→Ball — Flachfuß** | keine der Zeilen darüber | `FLAT-FOOT` (Gelb) | Kein |
 | **Roll-Glattheit — sauber** | rollVar < 130 | `CLEAN ROLL ✓` (Grün) | Kein |
 | **Roll-Glattheit — moderat** | rollVar 130–300 | `MODERATE ROLL` (Gelb) | Kein |
 | **Roll-Glattheit — Slapping** | rollVar > 300 | `SLAPPING` (Rot) | Kein |
 | **SDR — gut gedämpft** | SDR > 0,65 | `ABSORBING ✓` (Grün) — nur ADV + Pelvis | Kein |
 | **SDR — partiell** | SDR 0,35–0,65 | `PARTIAL SDR` (Gelb) — nur ADV + Pelvis | Kein |
 | **SDR — steif** | SDR < 0,35 | `STIFF` (Rot) — nur ADV + Pelvis | Kein |
-| **SETTLE — gesund** | 10–32 % des Schrittintervalls (max. 220 ms) | `SETTLING ✓ Xms` (Grün) — nur ADV + Pelvis | Kein |
-| **SETTLE — starr** | < 10 % des Schrittintervalls | `QUICK Xms` (Gelb) — nur ADV + Pelvis | Kein |
-| **SETTLE — verzögert** | > 32 % des Schrittintervalls (max. 220 ms) | `SLOW Xms` (Gelb) — nur ADV + Pelvis | Kein |
+| **SETTLE — gesund** | 10–32 % des Schrittintervalls (mind. 40 ms; Obergrenze zwischen 120 und 180 ms) | `SETTLING ✓ Xms` (Grün) — nur ADV + Pelvis | Kein |
+| **SETTLE — starr** | < 10 % des Schrittintervalls (mind. 40 ms) | `QUICK Xms` (Gelb) — nur ADV + Pelvis | Kein |
+| **SETTLE — verzögert** | über der Obergrenze (Dip später im Suchfenster von 160–220 ms) | `SLOW Xms` (Gelb) — nur ADV + Pelvis | Kein |
 | **GND-Score — gut** | ≥ 65 | Grounding-Kachel grün — nur ADV | Kein |
 | **GND-Score — mittel** | ≥ 35 | Grounding-Kachel gelb — nur ADV | Kein |
 | **GND-Score — schwach** | < 35 | Grounding-Kachel rot — nur ADV | Kein |
@@ -362,11 +363,11 @@ Bei einem gut ausgeführten Rückwärts-Anker setzt der Fuß zunächst auf dem B
 
 **Berechnung:**
 
-Zum Zeitpunkt des Rückwärtsschritt-Auslösers wird der Fußwinkel aus T-1 (vor dem Reset) als $\theta_{T-1}$ gespeichert. Der CF-Winkel wird dann auf 0° zurückgesetzt, um Aufprallverzerrungen zu verhindern. Der Mittelwert der zweiten Fensterhälfte der Post-Reset-Samples ergibt $\theta_{\text{spät}}$ und repräsentiert, wo der Fuß zur Ruhe kommt:
+Zum Zeitpunkt des Rückwärtsschritt-Auslösers wird der Fußwinkel aus T-1 (vor dem Reset) als $\theta_{T-1}$ gespeichert. Der CF-Winkel wird dann auf 0° zurückgesetzt, um Aufprallverzerrungen zu verhindern. Der Mittelwert des letzten Viertels der Post-Reset-Samples (mindestens 60 ms) ergibt $\theta_{\text{spät}}$ und repräsentiert, wo der Fuß zur Ruhe kommt:
 
 $$\theta_{T-1} = \text{Fußwinkel zum Auslösezeitpunkt, vor Reset (T-1-Snapshot)}$$
 
-$$\theta_{\text{spät}} = \overline{\theta}_{[\lfloor n/2 \rfloor,\,n]} \quad \text{(zweite Hälfte des 280–900 ms Post-Reset-Fensters)}$$
+$$\theta_{\text{spät}} = \overline{\theta}_{[n-q,\,n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\,\text{ms}) \quad \text{(letztes Viertel des 280–900 ms Post-Reset-Fensters)}$$
 
 | Bedingung | Badge | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
@@ -470,14 +471,14 @@ Misst die Zeit vom Fußkontakt bis zum **ersten** Minimum der vertikalen Beckenb
 
 $$\text{SETTLE-Zeit} = t\!\left(\min(pA_z)\right) - t_{\text{Fußkontakt}} \quad [\text{ms}]$$
 
-Ein gesundes Impact-Absorptions-Fenster von 10–32 % des aktuellen Schrittintervalls (Untergrenze 40 ms) zeigt an, dass Knie- und Hüftgelenk den Aufprall in der Loading-Response-Phase aktiv abfedern — nicht starr in die kinetische Kette weiterleiten. Das Suchfenster ist auf max. 220 ms begrenzt (`min(220 ms, t_Schritt × 0,35)`), um sicherzustellen, dass nur Dip 1 (Impact-Absorption) erfasst wird, nicht Dip 2 (vollständiges WCS-Settle).
+Ein gesundes Impact-Absorptions-Fenster von 10–32 % des aktuellen Schrittintervalls (mindestens 40 ms, Obergrenze zwischen 120 und 180 ms) zeigt an, dass Knie- und Hüftgelenk den Aufprall in der Loading-Response-Phase aktiv abfedern — nicht starr in die kinetische Kette weiterleiten. Das Suchfenster beträgt `clamp(t_Schritt × 0,35, 160 ms, 220 ms)` — begrenzt auf 220 ms, um sicherzustellen, dass nur Dip 1 (Impact-Absorption) erfasst wird, nicht Dip 2 (vollständiges WCS-Settle).
 
 | Badge | Bedingung | Farbe | Biomechanische Bedeutung |
 | :---: | :---: | :---: | :--- |
-| `SETTLING ✓ Xms` | `pdLo`–`pdHi` (10–32 % des Schrittintervalls) | Grün | Gesunde Beinketten-Compliance — kontrolliertes Einsinken |
-| `QUICK Xms` | < `pdLo` (< 10 % des Schrittintervalls, min. 40 ms) | Gelb | Starre Absorption, kein messbares Verzögerungsplateau; zeigt auch `QUICK 0ms` bei völlig starrer Hüftabsorption (kein messbarer Dip in Becken-aZ) |
-| `SLOW Xms` | > `pdHi` (> 32 % des Schrittintervalls, max. 220 ms) | Gelb | Sehr verzögerte Reaktion — träge Gelenkaktivierung |
-| `— SETTLE` | Kein Pelvis-Sensor | Grau | Beckensensor nicht verbunden |
+| `SETTLING ✓ Xms` | `pdLo`–`pdHi` (10–32 % des Schrittintervalls; `pdHi` zwischen 120 und 180 ms) | Grün | Gesunde Beinketten-Compliance — kontrolliertes Einsinken |
+| `QUICK Xms` | < `pdLo` (< 10 % des Schrittintervalls, min. 40 ms) | Gelb | Starre Absorption, kein messbares Verzögerungsplateau |
+| `SLOW Xms` | > `pdHi` (Dip später, innerhalb des Suchfensters) | Gelb | Sehr verzögerte Reaktion — träge Gelenkaktivierung |
+| `— SETTLE` | (Noch) kein Pelvis-Sensor | Grau | Beckensensor nötig. Zeigt ein Schritt keinen Dip in `pAz`, behält das Badge seinen vorherigen Wert |
 
 ---
 
@@ -487,7 +488,7 @@ Ein gewichteter Composite-Score (0–100) aus allen drei Grounding-Metriken:
 
 $$\text{GND} = \text{SDR-Score} \times 0{,}40 + \text{SETTLE-Score} \times 0{,}30 + \text{ROLL-Score} \times 0{,}30$$
 
-Das ROLL-Badge (aus der Step-Kachel, §K) fließt mit 30 % in den GND-Score ein; Step-Kachel und Grounding-Kachel teilen sich diese Metrik.
+Jede Komponente zählt 100 bei grünem Badge, 50 bei gelbem und 0 bei rotem. Das ROLL-Badge (aus der Step-Kachel, §K) fließt mit 30 % in den GND-Score ein; Step-Kachel und Grounding-Kachel teilen sich diese Metrik.
 
 | GND-Score | Farbe | Bedeutung |
 | :---: | :---: | :--- |
@@ -495,7 +496,7 @@ Das ROLL-Badge (aus der Step-Kachel, §K) fließt mit 30 % in den GND-Score ein;
 | ≥ 35 | Gelb | Verbesserungspotenzial in mindestens einer Teilmetrik |
 | < 35 | Rot | Deutliche Schwächen in der Stoßdämpfungskette |
 
-Ein **Fortschrittsbalken** in der Grounding-Kachel visualisiert den GND-Score. Der Score wird nach jedem Schritt aktualisiert, für den SDR- und SETTLE-Daten vorliegen.
+Ein **Fortschrittsbalken** in der Grounding-Kachel visualisiert den GND-Score. Der Score wird laufend aus den aktuellen Badge-Farben berechnet; graue (noch nicht gemessene) Komponenten zählen nicht mit — ohne Beckensensor zählt nur ROLL.
 
 ---
 

@@ -194,9 +194,9 @@ $$\text{Stance Ratio} = \left( \frac{\Delta t_{\text{double-stance}}}{t_{\text{s
 
 | Ratio Range (%) | Badge Rating | Biomechanical Meaning |
 | :---: | :---: | :--- |
-| **15% to 60%** | `OPTIMAL ROLL` | Ideal grounded roll-off phase for walks and extensions. |
+| **15% to sluggishThr** | `OPTIMAL ROLL` | Ideal grounded roll-off phase for walks and extensions. |
 | **< 15%** | `HECTIC` | Rushed weight transfer; lack of rolling articulation through the foot. |
-| **> sluggishThr (tempo-adaptive)** | `SLUGGISH` | Over-invested ground contact; sluggish tempo transition. Threshold: 60 % at ≥ 120 BPM, 67 % at 90 BPM, 70 % at 80 BPM, 72 % at 75 BPM. Formula: `min(80, 60 + max(0, stepDurationMs − 500) × 0.04)` |
+| **> sluggishThr (tempo-adaptive)** | `SLUGGISH` | Over-invested ground contact; sluggish tempo transition. Threshold: 60 % at ≥ 120 BPM, 67 % at 90 BPM, 70 % at 80 BPM, 72 % at 75 BPM, 80 % at 60 BPM and slower. Formula: `min(80, 60 + max(0, stepDurationMs − 500) × 0.04)` |
 
 ---
 
@@ -308,20 +308,21 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Trailing Foot Push-off (backward/anchor, optimal)**| FORWARD last step + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ AND $aY > 0.15g$ | `🚀 POWER PUSH` (Green) — real-time, holds 400 ms | None |
 | **Trailing Foot Push-off (weak)** | Either direction, $120\text{–}159/199^\circ/\text{s}$ AND $aY > 0.15g$ | `↗ PUSH` (Yellow) — real-time, holds 400 ms | None |
 | **Impact Jerk ($J_{\text{impact}}$)** | $> 130\text{ g/s}$ | Flash Card Boundary | 500 Hz Low Impact Click (80 ms) |
-| **Double Stance Ratio** | 15% to 60% | `OPTIMAL ROLL` (Green) | None |
+| **Double Stance Ratio** | 15 % to sluggishThr | `OPTIMAL ROLL` (Green) | None |
 | **Double Stance Hectic** | $< 15\%$ | `HECTIC` (Yellow) | None |
-| **Double Stance Sluggish**| $> \text{sluggishThr}$ (60–72 %, tempo-adaptive) | `SLUGGISH` (Yellow) | None |
+| **Double Stance Sluggish**| $> \text{sluggishThr}$ (60–80 %, tempo-adaptive) | `SLUGGISH` (Yellow) | None |
 | **Weight Transfer — Progressive** | loadRise $> 0.12\,g$ | `SMOOTH LOAD` (Green) | None |
 | **Weight Transfer — Instant** | $-0.10 \le$ loadRise $\le 0.12$ | `INSTANT LOAD` (Yellow) | None |
 | **Weight Transfer — Early Unload** | loadRise $< -0.10\,g$ | `EARLY UNLOAD` (Yellow) | None |
 | **Delay Ramp — FWD delayed** | ratio 0.12–0.38 (FWD) | `DELAYED ✓` (Green) | None |
 | **Delay Ramp — FWD quick** | ratio $< 0.12$ (FWD) | `QUICK` (Yellow) | None |
-| **Delay Ramp — FWD late** | ratio $> 0.38$ (FWD) | `LATE` (Yellow) | ADV only |
+| **Delay Ramp — FWD late** | ratio $> 0.38$ (FWD) | `LATE` (Yellow) — ADV only | None |
 | **Delay Ramp — BWD delayed** | ratio 0.18–0.50 (BWD) | `DELAYED ✓` (Green) | None |
 | **Delay Ramp — BWD quick** | ratio $< 0.18$ (BWD) | `QUICK` (Yellow) | None |
-| **Delay Ramp — BWD late** | ratio $> 0.50$ (BWD) | `LATE` (Yellow) | ADV only |
+| **Delay Ramp — BWD late** | ratio $> 0.50$ (BWD) | `LATE` (Yellow) — ADV only | None |
 | **Rigid Lever** | pronation $> 8°/\text{s}$ AND sign reversal in 200 ms | `RIGID LEVER` (Green) | None |
 | **Ankle Shock Absorption** | rollIntegral $> 4°$ (no reversal) | `ANKLE FLEX` (Green) | None |
+| **Ankle Roll — moderate** | rollIntegral $1°\text{–}4°$ | `MODERATE ROLL` (Yellow) | None |
 | **Ankle Stiffness** | rollIntegral $< 1°$ | `STIFF ANKLE` (Yellow) | None |
 | **Roll Smoothness — clean** | rollVar < 130 | `CLEAN ROLL ✓` (Green) | None |
 | **Roll Smoothness — moderate** | rollVar 130–300 | `MODERATE ROLL` (Yellow) | None |
@@ -335,13 +336,13 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Heel→Ball — stuck** | earlyMean $> 2°$, drop $\le 1°$ | `HEEL STUCK ⚠` (Red) | None |
 | **Toe→Heel — optimal (ball-lead)** | earlyMean $< -2°$, rise $> 3°$ | `TOE→HEEL ✓` (Green) | None |
 | **Toe→Heel — partial (ball-lead)** | earlyMean $< 0°$, rise $> 1°$ | `PARTIAL ROLL` (Yellow) | None |
-| **Heel→Ball — flat-foot** | earlyMean $\le 0°$, rise $\le 1°$ | `FLAT-FOOT` (Yellow) | None |
+| **Heel→Ball — flat-foot** | none of the rows above | `FLAT-FOOT` (Yellow) | None |
 | **SDR — Shock Damping Ratio — absorbing** | SDR > 0.65 | `ABSORBING ✓` (Green) | None |
 | **SDR — Shock Damping Ratio — partial** | SDR 0.35–0.65 | `PARTIAL SDR` (Yellow) | None |
 | **SDR — Shock Damping Ratio — stiff** | SDR < 0.35 | `STIFF` (Red) | None |
-| **SETTLE — Pelvis Settle Delay — healthy** | 10–32 % of step interval (max 220 ms) | `SETTLING ✓ Xms` (Green) | None |
-| **SETTLE — Pelvis Settle Delay — quick** | < 10 % of step interval | `QUICK Xms` (Yellow) | None |
-| **SETTLE — Pelvis Settle Delay — slow** | > 32 % of step interval (within 220 ms) | `SLOW Xms` (Yellow) | None |
+| **SETTLE — Pelvis Settle Delay — healthy** | 10–32 % of step interval (at least 40 ms; upper limit kept within 120–180 ms) | `SETTLING ✓ Xms` (Green) | None |
+| **SETTLE — Pelvis Settle Delay — quick** | < 10 % of step interval (at least 40 ms) | `QUICK Xms` (Yellow) | None |
+| **SETTLE — Pelvis Settle Delay — slow** | above the upper limit (dip found later in the 160–220 ms search window) | `SLOW Xms` (Yellow) | None |
 | **GND Score — grounded** | GND ≥ 65 | Score + progress bar (Green) | None |
 | **GND Score — partial** | 35 ≤ GND < 65 | Score + progress bar (Yellow) | None |
 | **GND Score — stiff** | GND < 35 | Score + progress bar (Red) | None |
@@ -357,11 +358,11 @@ During a well-executed backward anchor, the foot initially contacts on the ball 
 
 **Calculation:**
 
-At the moment of the backward step trigger, the foot angle from T-1 (pre-reset) is captured as $\theta_{T-1}$. The CF angle is then reset to 0° to prevent impact corruption. The second half of the post-reset window samples gives $\theta_{\text{late}}$, representing where the foot settled:
+At the moment of the backward step trigger, the foot angle from T-1 (pre-reset) is captured as $\theta_{T-1}$. The CF angle is then reset to 0° to prevent impact corruption. The mean of the last quarter of the post-reset window (at least 60 ms) gives $\theta_{\text{late}}$, representing where the foot settled:
 
 $$\theta_{T-1} = \text{foot angle at trigger, pre-reset (T-1 snapshot)}$$
 
-$$\theta_{\text{late}} = \overline{\theta}_{[\lfloor n/2 \rfloor,\,n]} \quad \text{(second half of the 280–900 ms post-reset window)}$$
+$$\theta_{\text{late}} = \overline{\theta}_{[n-q,\,n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\,\text{ms}) \quad \text{(last quarter of the 280–900 ms post-reset window)}$$
 
 | Condition | Badge | Biomechanical Meaning |
 | :---: | :---: | :--- |
@@ -637,16 +638,16 @@ where *foot jerk* is $J_\text{impact}$ (§2D) and *pelvis jerk* is the peak rate
 
 #### SETTLE — Pelvis Impact Response (`phaseDelayBadge`)
 
-Measures the time from foot impact to the **first** pelvis vertical acceleration (`pAz`) minimum — the initial downward response of the leg chain to the landing impulse (Loading Response phase, Dip 1). This is distinct from the full WCS delayed settle (Dip 2), which occurs at 60–90 % of the step interval after complete weight transfer and is captured separately by the Anchor Settle badge. A healthy impact response (10–32 % of the current step interval; floor 40 ms) confirms that the knee and hip joints actively decelerate the descending body mass in the loading phase rather than transmitting the impulse rigidly upward. The search window is hard-capped at 220 ms (`min(220 ms, stepDuration × 0.35)`) to ensure only Dip 1 is detected.
+Measures the time from foot impact to the **first** pelvis vertical acceleration (`pAz`) minimum — the initial downward response of the leg chain to the landing impulse (Loading Response phase, Dip 1). This is distinct from the full WCS delayed settle (Dip 2), which occurs at 60–90 % of the step interval after complete weight transfer and is captured separately by the Anchor Settle badge. A healthy impact response (10–32 % of the current step interval, at least 40 ms, with the upper limit kept within 120–180 ms) confirms that the knee and hip joints actively decelerate the descending body mass in the loading phase rather than transmitting the impulse rigidly upward. The search window is `clamp(stepDuration × 0.35, 160 ms, 220 ms)` — capped at 220 ms so that only Dip 1 is detected.
 
 $$\Delta t_{\text{settle}} = t(\text{pAz}_{\min}) - t_{\text{impact}} \quad [\text{ms}]$$
 
 | State | Condition | Colour | Biomechanical Meaning |
 | :--- | :---: | :--- | :--- |
-| `SETTLING ✓ Xms` | `pdLo`–`pdHi` (10–32 % of step interval) | Green | Healthy deceleration phase — compliant leg chain |
+| `SETTLING ✓ Xms` | `pdLo`–`pdHi` (10–32 % of step interval; `pdHi` kept within 120–180 ms) | Green | Healthy deceleration phase — compliant leg chain |
 | `QUICK Xms` | < `pdLo` (< 10 % of step interval, min 40 ms) | Yellow | Stiff absorption — no measurable deceleration phase |
-| `SLOW Xms` | > `pdHi` (> 32 % of step interval, within 220 ms cap) | Yellow | Very delayed response — sluggish weight transfer |
-| `— SETTLE` | No pelvis sensor **or** no measurable dip in `pAz` | Grey | Also displays `QUICK 0ms` when hip absorption is stiff and no dip is detectable |
+| `SLOW Xms` | > `pdHi` (dip found later, within the search window) | Yellow | Very delayed response — sluggish weight transfer |
+| `— SETTLE` | No pelvis sensor (yet) | Grey | Pelvis sensor required. If a step shows no dip in `pAz`, the badge keeps its previous value |
 
 #### GND Score — Composite Grounding Quality
 
@@ -654,7 +655,7 @@ A weighted composite score (0–100) summarising overall shock-absorption qualit
 
 $$\text{GND} = \text{SDR}_{\text{score}} \times 0.40 + \text{SETTLE}_{\text{score}} \times 0.30 + \text{ROLL}_{\text{score}} \times 0.30$$
 
-where each component score is normalised to 0–100 from its respective badge state, and ROLL is derived from the `rollSmoothBadge` in the Step Card (§2K).
+where each component counts 100 for a green badge, 50 for yellow and 0 for red, and ROLL is derived from the `rollSmoothBadge` in the Step Card (§2K).
 
 | Component | Weight | Source |
 | :--- | :---: | :--- |
