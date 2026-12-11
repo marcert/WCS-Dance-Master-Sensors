@@ -44,7 +44,7 @@ Im Querformat hat der Bildschirm zwei Hälften. Die **linke Hälfte** zeigt oben
 - Eine Karte, deren Inhalt nicht hineinpasst, wird etwas verkleinert, statt die Nachbarkarten zu überlappen.
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
 </p>
 
 ---
@@ -64,16 +64,24 @@ Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben 
 > **Hinweis:** Diese Stufen beschreiben die **Komplexität des auf dem Bildschirm angezeigten Feedbacks** — sie haben nichts mit deiner WSDC-Wettkampfklasse zu tun. Ein Tänzer auf Champion-Niveau, der eine neue Übung beginnt, sollte `👤 BEG` verwenden, um sich auf eine Sache zu konzentrieren. Ein absoluter Neueinsteiger, der etwas Bestimmtes übt, kann von einem Wechsel zu `🏃 INT` profitieren. Wähle den Grad, der zu dem passt, woran du gerade arbeitest, nicht zu deinem Wettkampf-Lebenslauf.
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/Buttons.jpg" width="600"></kbd>
+  <kbd><img src="../Attachments/screenshots/solo_header_buttons.jpg" width="600"></kbd>
 </p>
 
 ### Anfängeransicht
 
 Eine Karte, unten rechts. Alles andere ist Kamera. Schau nach dem [Richtungs-Badge](#wie-die-richtung-bestimmt-wird) und dem [Strike-Badge](#4-die-schritt-badge-karte) nach jedem Schritt. Nichts anderes.
 
+<p align="center">
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_beg.jpg" width="600"></kbd>
+</p>
+
 ### Fortgeschrittene Ansicht
 
 Zwei Karten unten. [Schritttechnik](#4-die-schritt-badge-karte) rechts, [Timing-Qualität (Doppelstand)](#6-die-doppelstand-karte) links. Die obere Bildschirmhälfte bleibt Kamera.
+
+<p align="center">
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_int.jpg" width="600"></kbd>
+</p>
 
 ### Experten-Ansicht
 

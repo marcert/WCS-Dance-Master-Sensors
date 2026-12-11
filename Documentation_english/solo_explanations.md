@@ -3,7 +3,7 @@
 This document provides a comprehensive breakdown of the biomechanical metrics, sensor fusion algorithms, threshold configurations, state machine lockout logic, and acoustic biofeedback mechanisms implemented in the **WCS Solo-Training Dashboard** (`/solo`).
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/Solo-Dashboard.jpg" width="300">
+<img src="../Attachments/screenshots/solo_portrait_adv.jpg" width="300">
 </p>
 
 ---

@@ -44,7 +44,7 @@ In landscape the screen has two halves. The **left half** is camera on top and t
 - A card whose content does not fit is scaled down slightly instead of overlapping its neighbours.
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
 </p>
 
 ---
@@ -64,16 +64,24 @@ Cards that are not relevant for your level are hidden, giving the camera maximum
 > **Note:** These levels describe the **complexity of feedback shown on screen** — they have nothing to do with your WSDC competition division. A Champion-level dancer starting a new drill should use `👤 BEG` to focus on one thing at a time. An absolute newcomer drilling something specific may benefit from switching to `🏃 INT`. Choose the level that matches what you are currently working on, not your competition résumé.
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/Buttons.jpg" width="600"></kbd>
+  <kbd><img src="../Attachments/screenshots/solo_header_buttons.jpg" width="600"></kbd>
 </p>
 
 ### Beginner view
 
 One card, bottom-right. Everything else is camera. Look at the [direction badge](#how-direction-is-determined) and the [strike badge](#4-the-step-badge-card) after each step. Nothing else.
 
+<p align="center">
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_beg.jpg" width="600"></kbd>
+</p>
+
 ### Intermediate view
 
 Two cards at the bottom. [Step technique](#4-the-step-badge-card) on the right, [timing quality (Double Stance)](#6-the-double-stance-card) on the left. The upper half of the screen remains camera.
+
+<p align="center">
+  <kbd><img src="../Attachments/screenshots/solo_dashboard_int.jpg" width="600"></kbd>
+</p>
 
 ### Advanced view
 

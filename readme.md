@@ -32,9 +32,10 @@ Alerts fire immediately as audio beeps and coloured badge overlays — faster th
 Real-time canvas graphs for both feet and the hand sensor. Designed for coaches observing from the side. Open in any browser at the Master's IP address root (`/`).
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/screenshot.png" width="600"></kbd>
+  <kbd><img src="Attachments/screenshots/partner_dashboard.jpg" width="600"></kbd>
 </p>
 
+<p align="center"><i>Recorded session without the hand unit, so the connection force graph is empty.</i></p>
 
 ### Solo Training Dashboard — Foot Articulation Deep-Dive
 Detailed step-by-step badge feedback for solo drills. Designed for the dancer to glance at between steps. Open at `/solo`.
@@ -48,7 +49,7 @@ Three training levels hide or reveal cards depending on what is relevant:
 | `⭐ ADV` | All cards — + Loading and Ankle Roll badges, Symmetry card, Grounding Card, Anchor and Hip Settle | Detailed analysis |
 
 <p align="center">
-  <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
+  <kbd><img src="Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
 </p>
 
 When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics: hip activation, lateral stability, hip–foot coupling, vertical bounce, Anchor Settle and Hip Settle (the solo view also pelvic tilt). The optional **Thorax Sensor** adds upper-body poise metrics to the solo view.
