@@ -1886,6 +1886,7 @@
                             let rollVar = rsmCount > 0 ? rsmSum / rsmCount : 0;
                             let el = document.getElementById('rollSmoothBadge');
                             if (el) {
+                                el.style.cssText = '';   // drop the grey placeholder style from the markup, or it hides the colour
                                 if (rollVar < 130) { el.className='badge badge-green';  el.innerText='CLEAN ROLL ✓'; }
                                 else if (rollVar < 300) { el.className='badge badge-yellow'; el.innerText='MODERATE ROLL'; }
                                 else                    { el.className='badge badge-red';    el.innerText='SLAPPING'; }
