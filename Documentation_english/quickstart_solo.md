@@ -9,11 +9,13 @@
 
 **Set up once:**
 
-1. **Hold your phone in your hand** in front of you (**landscape**) so you can glance at the badges between steps.
-2. Open **`http://192.168.4.1/solo`** in the browser.
-3. Stand still in your dance shoes — feet flat, weight even — and tap **`📐 ZERO`**.
-4. **Leading or following?** The role button (top bar) shows **`👤 LEADER`** by default — tap it to **`💃 FOLLOWER`** if you dance the follower role.
-5. Tap **`🔊 Biofeedback: OFF`** to turn the beeps **ON**. The beep is your coach — you won't have to stare at the screen.
+1. **Switch on the Master first, then the foot sensors** — they find the Master by themselves.
+2. **Connect your phone** to the Wi-Fi `M5-Dance-Master` (password `12345678`). On your home Wi-Fi use the IP shown on the Master's display instead of 192.168.4.1.
+3. **Hold your phone in your hand** in front of you (**landscape**) so you can glance at the badges between steps.
+4. Open **`http://192.168.4.1/solo`** in the browser.
+5. Stand still in your dance shoes — feet flat, weight even — and tap **`📐 ZERO`**.
+6. **Leading or following?** The role button (top bar) shows **`👤 LEADER`** by default — tap it to **`💃 FOLLOWER`** if you dance the follower role.
+7. Tap **`🔊 Biofeedback: OFF`** to turn the beeps **ON**. The beep is your coach — you won't have to stare at the screen.
 
 **Your only job:** land softly — **heel first going forward, toe first going back.**
 

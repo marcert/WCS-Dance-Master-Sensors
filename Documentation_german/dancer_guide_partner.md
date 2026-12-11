@@ -8,7 +8,7 @@
 
 ## 1. Erste Schritte
 
-1. Öffne `http://192.168.4.1/` (Root-URL — kein `/solo`) auf einem zweiten Handy oder Tablet, während der Tänzer das Solo-Dashboard auf seinem eigenen Gerät verwendet.
+1. Verbinde ein zweites Handy oder Tablet mit dem WLAN des Masters (`M5-Dance-Master`, Passwort `12345678`; erst den Master einschalten, dann die Sensoren) und öffne `http://192.168.4.1/` (Root-URL — kein `/solo`), während der Tänzer das Solo-Dashboard auf seinem eigenen Gerät verwendet.
 2. **Tippe auf `START CAM`**, um die Kamera-Einblendung zu aktivieren. Richte das Gerät so aus, dass der Tänzer im Bild ist.
 3. **Tippe einmal auf `ZERO`**, während der Tänzer in einer neutralen Haltung steht. Damit werden die Fußwinkel-Offsets tariert und gleichzeitig der Hardware-Nullpunkt der Kraftwaage zurückgesetzt.
 4. Das Dashboard aktualisiert sich in Echtzeit — keine weitere Einrichtung erforderlich.
@@ -115,7 +115,7 @@ Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Auf
 
 ## 5. Schritt-Badges (Statusleiste)
 
-Wird bei jedem erkannten Fußkontakt aktualisiert. Verwendet dieselbe Klassifizierung wie das Solo-Dashboard auf Anfänger-Niveau — keine Stufenauswahl in der Partner-Ansicht erforderlich.
+Wird bei jedem erkannten Fußkontakt aktualisiert. Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Die Partner-Ansicht nutzt eigene, strengere Schwellen als die Solo-Ansicht — Richtungszone ±8° statt ±6°, und die Grenze für harte Landungen liegt bei 34 g/s (unter Verbindungskraft angehoben, siehe unten) statt 130 g/s.
 
 | Element | Bedeutung |
 | :--- | :--- |
@@ -183,7 +183,7 @@ Dieser Badge braucht **keinen Zusatzsensor** — er vergleicht den Führungs-Kra
 
 Alle sechs Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
 
-Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 8](dancer_guide_solo.md#8-die-beckenkarte-optionaler-sensor) zu finden.
+Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 9](dancer_guide_solo.md#9-die-becken---torso-karte-optionale-sensoren) zu finden.
 
 ### Kurzübersicht
 
@@ -229,8 +229,9 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 
 | Schaltfläche | Funktion |
 | :--- | :--- |
-| **START CAM / FLIP CAM** | Aktiviert die Kamera-Einblendung; erneutes Tippen wechselt zwischen Front- und Rückkamera |
-| **EXIT** | Beendet den Vollbildmodus |
+| **START CAM** | Aktiviert die Kamera-Einblendung |
+| **FLIP CAM** | Wechselt zwischen Front- und Rückkamera (erscheint, sobald die Kamera läuft) |
+| **FULL / EXIT** | Startet den Vollbildmodus; im Vollbild heißt der Knopf EXIT und beendet ihn wieder |
 | **FREEZE** | Pausiert beide Diagramme zur Inspektion — nützlich, um einen Moment nach einem Durchlauf zu besprechen |
 | **ZERO** | Tariert Fußwinkel-Offsets (setzt die Richtungs-/Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Schaltet synthetische Akustik-Alarme für Technikfehler EIN/AUS — siehe [Abschnitt 6](#6-akustische-alarme) |

@@ -11,13 +11,15 @@
 
 ## 1. Getting Started
 
-1. **Hold your phone or tablet in your hand** in front of you in **landscape** so you can glance at the badges between steps. *(Prefer the camera overlay? Prop it on a tripod at eye level facing you instead.)*
-2. **Open the Solo Dashboard** in your browser (`http://192.168.4.1/solo` on the M5 hotspot, or the home WiFi IP shown on the M5 display).
-3. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
-4. **Put on your dance shoes** before the next step.
-5. **Stand in your natural dance stance** — feet shoulder-width, slight forward weight. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
-6. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert.
-7. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.
+1. **Switch on the Master first, then the sensors.** The sensors find the Master by themselves.
+2. **Connect your phone** to the Wi-Fi `M5-Dance-Master` (password `12345678`) — or to your home Wi-Fi, if the Master is set up for it.
+3. **Hold your phone or tablet in your hand** in front of you in **landscape** so you can glance at the badges between steps. *(Prefer the camera overlay? Prop it on a tripod at eye level facing you instead.)*
+4. **Open the Solo Dashboard** in your browser (`http://192.168.4.1/solo` on the M5 hotspot, or the home WiFi IP shown on the M5 display).
+5. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
+6. **Put on your dance shoes** before the next step.
+7. **Stand in your natural dance stance** — feet shoulder-width, slight forward weight. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
+8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert.
+9. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.
 
 > **Re-tare whenever you change shoes or surfaces.** The `📐 ZERO` calibration is shoe-specific.
 
@@ -27,24 +29,17 @@
 
 ## 2. Layout
 
-In landscape mode the screen is divided into two columns:
+In landscape the screen has two halves. The **left half** is camera on top and the live roll-off dynamics graph at the bottom (how fast each foot rotates as it rolls through). The **right half** holds the metric cards — which ones, and where, depends on the training level:
 
-```
-┌─────────────────────────┬──────────────────┬──────────────────┐
-│                         │  Pelvis –        │  Double Stance   │
-│   📷  CAMERA            │  Hip Mechanics   │  Overlap         │
-│   visible here          │  (if sensor on)  │                  │
-├─────────────────────────├──────────────────┼──────────────────┤
-│   Roll-off Dynamics     │  Roll-off        │  Last Step       │
-│   Graph                 │  Symmetry (ASI)  │  (Step Badge)    │
-└─────────────────────────┴──────────────────┴──────────────────┘
-```
+| Level | Right half of the screen |
+| :--- | :--- |
+| `👤 BEG` | Last Step card bottom-right — everything else is camera |
+| `🏃 INT` | Double Stance bottom-left, Last Step bottom-right — the upper half stays camera |
+| `⭐ ADV` | Double Stance, Roll-off Symmetry & Smoothness and Last Step. The Grounding Card sits left of the (narrower) graph. |
 
-- **Top-left area**: shows the **Pelvis — Hip Mechanics** card when the pelvis sensor is clipped on and powered; otherwise empty so the camera shows through unobstructed.
-- **Bottom-left**: live roll-off dynamics graph (how fast each foot rotates as it rolls through, over time).
-- **Top-right**: Double Stance Overlap card.
-- **Bottom-right**: Last Step card (your primary real-time feedback).
-- **Bottom-centre**: Roll-off Symmetry & Smoothness card.
+- **Pelvis & Torso card:** appears top-left in the right half as soon as the pelvis or torso sensor is on; otherwise that spot stays camera. At `⭐ ADV` with one of these sensors on, the layout changes: the Pelvis & Torso card runs down the left over two rows, Double Stance and Symmetry stack on the right, and the Last Step card spans the full width at the bottom.
+- **Last Step card:** your primary real-time feedback — visible at every level.
+- A card whose content does not fit is scaled down slightly instead of overlapping its neighbours.
 
 <p align="center">
   <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
@@ -58,9 +53,9 @@ The **`👤 BEG`** button in the top-right corner of the header cycles through t
 
 | Button | Level | What is visible |
 | :--- | :--- | :--- |
-| `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — direction, strike badge, ROLL badge. [Pelvis card](#9-the-pelvis-card-optional-sensor) shows [Hip Activation](#hip-activation) if sensor is online. |
-| `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis card](#9-the-pelvis-card-optional-sensor) adds [Lateral Stability](#lateral-stability-int), [Hip-Foot Coupling](#hip-foot-coupling-int), [Vertical Bounce](#vertical-bounce-int). |
-| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis card](#9-the-pelvis-card-optional-sensor) adds [Anchor Settle](#anchor-settle-adv). |
+| `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — direction, strike badge, ROLL badge. [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) shows [Hip Activation](#hip-activation) if the pelvis sensor is online. |
+| `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Lateral Stability](#lateral-stability-int), [Hip-Foot Coupling](#hip-foot-coupling-int), [Vertical Bounce](#vertical-bounce-int), [Pelvic Tilt](#pelvic-tilt-int) and, with the torso sensor, [Poise](#torso--poise-optional-torso-sensor). |
+| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Anchor Settle](#anchor-settle-adv), [Hip Settle](#hip-settle-adv) and the torso rows Level, Top-Line Quiet and Torso–Pelvis Stack. |
 
 Cards that are not relevant for your level are hidden, giving the camera maximum screen space.
 
@@ -379,6 +374,21 @@ Measures how much your hips bounce up and down over one second.
 | `GROUNDED` ✅ | Minimal vertical movement | Good |
 | `SLIGHT BOUNCE` ⚠️ | Some vertical oscillation | Maintain a light bend in the knees throughout; avoid extending to a straight leg during travel |
 | `BOUNCY` ❌ | Significant up-down movement | Stay in your knees. Think: "stay low, stay connected." |
+
+---
+
+### Pelvic Tilt (INT+)
+
+Measures whether your pelvis tips forward (hollow back) or tucks under, compared with the stance in which you pressed `📐 ZERO`.
+
+| Badge | What it means | How to improve |
+| :--- | :--- | :--- |
+| `ALIGNED` ✅ | Pelvis close to your neutral dance stance | Maintain |
+| `SLIGHT ARCH` ⚠️ | Pelvis tipping forward a little — the lower back starts to hollow | Lightly engage the lower abdomen; think "tailbone long towards the floor" |
+| `LORDOSIS ⚠` ❌ | Clear forward tip — hollow back | Reset: ribs over hips, abdomen engaged, knees soft. A hollow back weakens the connection and loads the lower back |
+| `TUCKED` ⚠️ | Pelvis tucked under — over-correction | Release the tuck; neutral lies between hollow and tucked, not as far under as possible |
+
+> Press `📐 ZERO` in your natural dance stance, not bolt upright — the badge shows the deviation from *that* stance.
 
 ---
 

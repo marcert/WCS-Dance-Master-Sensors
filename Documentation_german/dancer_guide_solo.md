@@ -11,13 +11,15 @@
 
 ## 1. Erste Schritte
 
-1. **Halte dein Smartphone oder Tablet in der Hand** vor dir im **Querformat**, sodass du die Badges zwischen den Schritten ablesen kannst. *(Möchtest du die Kameraüberlagerung nutzen? Dann stell es stattdessen auf ein Stativ auf Augenhöhe mit Blick auf dich.)*
-2. **Öffne das Solo-Dashboard** in deinem Browser (`http://192.168.4.1/solo` im M5-Hotspot oder die auf dem M5-Display angezeigte Heimnetz-IP).
-3. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
-4. **Ziehe deine Tanzschuhe an**, bevor du mit dem nächsten Schritt fortfährst.
-5. **Nimm deine natürliche Tanzstellung ein** — Füße schulterbreit, leichtes Gewicht nach vorne. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
-6. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis.
-7. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.
+1. **Schalte zuerst den Master ein, dann die Sensoren.** Die Sensoren finden den Master von selbst.
+2. **Verbinde dein Smartphone** mit dem WLAN `M5-Dance-Master` (Passwort `12345678`) — oder mit deinem Heimnetz, falls der Master dafür eingerichtet ist.
+3. **Halte dein Smartphone oder Tablet in der Hand** vor dir im **Querformat**, sodass du die Badges zwischen den Schritten ablesen kannst. *(Möchtest du die Kameraüberlagerung nutzen? Dann stell es stattdessen auf ein Stativ auf Augenhöhe mit Blick auf dich.)*
+4. **Öffne das Solo-Dashboard** in deinem Browser (`http://192.168.4.1/solo` im M5-Hotspot oder die auf dem M5-Display angezeigte Heimnetz-IP).
+5. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
+6. **Ziehe deine Tanzschuhe an**, bevor du mit dem nächsten Schritt fortfährst.
+7. **Nimm deine natürliche Tanzstellung ein** — Füße schulterbreit, leichtes Gewicht nach vorne. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
+8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis.
+9. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.
 
 > **Kalibriere neu, wann immer du Schuhe oder Untergrund wechselst.** Die `📐 ZERO`-Kalibrierung ist schuhspezifisch.
 
@@ -27,24 +29,17 @@
 
 ## 2. Layout
 
-Im Querformat ist der Bildschirm in zwei Spalten unterteilt:
+Im Querformat hat der Bildschirm zwei Hälften. Die **linke Hälfte** zeigt oben die Kamera und unten das Live-Roll-off-Dynamik-Diagramm (wie schnell sich jeder Fuß beim Abrollen dreht). Die **rechte Hälfte** enthält die Metrik-Karten — welche und wo, hängt vom Trainingsgrad ab:
 
-```
-┌─────────────────────────┬──────────────────┬──────────────────┐
-│                         │  Becken –        │  Doppelstand-    │
-│   📷  KAMERA            │  Hüftmechanik    │  Überschneidung  │
-│   hier sichtbar         │  (bei Sensor)    │                  │
-├─────────────────────────├──────────────────┼──────────────────┤
-│   Roll-off-Dynamik-     │  Roll-off-       │  Letzter Schritt │
-│   Diagramm              │  Symmetrie (ASI) │  (Schritt-Badge) │
-└─────────────────────────┴──────────────────┴──────────────────┘
-```
+| Grad | Rechte Bildschirmhälfte |
+| :--- | :--- |
+| `👤 BEG` | Letzter-Schritt-Karte unten rechts — alles andere ist Kamera |
+| `🏃 INT` | Doppelstand unten links, Letzter Schritt unten rechts — die obere Hälfte bleibt Kamera |
+| `⭐ ADV` | Doppelstand, Roll-off-Symmetrie & Gleichmäßigkeit und Letzter Schritt. Die Grounding-Kachel sitzt links neben dem (schmaleren) Diagramm. |
 
-- **Oben links**: zeigt die Karte **Becken — Hüftmechanik**, wenn der Beckensensor angebracht und eingeschaltet ist; andernfalls leer, damit die Kamera ungehindert sichtbar ist.
-- **Unten links**: Live-Roll-off-Dynamik-Diagramm (wie schnell sich jeder Fuß beim Abrollen dreht, über die Zeit).
-- **Oben rechts**: Doppelstand-Überschneidungs-Karte.
-- **Unten rechts**: Letzter-Schritt-Karte (dein primäres Echtzeit-Feedback).
-- **Unten Mitte**: Roll-off-Symmetrie- und Gleichmäßigkeits-Karte.
+- **Becken- & Torso-Karte:** erscheint oben links in der rechten Hälfte, sobald der Becken- oder Torso-Sensor eingeschaltet ist; sonst bleibt dort Kamera. In `⭐ ADV` mit einem dieser Sensoren ändert sich die Anordnung: Die Becken- & Torso-Karte läuft links über zwei Reihen, Doppelstand und Symmetrie stehen rechts übereinander, und die Letzter-Schritt-Karte nimmt unten die volle Breite ein.
+- **Letzter-Schritt-Karte:** dein primäres Echtzeit-Feedback — auf jedem Grad sichtbar.
+- Eine Karte, deren Inhalt nicht hineinpasst, wird etwas verkleinert, statt die Nachbarkarten zu überlappen.
 
 <p align="center">
   <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
@@ -58,9 +53,9 @@ Der **`👤 BEG`**-Knopf in der oberen rechten Ecke der Kopfzeile wechselt zwisc
 
 | Knopf | Grad | Was sichtbar ist |
 | :--- | :--- | :--- |
-| `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — Richtung, Strike-Badge, ROLL-Badge. [Beckenkarte](#9-die-beckenkarte-optionaler-sensor) zeigt [Hüftaktivierung](#hüftaktivierung), wenn Sensor aktiv. |
-| `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#push-off-badge-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Beckenkarte](#9-die-beckenkarte-optionaler-sensor) fügt [Laterale Stabilität](#laterale-stabilität-int), [Hüft-Fuß-Kopplung](#hüft-fuß-kopplung-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int) hinzu. |
-| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Beckenkarte](#9-die-beckenkarte-optionaler-sensor) fügt [Anchor Settle](#anchor-settle-adv) hinzu. |
+| `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — Richtung, Strike-Badge, ROLL-Badge. [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) zeigt [Hüftaktivierung](#hüftaktivierung), wenn der Beckensensor aktiv ist. |
+| `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#abdruck-badge-push-off-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Laterale Stabilität](#laterale-stabilität-int), [Hüft-Fuß-Kopplung](#hüft-fuß-kopplung-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int), [Beckenkippung](#beckenkippung-int) und — mit Torso-Sensor — [Poise](#torso--poise-optionaler-torso-sensor) hinzu. |
+| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Anchor Settle](#anchor-settle-adv), [Hip Settle](#hip-settle-adv) und die Torso-Zeilen Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
 
 Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben der Kamera maximalen Bildschirmplatz.
 
@@ -111,7 +106,7 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 | **ROLL-Badge** | Abrollqualität — wie der Vorfuß nach dem Fersenkontakt abgesenkt wird (alle Stufen) — [siehe Abschnitt unten](#roll-badge-alle-stufen) |
 | **PUSH-OFF-Badge** | Push-off-Kraft deines hinteren Fußes (Anfänger: ausgeblendet) |
 | **LOADING-Badge** | Wie gleichmäßig (Gradient) das Gewicht auf den Landefuß geladen wurde — [siehe Abschnitt unten](#lade-badge-nur-adv) (nur Experte) |
-| **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-int--adv) (Fortgeschritten + Experte) |
+| **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-delay-int--adv) (Fortgeschritten + Experte) |
 | **ANKLE ROLL-Badge** | Sprunggelenksdämpfung beim Aufsetzen (nur Experte) |
 
 ### Wie die Richtung bestimmt wird
@@ -379,6 +374,21 @@ Misst, wie stark sich das Becken beim Tanzen auf und ab bewegt. Der Sensor erken
 | `GROUNDED` ✅ | Minimale vertikale Bewegung | Gut |
 | `SLIGHT BOUNCE` ⚠️ | Etwas vertikale Schwingung | Leichte Kniebeugung durchgehend beibehalten; Knie beim Vorwärtsgehen nicht ganz durchstrecken |
 | `BOUNCY` ❌ | Deutliche Auf-und-Ab-Bewegung | In den Knien bleiben. Denke: „Tief bleiben, verbunden bleiben." |
+
+---
+
+### Beckenkippung (INT+)
+
+Misst, ob dein Becken nach vorne kippt (Hohlkreuz) oder sich einrollt — verglichen mit der Haltung, in der du `📐 ZERO` gedrückt hast.
+
+| Badge | Was es bedeutet | Wie man es verbessert |
+| :--- | :--- | :--- |
+| `ALIGNED` ✅ | Becken nahe an deiner neutralen Tanzhaltung | Beibehalten |
+| `SLIGHT ARCH` ⚠️ | Becken kippt leicht nach vorne — der untere Rücken wird langsam hohl | Unteren Bauch leicht anspannen; denke „Steißbein lang Richtung Boden" |
+| `LORDOSIS ⚠` ❌ | Deutliches Kippen nach vorne — Hohlkreuz | Neu ausrichten: Rippen über dem Becken, Bauch aktiv, Knie weich. Ein Hohlkreuz schwächt die Verbindung und belastet den unteren Rücken |
+| `TUCKED` ⚠️ | Becken eingerollt — Überkorrektur | Das Einrollen lösen; neutral liegt zwischen hohl und eingerollt, nicht so weit eingerollt wie möglich |
+
+> Drücke `📐 ZERO` in deiner natürlichen Tanzhaltung, nicht kerzengerade — das Badge zeigt die Abweichung von *dieser* Haltung.
 
 ---
 

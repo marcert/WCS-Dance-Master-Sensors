@@ -18,7 +18,7 @@ A real-time wireless sensor network and video-overlay feedback system built for 
 | Sensor | Measures |
 | :--- | :--- |
 | **Left & Right Foot** | Foot roll-off quality (gyro angular rate), heel/toe strike angle, impact force (Z-axis g-force), push-off power |
-| **Hand / Scale Unit** | Lead-follow tension in grams (−4.0 kg to +4.0 kg via HX711 strain gauge), connection jerk index |
+| **Hand / Scale Unit** | Push and pull in the connection, in grams (shown up to ±10 kg; strain gauge + HX711), connection jerk index |
 | **Pelvis Sensor** *(optional)* | Lateral pelvic tilt, yaw damping (Anchor Settle score), hip activation (yaw rate), hip–foot coupling timing, vertical bounce |
 | **Thorax Sensor** *(optional)* | Upper-body poise: torso pitch (upright vs. slouch), lateral tilt, top-line quiet, and torso–pelvis stack (when the pelvis sensor is also worn) |
 
@@ -43,7 +43,7 @@ Three training levels hide or reveal cards depending on what is relevant:
 
 | Level | What is shown | Who it is for |
 | :--- | :--- | :--- |
-| `👤 BEG` | Step direction + heel/toe badge only | Learning basic foot contact |
+| `👤 BEG` | Step direction, heel/toe badge and ROLL badge | Learning basic foot contact |
 | `🏃 INT` | + Jerk bar, Push-Off badge, Double Stance card | Technique refinement |
 | `⭐ ADV` | All cards — full biomechanical feedback incl. pelvis metrics | Detailed analysis |
 
@@ -51,7 +51,7 @@ Three training levels hide or reveal cards depending on what is relevant:
   <kbd><img src="https://raw.githubusercontent.com/marcert/WCS-Dance-Master-Sensors/refs/heads/main/Attachments/scr.jpg" width="600"></kbd>
 </p>
 
-When the optional **Pelvis Sensor** is attached, both dashboards display five additional real-time metrics: hip activation, lateral stability, hip–foot coupling, vertical bounce, and Anchor Settle score.
+When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics: hip activation, lateral stability, hip–foot coupling, vertical bounce, Anchor Settle and Hip Settle (the solo view also pelvic tilt). The optional **Thorax Sensor** adds upper-body poise metrics to the solo view.
 
 ---
 

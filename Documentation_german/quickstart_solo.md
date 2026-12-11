@@ -9,11 +9,13 @@
 
 **Einmal einrichten:**
 
-1. **Halte dein Smartphone in der Hand** vor dir (**Querformat**), sodass du die Badges zwischen den Schritten ablesen kannst.
-2. Öffne **`http://192.168.4.1/solo`** im Browser.
-3. Still in Tanzschuhen stehen — Füße flach, Gewicht gleichmäßig — und **`📐 ZERO`** tippen.
-4. **Führst du oder folgst du?** Der Rollen-Button (obere Leiste) zeigt standardmäßig **`👤 LEADER`** — tippe ihn auf **`💃 FOLLOWER`**, wenn du die Follower-Rolle tanzt.
-5. Tippe auf **`🔊 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
+1. **Schalte zuerst den Master ein, dann die Fußsensoren** — sie finden den Master von selbst.
+2. **Verbinde dein Smartphone** mit dem WLAN `M5-Dance-Master` (Passwort `12345678`). Im Heimnetz nimmst du statt 192.168.4.1 die IP, die der Master auf seinem Display zeigt.
+3. **Halte dein Smartphone in der Hand** vor dir (**Querformat**), sodass du die Badges zwischen den Schritten ablesen kannst.
+4. Öffne **`http://192.168.4.1/solo`** im Browser.
+5. Still in Tanzschuhen stehen — Füße flach, Gewicht gleichmäßig — und **`📐 ZERO`** tippen.
+6. **Führst du oder folgst du?** Der Rollen-Button (obere Leiste) zeigt standardmäßig **`👤 LEADER`** — tippe ihn auf **`💃 FOLLOWER`**, wenn du die Follower-Rolle tanzt.
+7. Tippe auf **`🔊 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
 
 **Deine einzige Aufgabe:** weich landen — **vorwärts mit der Ferse zuerst, rückwärts mit dem Ballen zuerst.**
 

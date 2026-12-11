@@ -8,7 +8,7 @@
 
 ## 1. Getting Started
 
-1. Open `http://192.168.4.1/` (root URL — no `/solo`) on a second phone or tablet while the dancer uses the Solo Dashboard on their own device.
+1. Connect a second phone or tablet to the Master's Wi-Fi (`M5-Dance-Master`, password `12345678`; switch on the Master first, then the sensors) and open `http://192.168.4.1/` (root URL — no `/solo`) while the dancer uses the Solo Dashboard on their own device.
 2. **Tap `START CAM`** to activate the camera overlay. Position the device so the dancer is in frame.
 3. **Tap `ZERO`** once while the dancer is standing in a neutral stance. This tares the foot angle offsets and resets the hardware zero on the force scale simultaneously.
 4. The dashboard updates in real time — no further setup needed.
@@ -115,7 +115,7 @@ Error markers fire when a foot lands hard (sharp impact) without rolling through
 
 ## 5. Step Badges (Status Bar)
 
-Updates on each detected foot contact. Uses the same classification as the Solo Dashboard Beginner level — no level selection required on the partner view.
+Updates on each detected foot contact. There is no level selection on the partner view. **Note:** the partner view uses its own, stricter thresholds than the solo view — direction zone ±8° instead of ±6°, and the hard-impact limit is 34 g/s (raised under connection force, see below) instead of 130 g/s.
 
 | Element | Meaning |
 | :--- | :--- |
@@ -183,7 +183,7 @@ This badge uses **no extra sensor** — it compares the lead-force impulse (how 
 
 All six pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
 
-For full descriptions of each badge see [dancer_guide_solo.md — Section 8](dancer_guide_solo.md#8-the-pelvis-card-optional-sensor).
+For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dancer_guide_solo.md#9-the-pelvis--torso-card-optional-sensors).
 
 ### Quick reference
 
@@ -229,8 +229,9 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 | Button | Function |
 | :--- | :--- |
-| **START CAM / FLIP CAM** | Activates the camera overlay; tap again to flip between front and rear camera |
-| **EXIT** | Exits fullscreen mode |
+| **START CAM** | Activates the camera overlay |
+| **FLIP CAM** | Switches between front and rear camera (appears once the camera is on) |
+| **FULL / EXIT** | Enters fullscreen; in fullscreen the button reads EXIT and leaves it again |
 | **FREEZE** | Pauses both graphs for inspection — useful for discussing a moment after a run |
 | **ZERO** | Tares foot angle offsets (resets the direction/angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Toggles synthesised audio alerts for technique errors — see [Section 6](#6-audio-alerts) |

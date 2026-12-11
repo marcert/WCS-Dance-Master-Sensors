@@ -108,7 +108,7 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
    | θ < −6° | ⬅ BWD (lila) — zuverlässiger Zehenerstkontakt |
    | −6° ≤ θ < +6° | — (grau) — mehrdeutig; Richtung nicht angezeigt |
 
-   **Interne Richtungsklassifikation (Anchor-Settle-Auslöser):** Unabhängig von der Badge-Anzeige verwendet die interne `activeDir`-Logik eine engere mehrdeutige Zone: Nur `0° < θ < +10°` erfordert eine Neigungstrend-Prüfung. Für `θ ≤ 0°` (jede Plantarflexion / Zehenerstkontakt) wird `activeDir` direkt auf BACKWARD gesetzt, ohne Trendanalyse. Dies stellt sicher, dass Rückwärtsschritte, die bei θ = −2° bis −5° landen, das Anchor-Settle-Auswertungsfenster korrekt auslösen, obwohl das Richtungs-Badge weiterhin „—" anzeigt (da |θ| < 8°).
+   **Interne Richtungsklassifikation (Anchor-Settle-Auslöser):** Unabhängig von der Badge-Anzeige verwendet die interne `activeDir`-Logik eine engere mehrdeutige Zone: Nur `0° < θ < +10°` erfordert eine Neigungstrend-Prüfung. Für `θ ≤ 0°` (jede Plantarflexion / Zehenerstkontakt) wird `activeDir` direkt auf BACKWARD gesetzt, ohne Trendanalyse. Dies stellt sicher, dass Rückwärtsschritte, die bei θ = −2° bis −5° landen, das Anchor-Settle-Auswertungsfenster korrekt auslösen, obwohl das Richtungs-Badge weiterhin „—" anzeigt (da |θ| < 6°).
 
    **Landungsqualitäts-Badge — richtungsunabhängig, basierend auf θ-Zone + Jerk:**
 
@@ -247,7 +247,7 @@ Beide Werte sind im Leader-Modus ausgeblendet.
 
 Beide Metriken werden aus einem Post-Aufprall-Überwachungsfenster berechnet, das unmittelbar nach jedem Schrittauslöser öffnet.
 
-**Gewichtstransfer-Gradient** (240-ms-Fenster, 12 Samples):
+**Gewichtstransfer-Gradient** (240-ms-Fenster):
 
 $$\text{loadRise} = \overline{aZ}_{[160-240\text{ ms}]} - \overline{aZ}_{[0-80\text{ ms}]}$$
 
@@ -257,17 +257,17 @@ $$\text{loadRise} = \overline{aZ}_{[160-240\text{ ms}]} - \overline{aZ}_{[0-80\t
 | $-0.10\text{ bis }+0.12\,g$ | `INSTANT LOAD` (Gelb) | Gewicht sofort beim Aufprall übertragen — weniger Gelenkschutz |
 | $< -0.10\,g$ | `EARLY UNLOAD` (Gelb) | Gewicht verlagert sich bereits vor Stabilisierung zum nächsten Fuß |
 
-**Sprunggelenk-Stoßdämpfung + Abrollumkehr** (200-ms-Fenster, 10 Samples von `gRoll`):
+**Sprunggelenk-Stoßdämpfung + Abrollumkehr** (200-ms-Fenster von `gRoll`):
 
 > **Messtechnischer Hinweis:** `gRoll` misst die Rotation des *Schuhsegments* um die Roll-Achse des Sensors, nicht direkt den Subtalargelenk-Eversionswinkel. `rollIntegral` ist ein Fußrotations-Proxy für Pronations-Stoßdämpfung; die Umkehrprüfung ist ein Proxy für den Pronation→Supination-Zyklus, der den Windlass-Mechanismus vorspannt. Beide dienen als Trainingsindikatoren, keine anatomischen Gelenkmessungen.
 
-Fußroll-Integral über die ersten 100 ms (Samples 0–4):
+Fußroll-Integral über die ersten 100 ms:
 
-$$\text{rollIntegral} = \left\lvert\sum_{i=0}^{4} \omega_{\text{roll},i} \times 0.02\,\text{s}\right\rvert \quad [\text{Grad}]$$
+$$\text{rollIntegral} = \left\lvert\int_{0}^{100\,\text{ms}} \omega_{\text{roll}}\,dt\right\rvert \quad [\text{Grad}]$$
 
-Abrollumkehr-Prüfung — Vorzeichenwechsel zwischen früher (Samples 0–3) und später (Samples 6–9) Phase:
+Abrollumkehr-Prüfung — Vorzeichenwechsel zwischen früher Phase (erste 80 ms) und später Phase (letzte 80 ms des Fensters):
 
-$$\text{rollReversal} = \lvert\overline{\omega}_{0-3}\rvert > 8°/\text{s} \quad\text{UND}\quad \overline{\omega}_{0-3} \cdot \overline{\omega}_{6-9} < 0$$
+$$\text{rollReversal} = \lvert\overline{\omega}_{\text{früh}}\rvert > 8°/\text{s} \quad\text{UND}\quad \overline{\omega}_{\text{früh}} \cdot \overline{\omega}_{\text{spät}} < 0$$
 
 | Bedingung | Badge | Biomechanische Interpretation |
 | :---: | :---: | :--- |
@@ -282,7 +282,7 @@ $$\text{rollReversal} = \lvert\overline{\omega}_{0-3}\rvert > 8°/\text{s} \quad
 
 Die Verzögerungsrampe misst, wie schnell das Gewicht nach dem Fußkontakt übertragen wurde — ausgedrückt als Bruchteil des aktuellen Schrittintervalls. Die Metrik passt sich dadurch automatisch an das Musiktempo an.
 
-**Berechnung:** Nach jedem Schrittauslöser wird ein 500-ms-Überwachungsfenster gestartet. Das Fenster gilt als abgeschlossen, wenn $|aZ - 1{,}0| < 0{,}15\,g$ UND $|\omega_{\text{pitch}}| < 40°/\text{s}$ für 2 aufeinanderfolgende Samples erfüllt sind.
+**Berechnung:** Nach jedem Schrittauslöser wird ein 500-ms-Überwachungsfenster gestartet. Das Fenster gilt als abgeschlossen, wenn $|aZ - 1{,}0| < 0{,}15\,g$ UND $|\omega_{\text{pitch}}| < 40°/\text{s}$ für etwa 20 ms (3 aufeinanderfolgende 10-ms-Frames) erfüllt sind; andernfalls zählt die Rampe als 500 ms.
 
 $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 
@@ -375,7 +375,7 @@ $$\theta_{\text{spät}} = \overline{\theta}_{[\lfloor n/2 \rfloor,\,n]} \quad \t
 | $\theta_{T-1} < 0°$ UND $\theta_{\text{spät}} > 0°$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, Ferse senkt sich teilweise im Post-Reset-Fenster |
 | Sonst | `BALL ONLY ⚠` (Rot) | θ blieb durchgehend negativ — Fuß blieb auf dem Ballen; typisch bei Hetzen oder unvollständigem Gewichtstransfer |
 
-**Mindestanzahl Samples:** Die Auswertung erfordert mindestens 6 Samples im Fenster (~120 ms). Wenn ein neuer Schritt auslöst, bevor das Fenster schließt, wird `anchorThetaActive` zurückgesetzt und kein Badge ausgegeben.
+**Mindestdaten:** Die Auswertung erfordert mindestens 120 ms an Samples im Fenster. Wenn ein neuer Schritt auslöst, bevor das Fenster schließt, wird `anchorThetaActive` zurückgesetzt und kein Badge ausgegeben.
 
 ---
 
@@ -401,7 +401,7 @@ $$\text{rise} = \theta_{\text{spät}} - \theta_{\text{früh}} \quad \text{(posit
 | **Ballenschritt:** $\theta_{\text{früh}} < 0°$ UND rise $> 1°$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, aber Fersenabsenken unvollständig |
 | Sonst | `FLAT-FOOT` (Gelb) | Kein eindeutiges Kontaktmuster — flache oder mehrdeutige Landung |
 
-**Mindestanzahl Samples:** Mindestens 6 Samples erforderlich (~120 ms). Ein neuer Schritt setzt `heelBallActive` zurück.
+**Mindestdaten:** Mindestens 120 ms an Samples erforderlich. Ein neuer Schritt setzt `heelBallActive` zurück.
 
 ---
 
@@ -413,7 +413,7 @@ Das `ROLL`-Badge erscheint in der Letzter-Schritt-Kachel bei **allen Trainingsle
 
 $$\text{rollVar} = \frac{\sum_{i} (\Delta g_{\text{Pitch},i})^2}{n}$$
 
-Dabei ist $\Delta g_{\text{Pitch},i}$ die Änderung des sagittalen Gyroskop-Winkels zwischen aufeinanderfolgenden Samples — hohe quadratische Varianz zeigt ruckartige, unkontrollierte Vorfuß-Absenkbewegungen an.
+Dabei ist $\Delta g_{\text{Pitch},i}$ die Änderung der sagittalen Winkelgeschwindigkeit über 20 ms, genommen bei jedem Frame des Fensters (der 20-ms-Abstand erhält die Schwellen der ursprünglichen 50-Hz-Abstimmung) — hohe quadratische Varianz zeigt ruckartige, unkontrollierte Vorfuß-Absenkbewegungen an.
 
 | Zustand | Bedingung | Farbe | Biomechanische Bedeutung |
 | :---: | :---: | :---: | :--- |
@@ -533,12 +533,12 @@ Das Solo-Training-Dashboard ist für die mobile Browser-Nutzung optimiert (Table
 * **Stabile Kachelhöhen:** Badges haben eine feste Zeilenhöhe, damit ein farbiges Emoji (z. B. `➡ FWD` auf Android) ein Badge — und damit seine Kachel — nicht höher macht. Im Querformat wird eine Kachel, deren Inhalt nicht hineinpasst, verkleinert (höchstens auf 60 %), statt die Nachbarkacheln zu überlappen.
 * **Responsives Hoch- & Querformat-Split:**
   * **Hochformat:** Vertikales Layout für die Stativ-Ansicht.
-  * **Querformat:** 2-Spalten-Ansicht (Live-Neigungsgraph links, 2×2-Metrikkacheln rechts) ohne vertikales Scrollen.
+  * **Querformat:** 2-Spalten-Ansicht ohne vertikales Scrollen: links Kamera (oben) und Live-Neigungsgraph (unten) — in ADV mit der Grounding-Kachel neben dem Graphen —, rechts die Metrikkacheln im 2×2-Raster. In ADV mit aktivem Becken- oder Torso-Sensor wechselt die rechte Seite auf drei Reihen: Becken-&-Torso-Kachel links über zwei Reihen, Doppelstand und Symmetrie rechts übereinander, Last Step über die volle Breite unten.
 * **Steuerungs-Header:**
   * `📷 CAM`: Aktiviert den WebRTC-Benutzermedien-Videostream.
   * `🔄 FLIP`: Wechselt zwischen Front- (`user`) und Rückkamera (`environment`).
   * `⛶ FULL`: Aktiviert die native Vollbild-API.
-  * `📐 ZERO`: Kalibriert statische Neigungswinkel beider Füße neu.
+  * `📐 ZERO`: Kalibriert mit einem Druck die Neutralwinkel aller Sensoren neu — Fußneigung beider Füße, Beckenneigung und Torso-Haltung.
   * `🔊 Audio`: Schaltet synthetische Web-Audio-API-Biofeedback-Töne EIN/AUS.
 
 > 📸 **[Screenshot: Solo-Dashboard mit aktivem Kamera-HUD — halbtransparente Datenkarten überlagern die Live-Körperansicht im Querformat]**
@@ -547,7 +547,7 @@ Das Solo-Training-Dashboard ist für die mobile Browser-Nutzung optimiert (Table
 
 ## 6. Becken-Metriken (Solo-Dashboard)
 
-Wenn der Beckensensor (ID 4) verbunden ist, zeigt das Solo-Dashboard sechs zusätzliche Badge-Kacheln auf Basis der Beckenkinematik. Der Sensor sitzt auf einem Gürtel am Kreuzbein und überträgt 3-Achsen-Beschleunigung (`pAx`, `pAy`, `pAz`) sowie Gier-Gyro (`pYaw`) mit 100 Hz.
+Wenn der Beckensensor (ID 4) verbunden ist, zeigt das Solo-Dashboard in der Becken-&-Torso-Kachel die Becken-Badge-Zeilen: Hip Activation ab BEG; Lateral Stability, Hip-Foot Coupling, Vertical Bounce und Pelvic Tilt ab INT; Anchor Settle und Hip Settle in ADV. Der Sensor sitzt auf einem Gürtel am Kreuzbein und überträgt 3-Achsen-Beschleunigung (`pAx`, `pAy`, `pAz`) sowie Gier-Gyro (`pYaw`) mit 100 Hz.
 
 ### gYaw-Kurve im Live-Abroll-Dynamik-Graphen
 
@@ -560,9 +560,9 @@ Eine **gestrichelte gelbe Linie** im Live-Abroll-Dynamik-Graphen zeigt die gemes
 Misst die Spitzen-Rotationsgeschwindigkeit des Beckens um die Vertikalachse — ein Proxy für aktives Hüftengagement bei jedem Schritt.
 
 **Signalverarbeitung:**
-- Gleitpuffer: `gYawAbsHistory` — 25 Samples (~0,5 s Fenster) der Beträge von `pYaw`
+- Gleitpuffer: `gYawAbsHistory` — die letzten 0,5 s der Beträge von `pYaw`
 - Spitzenwertextraktion: `gYawPeak = max(gYawAbsHistory)`
-- Exponentielle Glättung: `hipActSmoothed = hipActSmoothed × 0,9 + gYawPeak × 0,1` (τ ≈ 2 s)
+- Exponentielle Glättung: `hipActSmoothed = hipActSmoothed × 0,9 + gYawPeak × 0,1` pro 20 ms (τ ≈ 0,2 s)
 
 **Schwellenwerte (tempoabhängig):**
 
@@ -580,7 +580,7 @@ Referenzwerte bei 500 ms/Schritt (scaleFactor = 1,0): ACTIVE ≥ 60 °/s, MODERA
 
 Überwacht die seitliche Schwingung des Beckens (mediolateral).
 
-- Puffer: `aXPHistory` — 50 Samples (~1 s) der lateralen Beschleunigung `pAx`
+- Puffer: `aXPHistory` — die letzte 1 s der lateralen Beschleunigung `pAx`
 - Metrik: `aXVar = variance(aXPHistory)`
 
 | Zustand | Bedingung | Farbe |
@@ -607,7 +607,7 @@ Bewertet, ob die Beckenrotation vor dem Fußkontakt einsetzt (WCS-Ideal) oder hi
 
 Erkennt übermäßige vertikale Schwingung des Beckens — ein Zeichen für springende oder fersenbelastete Bewegung statt der geerdeten, ebenen Haltung im WCS.
 
-- Puffer: `aZPDynHistory` — 50 Samples (~1 s) von `(pAz − 1,0)` (Schwerkraft abgezogen)
+- Puffer: `aZPDynHistory` — die letzte 1 s von `(pAz − 1,0)` (Schwerkraft abgezogen)
 - Metrik: `aZVar = variance(aZPDynHistory)`
 
 | Zustand | Bedingung | Farbe |
@@ -647,7 +647,7 @@ Typische Werte: 367 ms bei 90 BPM · 400 ms bei 80 BPM · 400 ms bei 75 BPM (beg
 
 **Hintergrund des kürzeren Fensters:** Bei typischen WCS-Tempos (80–100 BPM) reichte das alte 700-ms-Fenster in den nächsten Beat hinein und erfasste die Übergangsbewegung der nächsten Figur statt des Anchor-Einschwingvorgangs. Das tempoadaptive Fenster schließt vor Count 1 der Folgephrase.
 
-**Mindest-Samples:** 3 Pelvis-Datenpunkte erforderlich (Pelvis-Sensor überträgt bei ~7–12 Hz über WLAN; ein 280–400-ms-Fenster liefert unter normalen Bedingungen 2–5 Samples).
+**Mindestdaten:** mindestens 60 ms an Becken-Samples (6 Frames). Der Beckensensor liefert 100 Frames/s, ein 280–400-ms-Fenster enthält also normalerweise 28–40 Frames; die Untergrenze greift nur nach einem Sensor-Aussetzer.
 
 Gesammelte Signale: sagittale Beckenbeschleunigung (`aSagP`), Hüftgier-Rate (`gYawP`) und laterale Beckenbeschleunigung (`aLatP`) für Hip Settle.
 
@@ -679,15 +679,17 @@ Wird am Ende des Anchor-Settle-Fensters ausgewertet. Verwendet laterale Beckenbe
 | Zustand | Bedingung | Farbe |
 | :--- | :--- | :--- |
 | HIP SETTLE ✓ | `earlyLatPeak > 0,10 g` UND `lateLatVar < 0,015` | Grün |
-| SLIGHT SETTLE | `earlyLatPeak > 0,05 g` | Gelb |
 | OVERSWING ⚠ | `earlyLatPeak > 0,30 g` UND `lateLatVar ≥ 0,015` | Gelb |
+| SLIGHT SETTLE | `earlyLatPeak > 0,05 g` | Gelb |
 | NO HIP SETTLE | `earlyLatPeak ≤ 0,05 g` | Rot |
+
+Die Zeilen werden von oben nach unten geprüft; die erste zutreffende gilt. (Das Partner-Dashboard prüft OVERSWING zuerst — siehe dessen technische Referenz.)
 
 ---
 
 ## 7. Torso- / Poise-Metriken (Solo-Dashboard)
 
-> **⚠ Provisorisch.** Der Thorax-Sensor (ID 5) und sämtliche Schwellenwerte unten sind neu und **noch nicht WCS-validiert**. Alle Zahlen sind Kalibrier-Startwerte, die über den üblichen Validierungs-Prompt-Workflow an eigenen Aufnahmen justiert werden. Nur das qualitative Verhalten steht fest; die genauen Bänder verschieben sich noch.
+> **⚠ Provisorisch.** Der Thorax-Sensor (ID 5) und sämtliche Schwellenwerte unten sind neu und **noch nicht WCS-validiert**. Alle Zahlen sind Kalibrier-Startwerte, die an eigenen Aufnahmen (CSV-Log plus Video) justiert werden. Nur das qualitative Verhalten steht fest; die genauen Bänder verschieben sich noch.
 
 Ist der Thorax-Sensor online, erscheinen vier Zeilen in der oberen linken Karte (geteilt mit den Becken-Zeilen; die Karte erscheint, sobald Becken **oder** Thorax online ist). Getragen hoch am oberen Rücken (C7–T1), montiert wie der Beckenknoten, überträgt vertikal `tA`, sagittal `tAy`, lateral `tAx` (Beschleunigung) sowie `tYaw`/`tG` (Gyro) bei 100 Hz.
 
@@ -722,7 +724,7 @@ Ist der Thorax-Sensor online, erscheinen vier Zeilen in der oberen linken Karte 
 
 ### Top-Line Quiet
 
-Horizontal-Magnitude `h = √(tAy² + tAx²)`, Varianz über `aHorizTHistory` (50 Samples ≈ 1 s). **Tempo-adaptiv**: `tlScale = 500 / max(400, stepDurationMs)` (1,0 @120 BPM, bis 1,25 bei schnellem Tempo, < 1 bei langsam) — schnelleres Tanzen toleriert mehr Fuß-Impuls-Mikrobewegung.
+Horizontal-Magnitude `h = √(tAy² + tAx²)`, Varianz über `aHorizTHistory` (letzte 1 s). **Tempo-adaptiv**: `tlScale = 500 / max(400, stepDurationMs)` (1,0 @120 BPM, bis 1,25 bei schnellem Tempo, < 1 bei langsam) — schnelleres Tanzen toleriert mehr Fuß-Impuls-Mikrobewegung.
 
 | Zustand | Bedingung | Farbe |
 | :--- | :--- | :--- |
