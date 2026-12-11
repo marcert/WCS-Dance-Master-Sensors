@@ -1428,7 +1428,7 @@
                             heelBallActive   = true;
                             heelBallFoot     = activeFoot;
                             heelBallStart    = stepAt;
-                            heelBallWindowMs = Math.min(500, Math.max(280, stepDurationMs));
+                            heelBallWindowMs = Math.min(900, Math.max(280, stepDurationMs));  // slow steps roll for up to ~900 ms
                             heelBallSamples  = footRingSince(stepAt).map(f => activeFoot === "L" ? f.thL : f.thR);
                             let hb = document.getElementById('heelBallBadge');
                             if (hb) { hb.className = 'badge'; hb.style.cssText = 'background:#1e272e;color:#8b949e;'; hb.innerText = 'MEASURING...'; }
@@ -1602,16 +1602,20 @@
                             anchorThetaActive = false;
                             let n = anchorThetaSamples.length;
                             if (n >= nFrames(120)) {
-                                let half      = Math.floor(n / 2);
-                                let earlyMean = anchorThetaAtTrigger;  // T-1 snapshot: pre-reset actual plantarflexion
-                                let qStart    = Math.max(0, n - Math.max(nFrames(60), Math.floor(n / 4)));
-                                let lateMean  = anchorThetaSamples.slice(qStart).reduce((a, b) => a + b, 0) / (n - qStart);
+                                // θ is relative to ZERO (0 = foot flat). The badge asks how much of the toe-down
+                                // contact angle the heel took back by the end of the window (measured 2026-12-11:
+                                // backward steps land at −27…−41° and come back to −14…−2° within 900 ms).
+                                let half     = Math.floor(n / 2);
+                                let contact  = Math.min(anchorThetaAtTrigger, ...anchorThetaSamples.slice(0, half));
+                                let qStart   = Math.max(0, n - Math.max(nFrames(60), Math.floor(n / 4)));
+                                let lateMean = anchorThetaSamples.slice(qStart).reduce((a, b) => a + b, 0) / (n - qStart);
+                                let back     = lateMean - contact;  // + = heel came down
                                 let bh = document.getElementById('ballHeelBadge');
                                 if (bh) {
-                                    if      (earlyMean >= 0)                 { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'HEEL-FIRST'; }
-                                    else if (earlyMean < -2 && lateMean > 3) { bh.className = 'badge badge-green';  bh.style.cssText = ''; bh.innerText = 'BALL→HEEL ✓'; }
-                                    else if (earlyMean <  0 && lateMean > 0) { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'PARTIAL ROLL'; }
-                                    else                                     { bh.className = 'badge badge-red';    bh.style.cssText = ''; bh.innerText = 'BALL ONLY ⚠'; }
+                                    if      (anchorThetaAtTrigger >= 0)                       { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'HEEL-FIRST'; }
+                                    else if (contact < -2 && back >= Math.max(3, -contact / 2)) { bh.className = 'badge badge-green';  bh.style.cssText = ''; bh.innerText = 'BALL→HEEL ✓'; }
+                                    else if (back >= Math.max(1, -contact / 5))               { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'PARTIAL ROLL'; }
+                                    else                                                      { bh.className = 'badge badge-red';    bh.style.cssText = ''; bh.innerText = 'BALL ONLY ⚠'; }
                                 }
                             }
                         }
@@ -1625,21 +1629,27 @@
                             heelBallActive = false;
                             let n = heelBallSamples.length;
                             if (n >= nFrames(120)) {
-                                let half      = Math.floor(n / 2);
-                                let earlyMean = heelBallSamples.slice(0, half).reduce((a, b) => a + b, 0) / half;
-                                let lateMean  = heelBallSamples.slice(half).reduce((a, b) => a + b, 0) / (n - half);
-                                let drop = earlyMean - lateMean;   // positive = θ dropped (heel → ball)
-                                let rise = lateMean - earlyMean;   // positive = θ rose   (ball → heel)
+                                // Contact angle = highest (heel lead) / lowest (ball lead) θ in the first half; the
+                                // badge asks how much of it is gone by the end of the window (last quarter, ≥ 60 ms).
+                                // Measured 2026-12-11, slow heel steps: θ stays at +12…+28° for ~500 ms and is
+                                // back near 0° after 600–900 ms.
+                                let half     = Math.floor(n / 2);
+                                let first    = heelBallSamples.slice(0, half);
+                                let hi       = Math.max(...first), lo = Math.min(...first);
+                                let qStart   = Math.max(0, n - Math.max(nFrames(60), Math.floor(n / 4)));
+                                let lateMean = heelBallSamples.slice(qStart).reduce((a, b) => a + b, 0) / (n - qStart);
+                                let drop = hi - lateMean;   // positive = θ dropped (heel → ball)
+                                let rise = lateMean - lo;   // positive = θ rose   (ball → heel)
                                 let hb = document.getElementById('heelBallBadge');
                                 if (hb) {
                                     // Heel-lead forward step
-                                    if      (earlyMean >  2 && drop >  3) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'HEEL→BALL ✓'; }
-                                    else if (earlyMean >  0 && drop >  1) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
-                                    else if (earlyMean >  2)              { hb.className = 'badge badge-red';    hb.style.cssText = ''; hb.innerText = 'HEEL STUCK ⚠'; }
+                                    if      (hi >  2 && drop >= Math.max(3,  hi / 2)) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'HEEL→BALL ✓'; }
+                                    else if (hi >  2 && drop >= Math.max(1,  hi / 5)) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
+                                    else if (hi >  2)                                 { hb.className = 'badge badge-red';    hb.style.cssText = ''; hb.innerText = 'HEEL STUCK ⚠'; }
                                     // Ball-lead forward step
-                                    else if (earlyMean < -2 && rise >  3) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'TOE→HEEL ✓'; }
-                                    else if (earlyMean <  0 && rise >  1) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
-                                    else                                  { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'FLAT-FOOT'; }
+                                    else if (lo < -2 && rise >= Math.max(3, -lo / 2)) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'TOE→HEEL ✓'; }
+                                    else if (lo < -2 && rise >= Math.max(1, -lo / 5)) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
+                                    else                                              { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'FLAT-FOOT'; }
                                 }
                             }
                         }
