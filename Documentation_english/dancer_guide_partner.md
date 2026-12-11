@@ -223,7 +223,7 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 > **Transition-based alerts:** `LATERAL SWAY` and `BOUNCY` fire only when the badge first enters the red state — not on every frame. The alert re-arms once the badge returns to yellow or green.
 
-> **Low battery:** If a battery is at 20 % or less, a blinking bar at the top shows `⚡ AKKU SCHWACH` ("battery low") with the unit and its percentage.
+> **Low battery:** If a battery is at 20 % or less, a blinking bar at the top shows `⚡ LOW BATTERY` with the unit and its percentage.
 
 ---
 
@@ -260,7 +260,7 @@ The **Hip-Foot Coupling** badge fires on each step. Consistent `HIP LAGS` means 
 
 ### Anchor quality under pressure
 
-After each anchor (at least two backward steps in a row, e.g. the triple at 5&6), the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
+After each anchor, the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
 
 > **Partner context:** The ANCHORED threshold on the partner view (≥42) is lower than on the solo view (≥50). Sustained connection tension keeps the pelvis under slight residual load, so a true "zero-motion" anchor is physically impossible while the connection is live — the lower bar reflects this.
 

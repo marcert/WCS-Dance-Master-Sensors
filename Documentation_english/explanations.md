@@ -112,7 +112,7 @@ $$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35
 * **yawDampScore** = `clamp((mean|gYaw|_early − mean|gYaw|_late) / 25, 0, 1)` — yaw damping: rotation stops after landing
 * **stabilScore** = `max(0, 1 − var(|gYaw|_late) / 400)` — late-phase stability
 
-"Early" and "late" are the two halves of the sample window. The score is computed only when at least two backward steps fell into the window (an anchor triple); otherwise the badge returns to `— ANCHOR`. The solo page differs: it needs one backward step, uses RMS ratios for decelScore and yawDampScore (see [solo_explanations.md](solo_explanations.md) §6), and its ANCHORED threshold is 50 instead of 42.
+"Early" and "late" are the two halves of the sample window. As on the solo page, one detected backward step is enough to start and evaluate the window — flat anchor steps are often not classed as backward, so requiring two would miss many anchors. The solo page differs in the score: it uses RMS ratios for decelScore and yawDampScore (see [solo_explanations.md](solo_explanations.md) §6), and its ANCHORED threshold is 50 instead of 42.
 
 ---
 

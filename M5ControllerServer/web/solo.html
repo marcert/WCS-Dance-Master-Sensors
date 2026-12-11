@@ -359,7 +359,7 @@
 <body>
 
         <video id="camera-feed" autoplay playsinline></video>
-        <div id="battWarnDiv">⚡ AKKU SCHWACH</div>
+        <div id="battWarnDiv">⚡ LOW BATTERY</div>
 
                 <header>
             <h1>🕺 WCS Solo-Training Dashboard</h1>
@@ -872,7 +872,7 @@
                       if (thoraxOk&& (data.tBatt??0) > 0 && data.tBatt <= BATT_WARN) warns.push('Thorax ' + data.tBatt + '%');
                       if (data.hOk && (data.hBatt??0) > 0 && data.hBatt <= BATT_WARN) warns.push('Hand ' + data.hBatt + '%');
                       let wDiv = document.getElementById('battWarnDiv');
-                      if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ AKKU SCHWACH: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
+                      if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ LOW BATTERY: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
                     }
 
                     // Sensor-lost alert: play descending tone on offline transition
@@ -1412,7 +1412,7 @@
                             }
                             // after bwd>=2 (beat6 done) or after 2000ms: ignore, let timer evaluate
                         }
-                        // Only a clear FORWARD step force-evaluates (≥2 bwd) or cancels (<2 bwd)
+                        // Only a clear FORWARD step force-evaluates (≥1 bwd) or cancels (no bwd yet)
                         if (anchorSettleActive && pelvicOk && activeDirection === "FORWARD") {
                             if (anchorSettleBwdCount >= 1) {
                                 anchorSettleLastTrigger = 0; // forces evaluation on next setInterval tick

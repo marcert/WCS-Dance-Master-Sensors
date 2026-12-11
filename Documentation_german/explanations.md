@@ -112,7 +112,7 @@ $$\text{score} = \text{decelScore} \times 0{,}35 + \text{yawDampScore} \times 0{
 * **yawDampScore** = `clamp((Mittel|gYaw|_früh − Mittel|gYaw|_spät) / 25, 0, 1)` — Yaw-Dämpfung: die Rotation stoppt nach der Landung
 * **stabilScore** = `max(0, 1 − Var(|gYaw|_spät) / 400)` — Spät-Phasen-Stabilität
 
-„Früh“ und „spät“ sind die beiden Hälften des Sample-Fensters. Der Score wird nur berechnet, wenn mindestens zwei Rückwärtsschritte ins Fenster fielen (ein Anker-Triple); sonst springt das Badge auf `— ANCHOR` zurück. Die Solo-Seite weicht ab: Ihr reicht ein Rückwärtsschritt, sie nutzt für decelScore und yawDampScore RMS-Verhältnisse (siehe [solo_explanations.md](solo_explanations.md) §6), und ihre ANCHORED-Schwelle liegt bei 50 statt 42.
+„Früh“ und „spät“ sind die beiden Hälften des Sample-Fensters. Wie auf der Solo-Seite reicht ein erkannter Rückwärtsschritt, um das Fenster zu starten und auszuwerten — flache Ankerschritte werden oft nicht als rückwärts erkannt, zwei zu verlangen würde viele Anker verpassen. Beim Score weicht die Solo-Seite ab: Sie nutzt für decelScore und yawDampScore RMS-Verhältnisse (siehe [solo_explanations.md](solo_explanations.md) §6), und ihre ANCHORED-Schwelle liegt bei 50 statt 42.
 
 ---
 

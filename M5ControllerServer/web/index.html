@@ -143,7 +143,7 @@
 <body>
 
     <video id="camera-feed" autoplay playsinline></video>
-    <div id="battWarnDiv">⚡ AKKU SCHWACH</div>
+    <div id="battWarnDiv">⚡ LOW BATTERY</div>
 
     <div id="header-container">
         <div id="wert">0 g</div>
@@ -378,7 +378,7 @@
     let aZPDynHistory  = new Array(nFrames(1000)).fill(0);
     let gYawTimedBuf   = [];
     let hipActSmoothed = 0;
-    let anchorSettleActive = false, anchorSettleStartTime = 0, anchorSettleLastTrigger = 0, anchorSettleHoldUntil = 0, anchorSettleBwdCount = 0, anchorWindowMs = 500, anchorSettleWindowMs = 700;
+    let anchorSettleActive = false, anchorSettleStartTime = 0, anchorSettleLastTrigger = 0, anchorSettleHoldUntil = 0, anchorSettleBwdCount = 0, anchorSettleWindowMs = 700;
     let anchorSettleSamples = { aYP: [], gYawP: [], aLatP: [] };
 
     // -- audio --
@@ -463,7 +463,7 @@
                   if (targetPOk  && (data.pBatt??0) > 0 && data.pBatt <= BATT_WARN) warns.push('Pelvis ' + data.pBatt + '%');
                   if (targetHOk  && (data.hBatt??0) > 0 && data.hBatt <= BATT_WARN) warns.push('Hand ' + data.hBatt + '%');
                   let wDiv = document.getElementById('battWarnDiv');
-                  if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ AKKU SCHWACH: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
+                  if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ LOW BATTERY: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
                 }
     }
 
@@ -705,7 +705,7 @@
                     anchorSettleLastTrigger = now;
                 }
             }
-            // Only a clear FORWARD step force-evaluates (≥2 bwd) or cancels (<2 bwd)
+            // Only a clear FORWARD step force-evaluates (≥1 bwd) or cancels (no bwd yet)
             if (anchorSettleActive && targetPOk && activeDir === "FORWARD") {
                 if (anchorSettleBwdCount >= 1) {
                     anchorSettleLastTrigger = 0; // forces evaluation on next setInterval tick
@@ -720,7 +720,6 @@
             if (activeDir === "BACKWARD" && now >= anchorSettleHoldUntil) {
                 if (!anchorSettleActive) {
                     anchorSettleActive = true; anchorSettleStartTime = now;
-                    anchorWindowMs = Math.min(500, Math.max(280, stepDurationMs));
                     anchorSettleSamples = { aYP: [], gYawP: [], aLatP: [] };
                     anchorSettleBwdCount = 0;
                 }
@@ -863,7 +862,7 @@
         // Timer evaluation outside pelvicOk — survives brief sensor dropouts
         if (anchorSettleActive && now - anchorSettleLastTrigger >= anchorSettleWindowMs) {
             anchorSettleActive = false;
-            if (anchorSettleBwdCount >= 2) {
+            if (anchorSettleBwdCount >= 1) {   // same as solo: one backward step is enough (flat anchor steps are often not classed BACKWARD)
                 let n = anchorSettleSamples.aYP.length;
                 if (n >= nFrames(60)) {
                     let half = Math.floor(n/2);

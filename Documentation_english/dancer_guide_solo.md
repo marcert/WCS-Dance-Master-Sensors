@@ -25,7 +25,7 @@
 
 > **Sensor displays go dark after 30 s** to save battery — the sensor keeps sending. Press the front button to see channel and battery again. The battery % is averaged over about a minute: it only goes down while you dance and jumps up only on the charger.
 
-> **Warnings:** If a foot sensor drops out, the dashboard plays two falling tones — once you have switched the audio on, even if you mute the beeps again. If a battery is at 20 % or less, a blinking bar at the top shows `⚡ AKKU SCHWACH` ("battery low") with the unit and its percentage.
+> **Warnings:** If a foot sensor drops out, the dashboard plays two falling tones — once you have switched the audio on, even if you mute the beeps again. If a battery is at 20 % or less, a blinking bar at the top shows `⚡ LOW BATTERY` with the unit and its percentage.
 
 ---
 

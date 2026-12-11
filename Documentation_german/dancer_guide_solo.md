@@ -25,7 +25,7 @@
 
 > **Die Sensor-Displays gehen nach 30 s aus**, um Akku zu sparen — der Sensor sendet weiter. Ein Druck auf die vordere Taste zeigt Kanal und Akku wieder an. Der Akku-Wert wird über etwa eine Minute gemittelt: Beim Tanzen sinkt er nur, nach oben springt er nur am Ladegerät.
 
-> **Warnungen:** Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne — sobald du den Ton einmal eingeschaltet hast, auch wenn du die Biofeedback-Töne wieder stumm schaltest. Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ AKKU SCHWACH` mit dem Gerät und seinem Prozentwert.
+> **Warnungen:** Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne — sobald du den Ton einmal eingeschaltet hast, auch wenn du die Biofeedback-Töne wieder stumm schaltest. Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert.
 
 ---
 
