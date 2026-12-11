@@ -16,7 +16,7 @@
 3. **Hold your phone or tablet in your hand** in front of you in **landscape** so you can glance at the badges between steps. *(Prefer the camera overlay? Prop it on a tripod at eye level facing you instead.)*
 4. **Open the Solo Dashboard** in your browser (`http://192.168.4.1/solo` on the M5 hotspot, or the home WiFi IP shown on the M5 display).
 5. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
-6. **Put on your dance shoes** before the next step.
+6. **Put on your dance shoes and clip on the foot sensors:** one on the laces of each shoe — `FOOT: LEFT` (blue screen) on the left shoe, `FOOT: RIGHT` (red screen) on the right — display up, button toward the toes. Both sit the same way round.
 7. **Stand still in your natural dance stance** — feet flat on the floor. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
 8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert.
 9. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.

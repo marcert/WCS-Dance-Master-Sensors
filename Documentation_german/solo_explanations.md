@@ -16,7 +16,7 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
  +--------------------------+           +--------------------------+
  |  Linker Fußsensor (ID 1) |           | Rechter Fußsensor (ID 2) |
  |  M5Stick S3 @ 100 Hz     |           | M5Stick S3 @ 100 Hz      |
- |  Invertierte aY-Montage  |           | Standard-Montage         |
+ |  Auf Schnürung, Taste→Zeh|           | Auf Schnürung, Taste→Zeh |
  +------------+-------------+           +------------+-------------+
               |                                      |
               +-----------------+  +-----------------+
@@ -37,6 +37,7 @@ Das Solo-Training-System arbeitet als hochfrequenter biomechanischer Feedback-Kr
 ```
 
 * **Fußknoten (IDs 1 & 2):** M5Stick-S3-Einheiten mit 6-Achsen-IMUs (Inertial Measurement Units, BMI270 / MPU6886). Die Firmware tastet in einem festen **100-Hz-Takt (10 ms)** ab — der Ausgaberate des BMI270-Beschleunigungssensors, wie M5Unified ihn konfiguriert — und sendet 2 Samples pro ESP-NOW-Paket (Protokoll v2, `shared/wcs_protocol.h`). Der Master reicht jedes Sample an das Dashboard weiter (100-Hz-Frames, siehe Zentrale Master-Einheit) und prüft jedes Sample auf den Aufprall-Alarm.
+  **Montage:** beide Füße gleich herum — auf die Schnürung geklemmt, Display nach oben, Taste Richtung Zehen (keine gespiegelte Seite). Die Firmware dreht die IMU-Achsen in ein Fuß-Koordinatensystem: `lG`/`rG` = Neigungsrate (+ = Zehen hoch), `lGr`/`rGr` = Rollrate, `lAy`/`rAy` = Beschleunigung Richtung Zehen, `lA`/`rA` = Beschleunigung aus dem Rist heraus. Weil der Rist schräg ist, steht ein ruhender Sensor um etwa 30–40° geneigt; `📐 ZERO` nimmt diese Neigung heraus (siehe §2B).
 * **Beckenknoten (ID 4, optional):** Gleiche Hardware, am Kreuzbein auf einem Gürtel getragen. Überträgt 3-Achsen-Beschleunigung (`pA`, `pAy`, `pAx`) und Gier-Gyro (`pYaw`, `pG`) bei 100 Hz. Ermöglicht Hüftaktivierung, seitliche Stabilität, Hüft-Fuß-Kopplung, vertikales Hüpfen, Beckenneigung, Anchor Settle und Hip Settle. Fehlt der Sensor, arbeitet das Dashboard normal ohne Beckenkarten.
 * **Thoraxknoten (ID 5, optional):** Gleiche Hardware, hoch am oberen Rücken (C7–T1) getragen, identisch montiert und achsen-gemappt wie der Beckenknoten. Überträgt `tA`/`tAy`/`tAx`-Beschleunigung und `tYaw`/`tG`-Gyro bei 100 Hz. Ermöglicht die Oberkörper-Poise-Metriken (§7). **Provisorisch — noch nicht WCS-validiert.** Fehlt der Sensor, sind die Torso-Zeilen ausgeblendet.
 * **Zentrale Master-Einheit:** Aggregiert ESP-NOW-Streams und liefert JSON-Datenpakete (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optional `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) an den Browser: alle 20 ms einen Snapshot über den WebSocket `/ws`, jeweils mit Master-Zeitstempel (`ms`) und Zähler (`seq`). Jedes Sample bekommt den Zeitpunkt, zu dem es gemessen wurde (Sensoruhr auf die Master-Uhr umgerechnet), und alle Sensoren werden auf ein gemeinsames 10-ms-Raster gelegt: Jeder Snapshot enthält die **100-Hz-Frames** seit dem vorherigen (`f0` = Master-Zeit des ersten Frames, `f` = 20 Werte pro Frame). Ein Frame wird 40 ms nach seinem Zeitpunkt gebaut, damit verspätete Pakete noch hineinkommen; die Zähler `hdL`… (Frames, die den vorherigen Wert halten mussten) und `dpL`… (verworfene Samples) zeigen, wie oft das nicht klappt. Das Dashboard führt pro Frame einen Verarbeitungsschritt aus. Seine Konstanten wurden auf den früheren 50-Hz-Schritt (20 ms) abgestimmt und so umgerechnet, dass sie zeitlich gleich wirken (Fensterlängen in ms, IIR-Gewichte pro 20 ms, Sample-Differenzen über 20 ms). Der Endpunkt `/data` liefert die neuesten Werte auf Anfrage.
@@ -85,24 +86,24 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
 > **Messtechnischer Hinweis:** θ misst die sagittale Neigung des *Fußsegments* relativ zur Schwerkraft (Fußneigungswinkel), nicht den anatomischen Sprunggelenk- (Talokruralgelenk-)Winkel. Der anatomische Sprunggelenkwinkel würde einen zweiten Sensor am Schienbein erfordern. Aussagen wie „Dorsalflexion" beziehen sich im Folgenden auf die Fußsegment-Interpretation.
 
 1. **Komplementärfilter-Neigungswinkel ($\theta_{\text{raw}}$) (Complementary Filter):**
-   Gyro und Beschleunigungsmesser werden mit α = 0,94 pro 20 ms (≈ 0,97 pro 10-ms-Frame) fusioniert. Der T-1-Schnappschuss (20 ms *vor* dem Auslöseimpuls aufgenommen) schützt die θ-Schätzung vor Aufprallverzerrungen — höhere α-Werte wurden getestet, verursachten jedoch dθ-Kompression und Gyro-Spike-Artefakte. Der Beschleunigungsreferenzwinkel unterscheidet sich je nach Sensor aufgrund der physischen Montage:
+   Gyro und Beschleunigungsmesser werden mit α = 0,94 pro 20 ms (≈ 0,97 pro 10-ms-Frame) fusioniert. Der T-1-Schnappschuss (20 ms *vor* der Landung) schützt die θ-Schätzung vor Aufprallverzerrungen — höhere α-Werte wurden getestet, verursachten jedoch dθ-Kompression und Gyro-Spike-Artefakte. Beide Füße verwenden dieselbe Formel (gleiche Montage, keine gespiegelte Seite; `FootSensor` in `common.js`):
 
-   | Sensor | Beschleunigungsreferenz | Grund |
-   | :--- | :--- | :--- |
-   | Rechts (ID 2) | $\theta_{\text{accel}} = \text{atan2}(aY_R,\  aZ_R)$ | Standardausrichtung |
-   | Links (ID 1) | $\theta_{\text{accel}} = \text{atan2}(-aY_L,\  aZ_L)$ | aY-Achse durch Montage physisch invertiert |
+   $$\theta_{\text{accel}} = \text{atan2}(aY,\ aZ)$$
 
    $$\theta_{\text{raw}}(t) = \alpha \cdot \bigl(\theta_{\text{raw}}(t-\Delta t) + \omega_{\text{pitch}} \cdot \Delta t\bigr) + (1-\alpha) \cdot \theta_{\text{accel}}, \quad \alpha = 0.94$$
 
-   **T-1-Schnappschuss für Schrittklassifikation:** Zum Zeitpunkt des Aufpralls wird der Winkel vom *vorherigen Frame* (T-1) verwendet — nicht der Momentanwert. Der aZ > 0,92–0,95 g-Auslöser (tempo-adaptiv) feuert nach teilweiser Gewichtsbelastung, wenn das Abrollen bereits begonnen hat; der T-1-Frame erfasst die Fußausrichtung vor dem Kontakt, bevor Verzerrungen auftreten.
+   $\omega_{\text{pitch}}$ ist die Neigungsrate `lG`/`rG`, positiv = Zehen hoch. Vor Dezember 2026 las das Dashboard für die Schnürungs-Montage die falsche Gyro-Achse und spiegelte den linken Fuß; beides ist behoben (Achsen-Mapping in der Firmware, siehe §1).
+
+   **T-1-Schnappschuss für Schrittklassifikation:** Für einen Schritt zählt der Winkel 20 ms *vor der Landung* — nicht der Wert in dem Moment, in dem der Schritt gemeldet wird. Die Landeerkennung (§4) meldet eine Landung etwa 100 ms, nachdem sie passiert ist; die Schrittfenster beginnen dann zur Landezeit und werden aus einem kurzen Puffer der letzten Frames nachgefüllt.
 
 2. **Nullpunkt-Tarierung ($\theta_{\text{calibrated}}$):**
-   Zur Anpassung individueller Schuhabsatz-Neigungen erfasst der `📐 ZERO`-Button statische Montageversätze ($\text{leftMountOffset}$, $\text{rightMountOffset}$):
-   $$\theta = \theta_{\text{raw}} - \text{mountOffset}$$
+   Auf der Schnürung sitzt der Sensor auf dem schrägen Rist, ein flacher Fuß zeigt daher etwa 30–40° (je nach Schuh). Der `📐 ZERO`-Button speichert den aktuellen Beschleunigungswinkel jedes Fußes als Offset:
+   $$\theta = \theta_{\text{raw}} - \text{offset}$$
+   Bis ZERO gedrückt wird, setzt die erste halbe Sekunde Stillstehen (|ω| < 12 °/s, |a| höchstens 0,06 g von 1 g entfernt) den Offset einmalig; davor gilt ein typischer Wert von −33°. Die Beschleunigungen werden außerdem um den Offset in ein Fuß-flach-System zurückgedreht ($aZ \approx \cos\theta$, $aY \approx \sin\theta$, also 1 g / 0 g bei flachem Fuß); die Stand-, Belastungs- und Push-Schwellen unten verwenden dieses System.
 
 3. **Richtungsanzeige & Landungsqualitäts-Badge:**
 
-   **Messtechnische Einschränkung:** Messungen (n=15 Rückwärtsschritte im Flat-Walk, inklusive Beckensensor) zeigen, dass WCS-Rückwärtsschritte im Flat-Walk konsistent bei θ = +2° bis +9° landen — identisch mit der mehrdeutigen Zone. Weder der dθ-Neigungstrend noch die sagittale Beckenbeschleunigung (durchschnittlicher Richtungsunterschied < 0,03 g über alle Achsen) können in diesem Bereich zuverlässig zwischen Rückwärts und Vorwärts unterscheiden. Das Richtungs-Badge wird daher nur angezeigt, wenn θ eindeutige physikalische Evidenz liefert:
+   **Gemessen (Dezember 2026, Landeerkennung, 10 Fersenschritte vorwärts und 10 Schritte rückwärts):** Vorwärtsschritte landeten bei θ = +11° bis +23°, Rückwärtsschritte bei θ = −27° bis −41°; FWD/BWD war bei jedem erkannten Schritt eindeutig. Eine frühere Messung hatte Rückwärtsschritte im Flat-Walk bei θ = +2° bis +9° gefunden; sie nutzte die falsche Gyro-Achse und einen Auslöser, der beim Abdruck feuerte, und gilt nicht mehr. Sehr flache Schritte landen weiterhin zwischen −6° und +6°, wo θ nichts über die Richtung aussagt. Das Richtungs-Badge wird daher nur angezeigt, wenn θ eindeutige physikalische Evidenz liefert:
 
    | θ bei T-1 | Richtungs-Badge |
    | :---: | :--- |
@@ -117,19 +118,21 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
    Das Strike-Badge bewertet *wie* der Fuß gelandet ist, unabhängig von der Richtung. Dies ist für Vorwärts- und Rückwärtsschritte gleichermaßen nützlich: `SOFT ✓` bei θ ≈ 0° zeigt einen kontrollierten Rückwärtsschritt an; `HARD IMPACT ⚠` bei θ ≈ 0° bedeutet, dass der Tänzer auf den Fuß gefallen ist.
 
    Jerk-Schwellenwerte:
-   - **HART:** J > 130 g/s (intern > 520)
-   - **MODERAT:** 55 g/s < J ≤ 130 g/s (intern 220–520)
+   - **HART:** J > 100 g/s (intern > 400)
+   - **MODERAT:** 55 g/s < J ≤ 100 g/s (intern 220–400)
    - **WEICH:** J ≤ 55 g/s (intern ≤ 220)
+
+   Die Konstanten heißen `IMPACT_HARD_GS` und `IMPACT_MODERATE_GS` (in `common.js`). Normale Landungen, gemessen im Dezember 2026: Ferse zuerst 10–30 g/s, Zehen zuerst 10–40 g/s. **100 g/s ist eine erste Schätzung** für einen bewussten Slam und muss mit einer Aufnahme echter Slams noch geprüft werden.
 
    | θ-Zone | Jerk | Badge | Bedeutung |
    | :---: | :---: | :--- | :--- |
-   | ≥ +6° (Ferse) | ≤ 130 g/s | `HEEL STRIKE ✓` (Grün) | Saubere Fersenlandung — korrekte Vorwärtstechnik |
-   | ≥ +6° (Ferse) | > 130 g/s | `HEEL SLAM ⚠` (Rot) | Fersenkontakt, aber zu abrupt — mit Knie/Knöchel abfedern |
-   | < −6° (Zehe) | ≤ 130 g/s | `TOE-FIRST ✓` (Grün) | Kontrollierter Zehenerstkontakt — korrekt für tiefe Rückwärtsschritte oder Ball-Steps |
-   | < −6° (Zehe) | > 130 g/s | `TOE JAM ⚠` (Rot) | Zehenkontakt zu hart |
+   | ≥ +6° (Ferse) | ≤ 100 g/s | `HEEL STRIKE ✓` (Grün) | Saubere Fersenlandung — korrekte Vorwärtstechnik |
+   | ≥ +6° (Ferse) | > 100 g/s | `HEEL SLAM ⚠` (Rot) | Fersenkontakt, aber zu abrupt — mit Knie/Knöchel abfedern |
+   | < −6° (Zehe) | ≤ 100 g/s | `TOE-FIRST ✓` (Grün) | Kontrollierter Zehenerstkontakt — korrekt für tiefe Rückwärtsschritte oder Ball-Steps |
+   | < −6° (Zehe) | > 100 g/s | `TOE JAM ⚠` (Rot) | Zehenkontakt zu hart |
    | −6° bis +5° (mehrdeutig) | ≤ 55 g/s | `SOFT ✓` (Grün) | Kontrollierte Landung — gute Qualität unabhängig von der Richtung |
-   | −6° bis +5° (mehrdeutig) | 55–130 g/s | `MODERATE` (Gelb) | Akzeptabel; Aufprall reduzieren |
-   | −6° bis +5° (mehrdeutig) | > 130 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 500-Hz-Klick aus |
+   | −6° bis +5° (mehrdeutig) | 55–100 g/s | `MODERATE` (Gelb) | Akzeptabel; Aufprall reduzieren |
+   | −6° bis +5° (mehrdeutig) | > 100 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 500-Hz-Klick aus |
 
    * **BRUSH+HEEL-Neuklassifikation (200-ms-Fenster):** Wenn eine Landung in der mehrdeutigen Zone innerhalb von 200 ms von einem zweiten aZ > 1,05 g-Peak mit accelAngle > 8° am gleichen Fuß gefolgt wird, wird das Badge zu `BRUSH+HEEL` (grün) aufgewertet und das Richtungs-Badge zeigt ➡ FWD.
 
@@ -144,10 +147,10 @@ WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom S
 > **Referenz:** Hicks, J.H. (1954). The mechanics of the foot. *Journal of Anatomy*, 87(4), 345–357. Freier Überblick (englisch): [Wikipedia — Windlass mechanism of the foot](https://en.wikipedia.org/wiki/Windlass_mechanism_of_the_foot).
 
 * **Erkennung — zwei komplementäre Signale:**
-  * **Momentaner Spitzenwert:** $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ UND $aY > 0.15g$ — erfasst kurze explosive Abstoßbewegungen.
-  * **Energieintegral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\ dt$ während $aY > 0.15g$, akkumuliert seit der letzten Landung, zurückgesetzt bei jedem Schrittauslöser — erfasst anhaltende Antriebe mit geringerer Amplitude, die der Spitzendetektor allein übersehen würde.
+  * **Momentaner Spitzenwert:** $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ UND $aY < -0.15g$ — erfasst kurze explosive Abstoßbewegungen.
+  * **Energieintegral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\ dt$ während $aY < -0.15g$, akkumuliert seit der letzten Landung, zurückgesetzt bei jedem Schrittauslöser — erfasst anhaltende Antriebe mit geringerer Amplitude, die der Spitzendetektor allein übersehen würde.
 
-  Das $aY > 0.15g$-Gate bestätigt die Bodenscherkraft (Translationskomponente des dritten Newtonschen Gesetzes) und unterdrückt unbelastete Schwungbein-Artefakte. Der endgültige Push-Level ist das Maximum beider Signale — entweder ein hoher Spitzenwert *oder* ein ausreichendes Integral qualifiziert als POWER PUSH.
+  $aY$ ist im Fuß-flach-System (§2B, + = Richtung Zehen). $aY < -0.15g$ heißt, der Fuß ist um etwa 9° oder mehr Zehen-nach-unten geneigt, die Ferse also angehoben: Das Gate zählt Rotation nur, solange die Ferse oben ist (Fersenheben und Abdruck), nicht bei flachem Fuß. Der endgültige Push-Level ist das Maximum beider Signale — entweder ein hoher Spitzenwert *oder* ein ausreichendes Integral qualifiziert als POWER PUSH.
 
 * **Abgestufte Rückmeldung (hält 400 ms) — richtungsabhängige optimale Schwellenwerte:**
 
@@ -166,15 +169,17 @@ WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom S
 
 ### D. Aufprall-Jerk ($J_{\text{impact}}$) & Stoßdämpfung
 
-Der Aufprall-Jerk quantifiziert die Änderungsrate der vertikalen Beschleunigung ($aZ$ in $g$) beim Schrittaufsetzen — ein Proxy dafür, wie abrupt die kinematische Kette belastet wird:
+Der Aufprall-Jerk quantifiziert, wie schnell sich die Beschleunigung des Fußes beim Schrittaufsetzen ändert — ein Proxy dafür, wie abrupt die kinematische Kette belastet wird. Er nutzt den ganzen Beschleunigungsvektor und hängt deshalb nicht von der Neigung des Fußes ab:
 
-$$J_{\text{impact}} = \left| \frac{aZ_{\text{current}} - aZ_{\text{previous}}}{\Delta t} \right| \quad [\text{g/s}]$$
+$$J(t) = \frac{\lVert \vec a(t) - \vec a(t - 20\ \text{ms}) \rVert}{20\ \text{ms}} \quad [\text{g/s}]$$
+
+$J_{\text{impact}}$ ist das größte $J$ von 50 ms vor der Landung bis zu ihrer Bestätigung 100 ms danach (ein Zehenkontakt mit anschließendem Absenken der Ferse zählt so als eine Landung). Bis Dezember 2026 war der Jerk nur die Änderung von $aZ$ im Moment des alten Auslösers.
 
 > **Einheitenhinweis:** Dieses $J$ ist in $g/\text{s}$, nicht in $N/\text{s}$ oder $\text{BW/s}$ wie in der Bodenreaktionskraft-Literatur. Die folgenden Schwellenwerte sind geräte- und algorithmusspezifische Heuristiken, keine direkten Äquivalente zu GRF-Belastungsratenstudien.
 
 * **Weiche Dämpfung ($\le 55\text{ g/s}$):** Gute Gelenkabsorption (`SOFT ✓`).
-* **Moderater Aufprall ($55\text{ bis }130\text{ g/s}$):** Erhöhter, aber normaler Schrittaufprall (`MODERATE`).
-* **Hartes Stampfen ($> 130\text{ g/s}$):** Übermäßiger Schock auf die Gelenke (`HARD IMPACT ⚠`); löst einen niederfrequenten 500-Hz-Aufprallklick aus. (Interne Skala: Badge-Grenzen bei 220 und 520 Roheinheiten = 55 und 130 g/s angezeigt nach ÷4-Skalierung.)
+* **Moderater Aufprall ($55\text{ bis }100\text{ g/s}$):** Erhöhter, aber normaler Schrittaufprall (`MODERATE`).
+* **Hartes Stampfen ($> 100\text{ g/s}$):** Übermäßiger Schock auf die Gelenke (`HARD IMPACT ⚠`); löst einen niederfrequenten 500-Hz-Aufprallklick aus. (Interne Skala: Badge-Grenzen bei 220 und 400 Roheinheiten = 55 und 100 g/s angezeigt nach ÷4-Skalierung.)
 
 ---
 
@@ -303,18 +308,18 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 
 | Metrik / Parameter | Wert / Bereich | Visuelles Badge / Zustand | Audio-Biofeedback |
 | :--- | :--- | :--- | :--- |
-| **Fersenzone — kontrolliert** | $\theta \ge +6°$, Jerk $\le 130$ g/s | `HEEL STRIKE ✓` (Grün) | Kein |
-| **Fersenzone — abrupt** | $\theta \ge +6°$, Jerk $> 130$ g/s | `HEEL SLAM ⚠` (Rot) | 500-Hz-Klick |
-| **Zehenzone — kontrolliert** | $\theta < -6°$, Jerk $\le 130$ g/s | `TOE-FIRST ✓` (Grün) | Kein |
-| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 130$ g/s | `TOE JAM ⚠` (Rot) | 500-Hz-Klick |
+| **Fersenzone — kontrolliert** | $\theta \ge +6°$, Jerk $\le 100$ g/s | `HEEL STRIKE ✓` (Grün) | Kein |
+| **Fersenzone — abrupt** | $\theta \ge +6°$, Jerk $> 100$ g/s | `HEEL SLAM ⚠` (Rot) | 500-Hz-Klick |
+| **Zehenzone — kontrolliert** | $\theta < -6°$, Jerk $\le 100$ g/s | `TOE-FIRST ✓` (Grün) | Kein |
+| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 100$ g/s | `TOE JAM ⚠` (Rot) | 500-Hz-Klick |
 | **Mehrdeutig — weich** | $-6° \le \theta < +6°$, Jerk $\le 55$ g/s | `SOFT ✓` (Grün) | Kein |
-| **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}130$ g/s | `MODERATE` (Gelb) | Kein |
-| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 130$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
+| **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}100$ g/s | `MODERATE` (Gelb) | Kein |
+| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 100$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
 | **BRUSH+HEEL-Neuklassifikation** | mehrdeutig → zweites aZ $> 1{,}05\ g$ + accelAngle $> 8°$ innerhalb 200 ms | `BRUSH+HEEL` (Grün) → ➡ FWD | Kein |
-| **Standbein-Abstoß (vorwärts, optimal)** | BACKWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
-| **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY > 0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
-| **Standbein-Abstoß (schwach)** | Beide Richtungen, $120\text{–}159/199^\circ/\text{s}$ UND $aY > 0.15g$ | `↗ PUSH` (Gelb) — hält 400 ms | Kein |
-| **Aufprall-Jerk ($J_{\text{impact}}$)** | $> 130\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
+| **Standbein-Abstoß (vorwärts, optimal)** | BACKWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ UND $aY < -0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
+| **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY < -0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
+| **Standbein-Abstoß (schwach)** | Beide Richtungen, $120\text{–}159/199^\circ/\text{s}$ UND $aY < -0.15g$ | `↗ PUSH` (Gelb) — hält 400 ms | Kein |
+| **Aufprall-Jerk ($J_{\text{impact}}$)** | $> 100\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
 | **Doppelstandphase — Optimal** | 15 % bis sluggishThr | `OPTIMAL ROLL` (Grün) | Kein |
 | **Doppelstandphase — Hetzen** | < 15 % | `HECTIC` (Gelb) | Kein |
 | **Doppelstandphase — Träge** | $> \text{sluggishThr}$ (60–80 %, tempoadaptiv) | `SLUGGISH` (Gelb) | Kein |
@@ -331,15 +336,15 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | **Sprunggelenk-Stoßdämpfung** | rollIntegral $> 4°$ (keine Umkehr) | `ANKLE FLEX` (Grün) | Kein |
 | **Sprunggelenk — moderat** | rollIntegral $1°\text{–}4°$ | `MODERATE ROLL` (Gelb) | Kein |
 | **Sprunggelenk-Steifigkeit** | rollIntegral $< 1°$ | `STIFF ANKLE` (Gelb) | Kein |
-| **Ball→Ferse — optimal** | $\theta_{T-1} < -2°$, lateMean $> 3°$ | `BALL→HEEL ✓` (Grün) | Kein |
-| **Ball→Ferse — partiell** | $\theta_{T-1} < 0°$, lateMean $> 0°$ | `PARTIAL ROLL` (Gelb) | Kein |
+| **Ball→Ferse — optimal** | $\theta_c < -2°$, back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Grün) | Kein |
+| **Ball→Ferse — partiell** | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Gelb) | Kein |
 | **Ball→Ferse — Ferse zuerst** | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Gelb) | Kein |
-| **Ball→Ferse — nur Ballen** | $\theta_{T-1} < 0°$, lateMean $\le 0°$ | `BALL ONLY ⚠` (Rot) | Kein |
-| **Ferse→Ball — optimal** | earlyMean $> 2°$, drop $> 3°$ | `HEEL→BALL ✓` (Grün) | Kein |
-| **Ferse→Ball — partiell** | earlyMean $> 0°$, drop $> 1°$ | `PARTIAL ROLL` (Gelb) | Kein |
-| **Ferse→Ball — blockiert** | earlyMean $> 2°$, drop $\le 1°$ | `HEEL STUCK ⚠` (Rot) | Kein |
-| **Zehe→Ferse — optimal (Ballensch.)** | earlyMean $< -2°$, rise $> 3°$ | `TOE→HEEL ✓` (Grün) | Kein |
-| **Zehe→Ferse — partiell (Ballensch.)** | earlyMean $< 0°$, rise $> 1°$ | `PARTIAL ROLL` (Gelb) | Kein |
+| **Ball→Ferse — nur Ballen** | keine der Zeilen darüber | `BALL ONLY ⚠` (Rot) | Kein |
+| **Ferse→Ball — optimal** | $\theta_{hi} > 2°$, drop $\ge \max(3°, \theta_{hi}/2)$ | `HEEL→BALL ✓` (Grün) | Kein |
+| **Ferse→Ball — partiell** | $\theta_{hi} > 2°$, drop $\ge \max(1°, \theta_{hi}/5)$ | `PARTIAL ROLL` (Gelb) | Kein |
+| **Ferse→Ball — blockiert** | $\theta_{hi} > 2°$, weniger drop | `HEEL STUCK ⚠` (Rot) | Kein |
+| **Zehe→Ferse — optimal (Ballensch.)** | $\theta_{lo} < -2°$, rise $\ge \max(3°, \lvert\theta_{lo}\rvert/2)$ | `TOE→HEEL ✓` (Grün) | Kein |
+| **Zehe→Ferse — partiell (Ballensch.)** | $\theta_{lo} < -2°$, rise $\ge \max(1°, \lvert\theta_{lo}\rvert/5)$ | `PARTIAL ROLL` (Gelb) | Kein |
 | **Ferse→Ball — Flachfuß** | keine der Zeilen darüber | `FLAT-FOOT` (Gelb) | Kein |
 | **Roll-Glattheit — sauber** | rollVar < 130 | `CLEAN ROLL ✓` (Grün) | Kein |
 | **Roll-Glattheit — moderat** | rollVar 130–300 | `MODERATE ROLL` (Gelb) | Kein |
@@ -365,18 +370,20 @@ Bei einem gut ausgeführten Rückwärts-Anker setzt der Fuß zunächst auf dem B
 
 **Berechnung:**
 
-Zum Zeitpunkt des Rückwärtsschritt-Auslösers wird der Fußwinkel aus T-1 (vor dem Reset) als $\theta_{T-1}$ gespeichert. Der CF-Winkel wird dann auf 0° zurückgesetzt, um Aufprallverzerrungen zu verhindern. Der Mittelwert des letzten Viertels der Post-Reset-Samples (mindestens 60 ms) ergibt $\theta_{\text{spät}}$ und repräsentiert, wo der Fuß zur Ruhe kommt:
+θ ist relativ zu `📐 ZERO` (0° = Fuß flach). Das Fenster beginnt mit der Landung. Der Kontaktwinkel $\theta_c$ ist der Wert mit den Zehen am weitesten unten aus T-1-Schnappschuss und erster Fensterhälfte; $\theta_{\text{spät}}$ ist der Mittelwert des letzten Viertels (mindestens 60 ms), wo der Fuß zur Ruhe kommt. Das Badge fragt, wie viel vom Kontaktwinkel die Ferse zurückgeholt hat:
 
-$$\theta_{T-1} = \text{Fußwinkel zum Auslösezeitpunkt, vor Reset (T-1-Snapshot)}$$
+$$\theta_c = \min\bigl(\theta_{T-1},\ \min \theta_{[0,\ \lfloor n/2 \rfloor]}\bigr) \qquad \theta_{\text{spät}} = \overline\theta_{[n-q,\ n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\ \text{ms})$$
 
-$$\theta_{\text{spät}} = \overline\theta_{[n-q,\ n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\ \text{ms}) \quad \text{(letztes Viertel des 280–900 ms Post-Reset-Fensters)}$$
+$$\text{back} = \theta_{\text{spät}} - \theta_c \quad \text{(positiv = die Ferse ist heruntergekommen)}$$
 
 | Bedingung | Badge | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
 | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Gelb) | Fuß kam flach oder Ferse-zuerst an — kein initialer Ballenkontakt |
-| $\theta_{T-1} < -2°$ UND $\theta_{\text{spät}} > 3°$ | `BALL→HEEL ✓` (Grün) | Klassische WCS-Landung: Ballen-zuerst, Ferse senkt sich — kontrollierte exzentrische Belastung |
-| $\theta_{T-1} < 0°$ UND $\theta_{\text{spät}} > 0°$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, Ferse senkt sich teilweise im Post-Reset-Fenster |
-| Sonst | `BALL ONLY ⚠` (Rot) | θ blieb durchgehend negativ — Fuß blieb auf dem Ballen; typisch bei Hetzen oder unvollständigem Gewichtstransfer |
+| $\theta_c < -2°$ UND back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Grün) | Klassische WCS-Landung: Ballen zuerst, dann kam beim Absenken der Ferse mindestens die Hälfte des Winkels zurück — kontrollierte exzentrische Belastung |
+| back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, die Ferse hat sich im Fenster nur teilweise gesenkt |
+| Sonst | `BALL ONLY ⚠` (Rot) | Der Fuß blieb auf dem Ballen, die Ferse kam kaum herunter; typisch bei Hetzen oder unvollständigem Gewichtstransfer |
+
+> **Dezember 2026:** Die alte Regel verlangte $\theta_{\text{spät}} > 3°$ und ging davon aus, dass der Winkel bei der Landung auf 0° zurückgesetzt wird. Das hat der Code nie getan; ein Fuß, der flach zur Ruhe kam, blieb bei etwa 0°, und jeder Rückwärtsschritt zeigte `BALL ONLY ⚠`. Gemessene Rückwärtsschritte landen bei −27° bis −41° und kommen innerhalb von 900 ms auf −14° bis −2° zurück; mit der neuen Regel waren alle zehn `BALL→HEEL ✓`.
 
 **Mindestdaten:** Die Auswertung erfordert mindestens 120 ms an Samples im Fenster. Wenn ein neuer Schritt auslöst, bevor das Fenster schließt, wird `anchorThetaActive` zurückgesetzt und kein Badge ausgegeben.
 
@@ -386,22 +393,22 @@ $$\theta_{\text{spät}} = \overline\theta_{[n-q,\ n]}, \quad q = \max(\lfloor n/
 
 Die Vorwärtsschritt-Rollmetrik erkennt das sagittale Sprunggelenk-Artikulationsmuster nach jedem Vorwärtsschritt. Im WCS gibt es zwei gültige Muster — Fersenschritt (Dorsalflexion beim Kontakt, θ > 0°) und Ballenschritt (Plantarflexion beim Kontakt, θ < 0°) — und das Badge identifiziert, welches vorlag und ob das Abrollen vollständig war.
 
-**Fenster:** `heelBallWindowMs = clamp(stepDurationMs, 280 ms, 500 ms)`.
+**Fenster:** `heelBallWindowMs = clamp(stepDurationMs, 280 ms, 900 ms)`, ab der Landung. (Bis Dezember 2026 lag die Obergrenze bei 500 ms. Langsame Fersenschritte bleiben etwa 500 ms bei +12° bis +28° und sind erst nach 600–900 ms wieder nahe 0°, deshalb zeigten sie alle `HEEL STUCK ⚠`.)
 
-**Berechnung:**
+**Berechnung:** Der Kontaktwinkel ist der höchste ($\theta_{hi}$, Fersenschritt) bzw. niedrigste ($\theta_{lo}$, Ballenschritt) Wert der ersten Fensterhälfte; $\theta_{\text{spät}}$ ist der Mittelwert des letzten Viertels (mindestens 60 ms). Das Badge fragt, wie viel vom Kontaktwinkel am Fensterende weg ist:
 
-$$\theta_{\text{früh}} = \overline\theta_{[0,\ \lfloor n/2 \rfloor]} \qquad \theta_{\text{spät}} = \overline\theta_{[\lfloor n/2 \rfloor,\ n]}$$
+$$\theta_{hi} = \max \theta_{[0,\ \lfloor n/2 \rfloor]} \qquad \theta_{lo} = \min \theta_{[0,\ \lfloor n/2 \rfloor]} \qquad \theta_{\text{spät}} = \overline\theta_{[n-q,\ n]}, \quad q = \max(\lfloor n/4 \rfloor,\ 60\ \text{ms})$$
 
-$$\text{drop} = \theta_{\text{früh}} - \theta_{\text{spät}} \quad \text{(positiv = θ sank = Ferse rollt zum Ballen)}$$
-$$\text{rise} = \theta_{\text{spät}} - \theta_{\text{früh}} \quad \text{(positiv = θ stieg = Ballen rollt zur Ferse)}$$
+$$\text{drop} = \theta_{hi} - \theta_{\text{spät}} \quad \text{(positiv = θ sank = Ferse rollt zum Ballen)}$$
+$$\text{rise} = \theta_{\text{spät}} - \theta_{lo} \quad \text{(positiv = θ stieg = Ballen rollt zur Ferse)}$$
 
 | Bedingung | Badge | Biomechanische Bedeutung |
 | :---: | :---: | :--- |
-| **Fersenschritt:** $\theta_{\text{früh}} > 2°$ UND drop $> 3°$ | `HEEL→BALL ✓` (Grün) | Ferse kontaktiert zuerst, Sprunggelenk rollt nach vorne ab — korrekter Fersenschritt-WCS-Gang |
-| **Fersenschritt:** $\theta_{\text{früh}} > 0°$ UND drop $> 1°$ | `PARTIAL ROLL` (Gelb) | Etwas Vorwärtsrollen vorhanden, aber unvollständig |
-| **Fersenschritt:** $\theta_{\text{früh}} > 2°$ UND drop $\le 1°$ | `HEEL STUCK ⚠` (Rot) | Ferse kontaktiert, aber Fuß blieb dorsalflektiert — blockiertes Sprunggelenk |
-| **Ballenschritt:** $\theta_{\text{früh}} < -2°$ UND rise $> 3°$ | `TOE→HEEL ✓` (Grün) | Ballen/Zehe kontaktiert zuerst, Ferse senkt sich ab — korrekter Ballenschritt (Triple Step, Coaster, Tap) |
-| **Ballenschritt:** $\theta_{\text{früh}} < 0°$ UND rise $> 1°$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, aber Fersenabsenken unvollständig |
+| **Fersenschritt:** $\theta_{hi} > 2°$ UND drop $\ge \max(3°, \theta_{hi}/2)$ | `HEEL→BALL ✓` (Grün) | Ferse kontaktiert zuerst, Sprunggelenk rollt nach vorne ab — korrekter Fersenschritt-WCS-Gang |
+| **Fersenschritt:** $\theta_{hi} > 2°$ UND drop $\ge \max(1°, \theta_{hi}/5)$ | `PARTIAL ROLL` (Gelb) | Etwas Vorwärtsrollen vorhanden, aber unvollständig |
+| **Fersenschritt:** $\theta_{hi} > 2°$, weniger drop | `HEEL STUCK ⚠` (Rot) | Ferse kontaktiert, aber Fuß blieb dorsalflektiert — blockiertes Sprunggelenk |
+| **Ballenschritt:** $\theta_{lo} < -2°$ UND rise $\ge \max(3°, \lvert\theta_{lo}\rvert/2)$ | `TOE→HEEL ✓` (Grün) | Ballen/Zehe kontaktiert zuerst, Ferse senkt sich ab — korrekter Ballenschritt (Triple Step, Coaster, Tap) |
+| **Ballenschritt:** $\theta_{lo} < -2°$ UND rise $\ge \max(1°, \lvert\theta_{lo}\rvert/5)$ | `PARTIAL ROLL` (Gelb) | Ballenkontakt vorhanden, aber Fersenabsenken unvollständig |
 | Sonst | `FLAT-FOOT` (Gelb) | Kein eindeutiges Kontaktmuster — flache oder mehrdeutige Landung |
 
 **Mindestdaten:** Mindestens 120 ms an Samples erforderlich. Ein neuer Schritt setzt `heelBallActive` zurück.
@@ -506,27 +513,26 @@ Ein **Fortschrittsbalken** in der Grounding-Kachel visualisiert den GND-Score. D
 
 ## 4. Signalfilterung & Sperrzeitkonzept (Lockout)
 
-Um falsche sekundäre Schrittauslöser durch Mikrotipps, Fußentlastungen oder Bodenschwingungen zu verhindern, führt die DSP-Pipeline (Digital Signal Processing) ein **Dreistufiges Filterungs- & Sperrzeitkonzept** aus:
+Um falsche sekundäre Schrittauslöser durch Mikrotipps, Fußentlastungen oder Bodenschwingungen zu verhindern, arbeitet die DSP-Pipeline (Digital Signal Processing) mit einem **zweistufigen Erkennungs- & Sperrzeitkonzept**:
 
-1. **Transientes Signal-Kandidaten-Sensing:**
-   Jeder Fuß qualifiziert sich unabhängig als Aufprallkandidat über ODER-Logik:
+1. **Landeerkennung pro Fuß (`FootLandingDetector` in `common.js`, gemeinsam für Solo- und Partner-Ansicht):**
+   Ein Schritt ist der Moment, in dem ein Fuß **landet**. Die Neigungsrate $\omega$ verläuft in *Keulen* — Abschnitten mit einem Vorzeichen jenseits von ±25 °/s.
+   * **Schwung:** eine Keule mit mindestens 80 °/s Spitze, die den Fuß um mindestens 25° dreht und mit einem Abheben beginnt: Sie kehrt die vorige Keule um (Fersenheben → Schwung nach vorn, Kippen auf die Ferse → Schwung zurück) oder beginnt mit einem Stoß von mindestens 10 g/s (250 ms vor bis 100 ms nach ihrem Beginn). Eine Keule, die innerhalb von 300 ms nach einer Landung beginnt, ist das Nachrollen (z. B. Ferse auf flach), kein Schwung.
+   * **Landekandidat:** das Ende eines Schwungs — ein Stoß von mindestens 8 g/s, sobald die Rate auf 40 % der Keulenspitze gefallen ist, oder die Drehung klingt aus (|ω| < 25 °/s) bzw. kehrt um.
+   * **Flacher Schritt** (kaum Neigungsdrehung, z. B. Seitschritt): ein Stoß von mindestens 20 g/s, während |ω| 300 ms lang unter 60 °/s blieb.
+   * **Bestätigung:** Ein Kandidat wird 100 ms später zur Landung, außer es beginnt in dieser Zeit eine schnelle Drehung (|ω| über max(100 °/s, Rate beim Kandidaten + 40 °/s); 60 °/s beim flachen Schritt). Diese Drehung heißt: Der Stoß war ein Abdruck in einen Schwung, keine Landung.
 
-   $$\text{Fuß-Signal} = \bigl(\lvert aZ\rvert > \theta_{\text{thr}} \quad\mathbf{UND}\quad \text{preJerk} > 2\bigr) \quad\mathbf{ODER}\quad \bigl(\lvert\omega_{\text{pitch}}\rvert > 80\ \text{deg/s} \quad\mathbf{UND}\quad \text{preJerk} > 8\bigr)$$
+   Die Landung wird mit ihrer eigenen Zeit gemeldet, mit θ 20 ms davor, dem θ-Trend davor und dem Jerk (§2D). Alle Schrittfenster (Grounding, Roll, Settle, Delay-Rampe, Ferse→Ballen, …) beginnen zur Landezeit und werden aus einem 160-ms-Puffer der letzten Frames nachgefüllt. Melden beide Füße im selben Frame eine Landung, gewinnt die frühere.
 
-   Dabei gilt $\theta_{\text{thr}} = 0{,}92\ g$ wenn $t_{\text{Schritt}} > 800\ \text{ms}$ (Trainingstempo $< 75\ \text{BPM}$), sonst $0{,}95\ g$. Das `preJerk > 2`-Gate auf dem aZ-Pfad unterdrückt langsame Standfuß-Gewichtsdrift (typischer preJerk 0,5–2), lässt aber echte Aufprallimpulse (preJerk typisch 5–30+) durch.
+   > **Warum (Dezember 2026):** Der frühere Auslöser ($|aZ| > 0{,}92$–$0{,}95\ g$ mit Jerk-Gate oder $|\omega| > 80$ °/s mit Jerk-Gate) feuerte beim Stoß am Ende des Fersenhebens vor einem Vorwärtsschritt. In diesem Moment zeigt der Fuß nach unten, deshalb erschienen Vorwärtsschritte als rückwärts, und die echte Landung etwa eine halbe Sekunde später warf der Alternierungswächter weg. In einer Testaufnahme (10 Fersenschritte vorwärts, 10 rückwärts) fand die Erkennung jeden Vorwärtsschritt und 9 von 10 Rückwärtsschritten; der fehlende war ein sehr kleiner erster Schritt (Spitze 67 °/s, 20° Drehung).
+   >
+   > **Preis:** Die Rückmeldung zu einem Schritt kommt etwa 100 ms nach der Landung.
 
-   Das `preJerk`-Gate (`|aZ_t - aZ_{t-1}| / Δt > 8`) auf dem Gyro-Pfad unterdrückt Abhebebewegungs-Artefakte. Wenn beide Füße im gleichen Frame signalisieren, wird der dominante Fuß nach maximaler Bodenreaktionskraft ausgewählt: $\text{detectedFoot} = \arg\max(|aZ_L|, |aZ_R|)$.
-
-   > **Hinweis:** Der Gyro-Pfad erkennt korrekt flache Ballenauftrittte (aZ unter Schwellenwert) über `|gPitch| > 80°/s`. Beobachteter Minimalwert preJerk in echten WCS-Schritten: **6,0** — deutlich über dem Gate von 2,0. Schrittbalance in der Praxis: L/R-Zähler bleiben bei Einzel- und Triple-Steps ausgeglichen.
-
-2. **Gegenfuß-Plausibilitätsprüfung (Phantom-Trigger-Unterdrückung):**
-   Nach der Kandidatenauswahl wird der Auslöser verworfen, wenn der erkannte Fuß $|aZ| < 0{,}90\ g$ zeigt, während der Gegenfuß $|aZ| > 1{,}1\ g$ aufweist (klar das belastete Standbein). Dadurch werden Schwungphasenartefakte eliminiert — Wischbewegungen, Bodentipps oder abrupte Abhebbewegungen, die einen hohen Jerk-Impuls ohne echte Gewichtsübertragung erzeugen. Ohne diese Prüfung kann ein kurzes Streifen des Schwungfußes ein falsches `HARD IMPACT ⚠`-Badge auslösen (Beispiel: 48 g/s Phantom-Trigger bei Sekunde 18, während der Standfuß die volle Last trug).
-
-3. **Pro-Fuß Kadenz-Adaptives Sperrzeitfenster & Alternierungswächter:**
-   * **Sperrzeitkonzept:** Das System verwaltet unabhängige Letztschritt-Zeitstempel für jedes Bein (`lastStepTimeLeft` und `lastStepTimeRight`). Wenn ein Schrittkandidat erkannt wird, prüft die Zustandsmaschine, ob die seit dem letzten Schritt *an diesem spezifischen Bein* verstrichene Zeit kleiner als das dynamische Sperrzeitfenster ist.
+2. **Pro-Fuß Kadenz-Adaptives Sperrzeitfenster & Alternierungswächter:**
+   * **Sperrzeitkonzept:** Das System verwaltet unabhängige Letztschritt-Zeitstempel für jedes Bein (`lastStepTimeLeft` und `lastStepTimeRight`). Wenn eine Landung gemeldet wird, prüft die Zustandsmaschine, ob die seit dem letzten Schritt *an diesem spezifischen Bein* verstrichene Zeit kleiner als das dynamische Sperrzeitfenster ist. Alle diese Zeiten sind Landezeiten, nicht die Zeitpunkte, zu denen die Landungen gemeldet wurden.
    * **Kadenz-Adaptives Fenster:** $t_{\text{lockout}} = \text{clamp}(t_{\text{step}} \times 0.55,\ 180\text{ ms},\ 320\text{ ms})$. Bei 120 BPM → 275 ms; bei 160 BPM → 206 ms; bei 200 BPM → 180 ms (Untergrenze).
    * **Alternierungswächter:** Schritte müssen alternieren (`Links → Rechts → Links`). Gleicher Fuß zweimal ohne Gegenfuß-Kontakt dazwischen wird als Artefakt verworfen.
-   * **Globaler Cross-Fuß-Lockout (130 ms):** Jeder Schrittauslöser — unabhängig vom Fuß — wird verworfen, wenn er innerhalb von 130 ms nach dem letzten bestätigten Schritt eintrifft. Dieser übergreifende Lockout verhindert False-Trigger des ruhenden Fußes (~0,92–0,95 g Oszillation) kurz nach einem echten Schritt: Das per-Fuß-Sperrzeitfenster des Gegenfußes ist veraltet und würde ihn nicht blockieren. `lastStepTimestamp` wird bei jedem bestätigten Schritt aktualisiert und gilt für beide Füße.
+   * **Globaler Cross-Fuß-Lockout (130 ms):** Jeder Schrittauslöser — unabhängig vom Fuß — wird verworfen, wenn er innerhalb von 130 ms nach dem letzten bestätigten Schritt eintrifft. Dieser übergreifende Lockout fängt eine falsche Landung am anderen Fuß kurz nach einem echten Schritt ab (z. B. den Stoß der echten Landung, den der Standfuß mitbekommt): Das per-Fuß-Sperrzeitfenster des Gegenfußes ist veraltet und würde ihn nicht blockieren. `lastStepTimestamp` wird bei jedem bestätigten Schritt aktualisiert und gilt für beide Füße.
 
 ---
 

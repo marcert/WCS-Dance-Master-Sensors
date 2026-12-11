@@ -16,7 +16,7 @@
 3. **Halte dein Smartphone oder Tablet in der Hand** vor dir im **Querformat**, sodass du die Badges zwischen den Schritten ablesen kannst. *(Möchtest du die Kameraüberlagerung nutzen? Dann stell es stattdessen auf ein Stativ auf Augenhöhe mit Blick auf dich.)*
 4. **Öffne das Solo-Dashboard** in deinem Browser (`http://192.168.4.1/solo` im M5-Hotspot oder die auf dem M5-Display angezeigte Heimnetz-IP).
 5. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
-6. **Ziehe deine Tanzschuhe an**, bevor du mit dem nächsten Schritt fortfährst.
+6. **Ziehe deine Tanzschuhe an und klemm die Fußsensoren an:** je einen auf die Schnürung — `FOOT: LEFT` (blauer Bildschirm) an den linken Schuh, `FOOT: RIGHT` (roter Bildschirm) an den rechten — Display nach oben, Taste Richtung Zehen. Beide sitzen gleich herum.
 7. **Steh still in deiner natürlichen Tanzstellung** — Füße flach auf dem Boden. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
 8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis.
 9. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.

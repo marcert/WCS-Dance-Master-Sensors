@@ -77,7 +77,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics
 
 ### Every session
 1. **Power on the Master Unit** first — it locks the Wi-Fi channel.
-2. **Power on the Foot Sensors** (and Hand Unit, Pelvis and Thorax Sensors if using). They scan channels 1–13 and auto-pair with the Master. A sensor that loses the Master (or was switched on first) searches again every 10 s.
+2. **Power on the Foot Sensors** (and Hand Unit, Pelvis and Thorax Sensors if using) and clip the foot sensors onto the shoe laces: blue screen left, red screen right, display up, button toward the toes. They scan channels 1–13 and auto-pair with the Master. A sensor that loses the Master (or was switched on first) searches again every 10 s.
 3. **Connect your phone or tablet** to the Master's Wi-Fi network (`M5-Dance-Master` / `12345678`, or your home Wi-Fi if configured).
 4. **Open the dashboard** in your browser:
    - Main dashboard: `http://<IP>/`
