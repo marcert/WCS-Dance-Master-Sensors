@@ -84,9 +84,11 @@ struct __attribute__((packed)) WcsTare {
 };
 
 // One IMU sample. Gyro in 0.1 °/s, accel in mg (int16: ±3276 °/s, ±32 g — the BMI270 runs at
-// ±2000 °/s and ±8 g). Field meaning per node — same as v1, the master maps it to the JSON keys:
-//   feet (IMU frame):     gyro_x = pitch rate (roll-off, gy)  gyro_roll = roll rate (gx)
-//                         accel_x/y/z = IMU ax/ay/az          → lG lGr lAx lAy lA  (r… for right)
+// ±2000 °/s and ±8 g). Field meaning per node — the master maps it to the JSON keys:
+//   feet (foot frame):    gyro_x = pitch rate (+ = toes up)   gyro_roll = roll rate
+//                         accel_y = toward the toes, accel_z = out of the instep, accel_x = lateral
+//                                                             → lG lGr lAx lAy lA  (r… for right)
+//                         (sensor on the laces; the dashboards take out the instep tilt with ZERO)
 //   pelvis/thorax (body): gyro_x = yaw rate                   gyro_roll = sagittal pitch rate
 //                         accel_z = vertical, accel_y = sagittal, accel_x = lateral
 //                                                             → pYaw pG pA pAy pAx  (t… for thorax)

@@ -351,26 +351,46 @@
     let targetLAy = 0, targetRAy = 0, targetLGr = 0, targetRGr = 0, targetLAx = 0, targetRAx = 0;
     let targetPOk = false, targetPG = 0, targetPA = 1.0, targetPAy = 0, targetPYaw = 0, targetPAx = 0;
 
-    // -- CF filter (same init as solo.html: left aY physically inverted → rest ≈ −28°) --
-    let pitchLeftAngleRaw  = -28.0, pitchRightAngleRaw =  0.0;
-    // "T-1" = CF angle 20 ms before the current frame (one tuned step); last… = one frame (10 ms) ago
-    let prevPitchLeftAngle = -28.0, prevPitchRightAngle = 0.0;
-    let lastPitchLeftAngle = -28.0, lastPitchRightAngle = 0.0;
-    let leftMountOffset    = -28.0, rightMountOffset    = 0.0;
-    let lastAccelAngleL = 0, lastAccelAngleR = 0;
+    // -- Feet: angle, ZERO offset, foot-flat accel and landing detection (FootSensor in common.js, as solo.html) --
+    const footL = new FootSensor(), footR = new FootSensor();
+    let footRing = [];                       // last frames: the delay monitor starts at the contact (back-filled)
+    const FOOT_RING_LEN = nFrames(160);
 
     // -- step detection state --
     let lastStepTimeLeft = 0, lastStepTimeRight = 0;
     let lastActiveFoot = "", stepDurationMs = 500, lastStepTimestamp = 0;
-    let thetaBufferL = [], thetaBufferR = [];
-    const THETA_BUF_LEN = nFrames(200);
     const cfWarmupUntil = Date.now() + 2000;
-    let prevAzLeft = 1.0, prevAzRight = 1.0;    // aZ one frame ago
-    let prevAzLeft2 = 1.0, prevAzRight2 = 1.0;  // aZ two frames (20 ms) ago
     // -- delay ramp monitor (tempo-normalised weight transfer timing) --
     let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
     let delayMonStartTime = 0, delayMonConsec = 0;
     const DELAY_QUIET_FRAMES = LAG + 1;  // tuned: 2 quiet samples 20 ms apart → 3 frames over the same 20 ms
+    // One frame of the delay ramp monitor (t = frame time; also replayed over footRing from the contact)
+    function delayMonFrame(t, monAz, monGy) {
+        if (delayMonActive) {
+            if (Math.abs(monAz - 1.0) < 0.08 && Math.abs(monGy) < 15) {
+                delayMonConsec++;
+            } else {
+                delayMonConsec = 0;
+            }
+            let elapsed = t - delayMonStartTime;
+            if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
+                delayMonActive = false;
+                let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
+                let ratio    = rampMs / stepDurationMs;
+                let isFwd    = (delayMonDir === "FORWARD");
+                let quickThr = isFwd ? 0.12 : 0.18;
+                let lateThr  = isFwd ? 0.38 : 0.50;
+                let dlEl = document.getElementById('p-loadBadge');
+                if (dlEl) {
+                    if (Math.abs(currentW) > 1500) {
+                        dlEl.className='p-badge p-green'; dlEl.innerText='DELAYED ✓';
+                    } else if (ratio < quickThr) { dlEl.className='p-badge p-yellow'; dlEl.innerText='QUICK'; }
+                    else if (ratio <= lateThr)   { dlEl.className='p-badge p-green';  dlEl.innerText='DELAYED ✓'; }
+                    else                          { dlEl.className='p-badge p-yellow'; dlEl.innerText='LATE'; }
+                }
+            }
+        }
+    }
 
     // -- pelvis state (identical to solo.html) --
     let gYawAbsHistory = new Array(nFrames(500)).fill(0);
@@ -473,10 +493,8 @@
     }
 
     function tareFootOffsets() {
-        leftMountOffset  = lastAccelAngleL;
-        rightMountOffset = lastAccelAngleR;
-        pitchLeftAngleRaw  = leftMountOffset;
-        pitchRightAngleRaw = rightMountOffset;
+        footL.zero();
+        footR.zero();
     }
 
     // One tick per 100 Hz frame, with the real time step from the master clock. While the stream is
@@ -618,70 +636,47 @@
         }
 
         // === STEP DETECTION (same algorithm as solo.html) ===
+        // A step = a foot LANDING (FootLandingDetector in common.js), reported ~100 ms after the contact
+        // once confirmed; stepAt = time of the contact.
         const now = sampleNow;
         const dt  = stepS;
-        let gPitchL_s = targetLG, aZL_s = targetLA, aYL_s = targetLAy;
-        let gPitchR_s = targetRG, aZR_s = targetRA, aYR_s = targetRAy;
-
-        // CF update — left aY physically inverted (same as solo.html); α=0.94 per 20 ms
-        const CF_ALPHA = 1 - emaAlpha(0.06);
-        let accelAngleL = Math.atan2(-aYL_s, aZL_s) * (180 / Math.PI);
-        let accelAngleR = Math.atan2( aYR_s, aZR_s) * (180 / Math.PI);
-        lastAccelAngleL = accelAngleL; lastAccelAngleR = accelAngleR;
-        prevPitchLeftAngle  = lastPitchLeftAngle;  lastPitchLeftAngle  = pitchLeftAngleRaw;   // T-1 = 20 ms ago
-        prevPitchRightAngle = lastPitchRightAngle; lastPitchRightAngle = pitchRightAngleRaw;
-        if (targetLOk) pitchLeftAngleRaw  = CF_ALPHA*(pitchLeftAngleRaw  + gPitchL_s*dt) + (1-CF_ALPHA)*accelAngleL;
-        if (targetROk) pitchRightAngleRaw = CF_ALPHA*(pitchRightAngleRaw + gPitchR_s*dt) + (1-CF_ALPHA)*accelAngleR;
-
-        // Theta ring buffers (θ after this frame's CF update; window for the ambiguous zone)
-        if (thetaBufferL.length >= THETA_BUF_LEN) thetaBufferL.shift();
-        thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
-        if (thetaBufferR.length >= THETA_BUF_LEN) thetaBufferR.shift();
-        thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
-        // Step trigger (same thresholds as solo.html) — aZ change over 20 ms (LAG frames) ÷ 0.005
-        let preJerkL_s = Math.abs(aZL_s - prevAzLeft2)  / 0.005;
-        let preJerkR_s = Math.abs(aZR_s - prevAzRight2) / 0.005;
-        let aZThr_s = stepDurationMs > 800 ? 0.92 : 0.95;
-        let leftSig  = targetLOk && ((Math.abs(aZL_s) > aZThr_s && preJerkL_s > 2.0) || (Math.abs(gPitchL_s) > 80 && preJerkL_s > 8));
-        let rightSig = targetROk && ((Math.abs(aZR_s) > aZThr_s && preJerkR_s > 2.0) || (Math.abs(gPitchR_s) > 80 && preJerkR_s > 8));
-        if (Date.now() < cfWarmupUntil) { leftSig = false; rightSig = false; }
+        let gPitchL_s = targetLG, gPitchR_s = targetRG;   // + = toes up
+        let landL = footL.update(targetLOk, now, dt, targetLG, targetLAx, targetLAy, targetLA);
+        let landR = footR.update(targetROk, now, dt, targetRG, targetRAx, targetRAy, targetRA);
+        let aZL_s = footL.aZf, aZR_s = footR.aZf;         // foot-flat frame: ≈ 1 g standing flat
+        if (Date.now() < cfWarmupUntil) { landL = null; landR = null; }
         let detFoot = null;
-        if      (leftSig && rightSig) detFoot = (Math.abs(aZL_s) >= Math.abs(aZR_s)) ? "L" : "R";
-        else if (leftSig)  detFoot = "L";
-        else if (rightSig) detFoot = "R";
-
-        // Opposing-foot plausibility: suppress brush/scuff phantom triggers.
-        if (detFoot === "L" && Math.abs(aZR_s) > 1.1 && Math.abs(aZL_s) < 0.90) detFoot = null;
-        if (detFoot === "R" && Math.abs(aZL_s) > 1.1 && Math.abs(aZR_s) < 0.90) detFoot = null;
+        if      (landL && landR) detFoot = (landL.ms <= landR.ms) ? "L" : "R";
+        else if (landL)  detFoot = "L";
+        else if (landR)  detFoot = "R";
+        let landing = detFoot === "L" ? landL : detFoot === "R" ? landR : null;
+        let stepAt = landing ? landing.ms : now;
 
         // Lockout + alternation guard (same as solo.html)
         let lockMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
         if (detFoot === "L") {
-            if (now - lastStepTimeLeft < lockMs) detFoot = null;
-            else { lastStepTimeLeft = now; if (lastActiveFoot === "L") detFoot = null; }
+            if (stepAt - lastStepTimeLeft < lockMs) detFoot = null;
+            else { lastStepTimeLeft = stepAt; if (lastActiveFoot === "L") detFoot = null; }
         } else if (detFoot === "R") {
-            if (now - lastStepTimeRight < lockMs) detFoot = null;
-            else { lastStepTimeRight = now; if (lastActiveFoot === "R") detFoot = null; }
+            if (stepAt - lastStepTimeRight < lockMs) detFoot = null;
+            else { lastStepTimeRight = stepAt; if (lastActiveFoot === "R") detFoot = null; }
         }
 
         if (detFoot) {
             lastActiveFoot = detFoot;
             let isLeft = detFoot === "L";
-            // T-1 snapshot (angle from frame before impact)
-            let activeTheta = Math.round((isLeft ? prevPitchLeftAngle : prevPitchRightAngle) - (isLeft ? leftMountOffset : rightMountOffset));
+            // Foot angle 20 ms before the contact (θ + = toes up)
+            let activeTheta = Math.round(landing.theta);
             activeTheta = Math.max(-45, Math.min(45, activeTheta));
             // Step duration tracking
-            let stepDur = Math.max(200, Math.min(1500, now - lastStepTimestamp));
-            lastStepTimestamp = now; stepDurationMs = stepDur;
-            // Direction: T-1 vs mount offset
-            let activeDir = (isLeft ? prevPitchLeftAngle < leftMountOffset : prevPitchRightAngle < rightMountOffset) ? "BACKWARD" : "FORWARD";
-            // Ambiguous zone override: θ trend. tBuf[len-1] = θ now, tBuf[len-j] = θ (j-1) frames ago.
-            // Tuned at 50 Hz as tBuf[len-2] − tBuf[len-9] = θ 20 ms ago minus θ 160 ms ago.
+            let stepDur = Math.max(200, Math.min(1500, stepAt - lastStepTimestamp));
+            lastStepTimestamp = stepAt; stepDurationMs = stepDur;
+            // Direction: heel first (θ ≥ 0) = forward, toes first = backward
+            let activeDir = landing.theta < 0 ? "BACKWARD" : "FORWARD";
+            // Ambiguous zone override: θ trend before the contact (see FootSensor)
             if (activeTheta > 0 && activeTheta < 10) {
-                let tBuf = isLeft ? thetaBufferL : thetaBufferR;
-                const TR_NEW = LAG + 1, TR_OLD = 8 * LAG + 1;
-                if (tBuf.length >= TR_OLD) {
-                    let trend = tBuf[tBuf.length - TR_NEW] - tBuf[tBuf.length - TR_OLD];
+                let trend = landing.trend;
+                if (trend !== null) {
                     let trendThr = activeTheta > 5 ? 0.5 : 0.8;
                     if      (trend >  trendThr) activeDir = "FORWARD";
                     else if (trend < -trendThr) activeDir = "BACKWARD";
@@ -691,7 +686,7 @@
             // Hip-Foot Coupling badge (fires on each confirmed step)
             if (targetPOk && gYawTimedBuf.length >= 3) {
                 let peak = gYawTimedBuf.reduce((a,b) => b.v > a.v ? b : a);
-                let leadMs = now - peak.t;
+                let leadMs = stepAt - peak.t;
                 let hfEl = document.getElementById('p-couplingBadge');
                 if (hfEl) {
                     if      (leadMs > 100) { hfEl.className='p-badge p-green';  hfEl.innerText='HIP LEADS'; }
@@ -701,8 +696,8 @@
             }
             // Anchor Settle — AMBIGUOUS steps extend the window only within the first 2000ms (anchor triple duration at 60BPM)
             if (anchorSettleActive && targetPOk && activeDir === "AMBIGUOUS") {
-                if (now - anchorSettleStartTime < 2000 && anchorSettleBwdCount < 2) {
-                    anchorSettleLastTrigger = now;
+                if (stepAt - anchorSettleStartTime < 2000 && anchorSettleBwdCount < 2) {
+                    anchorSettleLastTrigger = stepAt;
                 }
             }
             // Only a clear FORWARD step force-evaluates (≥1 bwd) or cancels (no bwd yet)
@@ -719,25 +714,24 @@
             // Anchor Settle trigger — start fresh on first backward step, extend deadline on each subsequent one
             if (activeDir === "BACKWARD" && now >= anchorSettleHoldUntil) {
                 if (!anchorSettleActive) {
-                    anchorSettleActive = true; anchorSettleStartTime = now;
+                    anchorSettleActive = true; anchorSettleStartTime = stepAt;
                     anchorSettleSamples = { aYP: [], gYawP: [], aLatP: [] };
                     anchorSettleBwdCount = 0;
                 }
                 anchorSettleBwdCount++;
                 anchorSettleWindowMs = Math.min(400, Math.max(280, Math.round(stepDurationMs * 0.55)));
                 if (anchorSettleBwdCount <= 2) {
-                    anchorSettleLastTrigger = now;
+                    anchorSettleLastTrigger = stepAt;
                 }
                 let ab = document.getElementById('p-anchorBadge');
                 if (ab) { ab.className='p-badge'; ab.innerText='MEASURING...'; }
                 let hse0 = document.getElementById('p-hipSettleBadge');
                 if (hse0) { hse0.className='p-badge'; hse0.style.cssText='background:#1e272e;color:#8b949e;'; hse0.innerText='MEASURING...'; }
             }
-            // Capture jerk at trigger moment (same scaling as solo.html)
-            let activeJerk_p = isLeft ? preJerkL_s : preJerkR_s;
-            // Same thresholds as solo.html: 520 = 130 g/s displayed (hard impact), 220 = 55 g/s (moderate)
-            const jerkThr    = 520;
-            const jerkThrMod = 220;
+            // Landing jerk, same scale and thresholds as solo.html (internal = 4 × g/s, see IMPACT_HARD_GS)
+            let activeJerk_p = landing.jerk * 4;
+            const jerkThr    = IMPACT_HARD_GS * 4;
+            const jerkThrMod = IMPACT_MODERATE_GS * 4;
             // Direction badge: reliable only at θ-zone extremes
             let dirEl = document.getElementById('p-dirBadge');
             let angEl = document.getElementById('p-angleVal');
@@ -765,40 +759,16 @@
             }
             // Start delay ramp monitor
             delayMonActive = true; delayMonFoot = detFoot; delayMonDir = activeDir;
-            delayMonStartTime = now; delayMonConsec = 0;
+            delayMonStartTime = stepAt; delayMonConsec = 0;
             let dlEl = document.getElementById('p-loadBadge');
             if (dlEl) { dlEl.className='p-badge'; dlEl.innerText='…'; }
+            for (const f of footRing) if (f.t >= stepAt) delayMonFrame(f.t, isLeft ? f.aZL : f.aZR, isLeft ? f.gPitchL : f.gPitchR);
         }
-        prevAzLeft2 = prevAzLeft;   prevAzLeft  = aZL_s;
-        prevAzRight2 = prevAzRight; prevAzRight = aZR_s;
+        footRing.push({ t: now, aZL: aZL_s, aZR: aZR_s, gPitchL: gPitchL_s, gPitchR: gPitchR_s });
+        if (footRing.length > FOOT_RING_LEN) footRing.shift();
 
-        // === DELAY RAMP MONITOR — tempo-normalised weight transfer timing ===
-        if (delayMonActive) {
-            let monAz = delayMonFoot === "L" ? aZL_s : aZR_s;
-            let monGy = delayMonFoot === "L" ? gPitchL_s : gPitchR_s;
-            if (Math.abs(monAz - 1.0) < 0.08 && Math.abs(monGy) < 15) {
-                delayMonConsec++;
-            } else {
-                delayMonConsec = 0;
-            }
-            let elapsed = now - delayMonStartTime;
-            if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
-                delayMonActive = false;
-                let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
-                let ratio    = rampMs / stepDurationMs;
-                let isFwd    = (delayMonDir === "FORWARD");
-                let quickThr = isFwd ? 0.12 : 0.18;
-                let lateThr  = isFwd ? 0.38 : 0.50;
-                let dlEl = document.getElementById('p-loadBadge');
-                if (dlEl) {
-                    if (Math.abs(currentW) > 1500) {
-                        dlEl.className='p-badge p-green'; dlEl.innerText='DELAYED ✓';
-                    } else if (ratio < quickThr) { dlEl.className='p-badge p-yellow'; dlEl.innerText='QUICK'; }
-                    else if (ratio <= lateThr)   { dlEl.className='p-badge p-green';  dlEl.innerText='DELAYED ✓'; }
-                    else                          { dlEl.className='p-badge p-yellow'; dlEl.innerText='LATE'; }
-                }
-            }
-        }
+        // === DELAY RAMP MONITOR — tempo-normalised weight transfer timing (see delayMonFrame) ===
+        if (delayMonActive) delayMonFrame(now, delayMonFoot === "L" ? aZL_s : aZR_s, delayMonFoot === "L" ? gPitchL_s : gPitchR_s);
 
         // === PELVIS METRICS (all 5 — same thresholds as solo.html, no level gating) ===
         // Axis mapping identical to solo.html (since commit 263879a) and the docs:
