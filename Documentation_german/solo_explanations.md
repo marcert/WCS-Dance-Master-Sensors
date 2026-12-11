@@ -678,12 +678,12 @@ Wird am Ende des Anchor-Settle-Fensters ausgewertet. Verwendet laterale Beckenbe
 
 | Zustand | Bedingung | Farbe |
 | :--- | :--- | :--- |
+| OVERSWING ⚠ | `earlyLatPeak > 0,30 g` | Gelb |
 | HIP SETTLE ✓ | `earlyLatPeak > 0,10 g` UND `lateLatVar < 0,015` | Grün |
-| OVERSWING ⚠ | `earlyLatPeak > 0,30 g` UND `lateLatVar ≥ 0,015` | Gelb |
 | SLIGHT SETTLE | `earlyLatPeak > 0,05 g` | Gelb |
 | NO HIP SETTLE | `earlyLatPeak ≤ 0,05 g` | Rot |
 
-Die Zeilen werden von oben nach unten geprüft; die erste zutreffende gilt. (Das Partner-Dashboard prüft OVERSWING zuerst — siehe dessen technische Referenz.)
+Die Zeilen werden von oben nach unten geprüft; die erste zutreffende gilt. Ein Impuls über 0,30 g ist OVERSWING, auch wenn die Haltung danach ruhig ist, denn das Einschwingen soll subtil sein. Das Partner-Dashboard nutzt dieselbe Reihenfolge.
 
 ---
 

@@ -421,10 +421,10 @@ Measures whether you "settle into the hip" after an anchor step — i.e. whether
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
-| `HIP SETTLE ✓` | Clear lateral impulse early in the window, stable hold after — pelvis consciously settling onto the standing leg | Maintain |
+| `HIP SETTLE ✓` | Clear but moderate lateral impulse early in the window, stable hold after — pelvis consciously settling onto the standing leg | Maintain |
 | `SLIGHT SETTLE` | Small lateral impulse present but not pronounced | Let more weight consciously drop onto the standing leg and hold |
 | `NO HIP SETTLE` | No lateral impulse — pelvis stays neutral after the anchor | Actively load the standing leg: after the anchor step, allow the hip to drop slightly towards the standing side |
-| `OVERSWING ⚠` | Lateral impulse too strong — pelvis swings too far to the side | Moderate the movement; the lateral shift should be subtle, not a visible swing |
+| `OVERSWING ⚠` | Lateral impulse too strong — pelvis swings too far to the side (even if you hold still afterwards) | Moderate the movement; the lateral shift should be subtle, not a visible swing |
 
 > **Note:** "Settling into the hip" is a stylistic element — some teaching styles emphasise it strongly, others less so. In WCS, the lateral pelvic movement is intentionally subtler than in Latin dance: the goal is a "grounded arrival", not a visible swing. This badge provides information, not a verdict. If your teacher does not want a lateral settle, disregard this badge.
 >

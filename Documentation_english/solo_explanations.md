@@ -607,12 +607,12 @@ Evaluated at the end of the Anchor Settle window. Uses lateral pelvis accelerati
 
 | State | Condition | Colour |
 | :--- | :--- | :--- |
+| OVERSWING ⚠ | `earlyLatPeak > 0.30 g` | Yellow |
 | HIP SETTLE ✓ | `earlyLatPeak > 0.10 g` AND `lateLatVar < 0.015` | Green |
-| OVERSWING ⚠ | `earlyLatPeak > 0.30 g` AND `lateLatVar ≥ 0.015` | Yellow |
 | SLIGHT SETTLE | `earlyLatPeak > 0.05 g` | Yellow |
 | NO HIP SETTLE | `earlyLatPeak ≤ 0.05 g` | Red |
 
-Rows are checked top to bottom; the first matching row wins. (The partner dashboard checks OVERSWING first — see its technical reference.)
+Rows are checked top to bottom; the first matching row wins. A swing above 0.30 g is OVERSWING even if the hold after it is calm, because the settle should be subtle. The partner dashboard uses the same order.
 
 ### Grounding Card
 

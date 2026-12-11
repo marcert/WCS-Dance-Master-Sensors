@@ -1116,8 +1116,9 @@
                                 let hse = document.getElementById('hipSettleBadge');
                                 if (hse) {
                                     hse.style.cssText = '';
-                                    if      (earlyLatPeak > 0.10 && lateLatVar < 0.015)        { hse.className = 'badge badge-green';  hse.innerText = 'HIP SETTLE ✓'; }
-                                    else if (earlyLatPeak > 0.30 && lateLatVar >= 0.015)        { hse.className = 'badge badge-yellow'; hse.innerText = 'OVERSWING ⚠'; }
+                                    // Same order as the partner page: a swing above 0.30 g is OVERSWING even if the hold after it is calm
+                                    if      (earlyLatPeak > 0.30)                              { hse.className = 'badge badge-yellow'; hse.innerText = 'OVERSWING ⚠'; }
+                                    else if (earlyLatPeak > 0.10 && lateLatVar < 0.015)        { hse.className = 'badge badge-green';  hse.innerText = 'HIP SETTLE ✓'; }
                                     else if (earlyLatPeak > 0.05)                              { hse.className = 'badge badge-yellow'; hse.innerText = 'SLIGHT SETTLE'; }
                                     else                                                        { hse.className = 'badge badge-red';    hse.innerText = 'NO HIP SETTLE'; }
                                 }
