@@ -41,6 +41,8 @@
 
         header {
             display: flex;
+            flex-wrap: wrap;            /* portrait: buttons go below the title instead of off-screen */
+            gap: 8px;
             justify-content: space-between;
             align-items: center;
             padding-bottom: 8px;
@@ -363,7 +365,7 @@
 
                 <header>
             <h1>🕺 WCS Solo-Training Dashboard</h1>
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;">
                 <button id="camBtn" class="audio-toggle" style="background: rgba(0, 122, 255, 0.6);" onclick="startCamera()">📷 CAM</button>
                 <button id="flipBtn" class="audio-toggle" style="background: rgba(255, 149, 0, 0.6); display: none;" onclick="flipCamera()">🔄 FLIP</button>
                 <button id="fullBtn" class="audio-toggle" style="background: rgba(80, 80, 80, 0.6);" onclick="toggleFullscreen()">⛶ FULL</button>
