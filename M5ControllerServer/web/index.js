@@ -529,7 +529,7 @@
             // Step duration tracking
             let stepDur = Math.max(200, Math.min(1500, stepAt - lastStepTimestamp));
             lastStepTimestamp = stepAt; stepDurationMs = stepDur;
-            // Direction: heel first (θ ≥ 0) = forward, toes first = backward — unless the step began with a
+            // Direction, internal only (delay limits, Anchor Settle), never shown: heel first (θ ≥ 0) = forward, toes first = backward — unless the step began with a
             // toe-off (toeOff): then it is a forward step onto the ball
             let activeDir = landing.theta < 0 && !landing.toeOff ? "BACKWARD" : "FORWARD";
             // Ambiguous zone override: θ trend before the contact (see FootSensor)
@@ -591,16 +591,10 @@
             let activeJerk_p = landing.jerk * 4;
             const jerkThr    = IMPACT_HARD_GS * 4;
             const jerkThrMod = IMPACT_MODERATE_GS * 4;
-            // Direction badge: reliable only at θ-zone extremes, or after a toe-off (forward onto the ball)
-            let dirEl = document.getElementById('p-dirBadge');
+            let stepEl = document.getElementById('p-stepLabel');
             let angEl = document.getElementById('p-angleVal');
             let strEl = document.getElementById('p-strikeBadge');
-            let fStr = isLeft ? ' L' : ' R';
-            if (dirEl) {
-                if      (activeTheta >= 8 || landing.toeOff) { dirEl.className='p-badge p-blue'; dirEl.innerText='➡ FWD'+fStr; }
-                else if (activeTheta < -8)  { dirEl.className='p-badge p-purple'; dirEl.innerText='⬅ BACK'+fStr; }
-                else                        { dirEl.className='p-badge';          dirEl.innerText='—'+fStr; }
-            }
+            if (stepEl) stepEl.innerText = isLeft ? 'STEP L:' : 'STEP R:';
             if (angEl) angEl.innerText = activeTheta + '°';
             // Strike badge: landing quality, direction-agnostic
             if (strEl) {

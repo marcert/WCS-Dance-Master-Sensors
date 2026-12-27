@@ -33,7 +33,7 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BACK R  −7°   TOE-FIRST ✓                         │
+│  STEP R:  −14°   TOE-FIRST ✓   DELAYED ✓                     │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -115,13 +115,11 @@ Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Auf
 
 ## 5. Schritt-Badges (Statusleiste)
 
-Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie in der Solo-Ansicht; die Badges erscheinen etwa 100 ms nach der Landung). Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Eine Landung gilt über 100 g/s als hart und über 55 g/s als mittel. Die Solo-Ansicht erlaubt bei Landungen auf Zehen oder flachem Fuß mehr (hart erst über 140 g/s). Die Richtungszone ist breiter als in der Solo-Ansicht: ±8° statt ±6°.
+Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie in der Solo-Ansicht; die Badges erscheinen etwa 100 ms nach der Landung). Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Eine Landung gilt über 100 g/s als hart und über 55 g/s als mittel. Die Solo-Ansicht erlaubt bei Landungen auf Zehen oder flachem Fuß mehr (hart erst über 140 g/s). Die Flachzone ist breiter als in der Solo-Ansicht: ±8° statt ±6°.
 
 | Element | Bedeutung |
 | :--- | :--- |
-| **➡ FWD L / R** | Vorwärtsschritt (Fußwinkel +8° oder mehr, oder ein Schritt auf den Ballen nach einem Abdruck), linker oder rechter Fuß |
-| **⬅ BACK L / R** | Rückwärtsschritt (Fußwinkel unter −8°), linker oder rechter Fuß |
-| **— L / R** | Unklare Zone (−8° bis +7°) — Richtung aus dem Winkel allein nicht erkennbar |
+| **STEP L / STEP R** | Welcher Fuß zuletzt gelandet ist: links oder rechts |
 | **Fußwinkel** | Fußneigung kurz vor dem Aufsetzen (positiv = Zehen hoch / Ferse zuerst, negativ = Zehen runter / Ballen zuerst) |
 | **Schritt-Badge** | Klassifizierung der Landung — siehe Tabelle unten |
 | **Verzögerungs-Badge** | Temponormierte Zeitgebung der Gewichtsverlagerung — siehe Tabelle unten |
@@ -135,21 +133,21 @@ Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie i
 | `HEEL SLAM ⚠` | HEEL (+8° oder mehr) | > 100 g/s | Harter Fersenaufprall — zu viel Landekraft |
 | `TOE-FIRST ✓` | TOE (unter −8°) | ≤ 100 g/s | Korrekter Zehenball-Kontakt |
 | `TOE JAM ⚠` | TOE (unter −8°) | > 100 g/s | Harter Zehenaufprall — überstreckter oder erzwungener Kontakt |
-| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 55 g/s | Leichte, kontrollierte Landung — Kamera für Richtungsprüfung nutzen |
+| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 55 g/s | Leichte, kontrollierte Landung |
 | `MODERATE` | Ambiguous (−8° bis +7°) | 55–100 g/s | Mittlerer Aufprall in der Flachzone |
 | `HARD IMPACT ⚠` | Ambiguous (−8° bis +7°) | > 100 g/s | Harte Flachfuß-Landung — Stampfmuster |
 
 > **Kein Verbindungskraft-Gate auf diesen Grenzen (vorerst):** Frühere Versionen haben die Grenze angehoben, solange die Verbindungskraft über ±2 kg lag, weil Kraft aus den Händen als Stoß im Fußsensor ankommt. Mit der höheren Grenze von 100 g/s ist dieses Gate abgeschaltet. Es kann zurückkommen, falls Tests Falschalarme zeigen, wenn du mit viel Kraft führst oder folgst.
 
-![Schritt-Zeile: ⬅ BACK L, −14°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Schritt-Zeile: STEP L, −29°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Verzögerungs-Badge Referenz
 
 Der Verzögerungs-Badge misst, wie schnell das Gewicht nach dem Fußkontakt verlagert wurde, ausgedrückt als Anteil des Schrittintervalls — er ist daher **automatisch an das Musiktempo angepasst**. Bei einem langsamen und einem schnellen Lied wird für dieselbe Bewegungsqualität dasselbe Badge angezeigt.
 
-Die Schwellenwerte unterscheiden sich je nach Richtung, da eine Rückwärtslandung (Zehe zuerst) von Natur aus mehr Einschwingzeit benötigt als eine Vorwärtslandung (Ferse zuerst).
+Die Schwellenwerte hängen davon ab, wie der Fuß aufsetzt: Eine Landung auf dem Ballen braucht von Natur aus mehr Einschwingzeit als eine Landung auf der Ferse. Setzt du nach einem kräftigen Abdruck vorn auf dem Ballen auf, gelten die Werte für die Ferse.
 
-| Badge | Vorwärtsschritt | Rückwärtsschritt | Bewertung |
+| Badge | Ferse zuerst | Ballen zuerst oder unklar | Bewertung |
 | :--- | :--- | :--- | :--- |
 | `DELAYED ✓` ✅ | 12–38 % des Beats | 18–50 % des Beats | Charakteristisches WCS-„Hover" — Gewicht kommt nach dem Fuß |
 | `QUICK` ⚠️ | < 12 % | < 18 % | Gewicht sofort beim Aufprall verlagert — mechanisch, nicht musikalisch |
@@ -159,7 +157,7 @@ Die Schwellenwerte unterscheiden sich je nach Richtung, da eine Rückwärtslandu
 
 > **Coaching-Tipp:** `QUICK` bei jedem Anchor-Schritt ist der häufigste Befund auf Newcomer-/Intermediate-Niveau. Der Tänzer tritt zurück, verlagert aber sofort das Gewicht und verliert damit die Dehnung in der Verbindung. Auf `QUICK` in der Statusleiste achten und als Cue geben: *„Tritt zurück und atme, bevor du landest."*
 
-![Anchor-Schritt mit DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Schritt-Zeile mit DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame-Badge (`LINK`) — Kraft-zu-Bewegung-Kopplung
 
@@ -232,7 +230,7 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 | **FLIP CAM** | Wechselt zwischen Front- und Rückkamera (erscheint, sobald die Kamera läuft) |
 | **FULL / EXIT** | Startet den Vollbildmodus; im Vollbild heißt der Knopf EXIT und beendet ihn wieder |
 | **FREEZE** | Pausiert beide Diagramme zur Inspektion — nützlich, um einen Moment nach einem Durchlauf zu besprechen |
-| **ZERO** | Tariert Fußwinkel-Offsets (setzt die Richtungs-/Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
+| **ZERO** | Tariert Fußwinkel-Offsets (setzt die Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Schaltet synthetische Akustik-Alarme für Technikfehler EIN/AUS — siehe [Abschnitt 6](#6-akustische-alarme) |
 | **REC START / STOP** | Nimmt den vollständigen Bildschirm auf (Diagramme + Kamera-Einblendung + Audio) und speichert ihn als `.webm`-Datei, die beim Stoppen automatisch heruntergeladen wird |
 

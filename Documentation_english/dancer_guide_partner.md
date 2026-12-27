@@ -33,7 +33,7 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BACK R  −7°   TOE-FIRST ✓                         │
+│  STEP R:  −14°   TOE-FIRST ✓   DELAYED ✓                     │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -115,13 +115,11 @@ Error markers fire when a foot lands hard (sharp impact) without rolling through
 
 ## 5. Step Badges (Status Bar)
 
-Updates on each detected foot landing (same landing detector as the solo view; the badges appear about 100 ms after the landing). There is no level selection on the partner view. **Note:** a landing counts as hard above 100 g/s and as moderate above 55 g/s. The solo view allows more for toes-first and flat landings (hard above 140 g/s). The direction zone is wider than on the solo view: ±8° instead of ±6°.
+Updates on each detected foot landing (same landing detector as the solo view; the badges appear about 100 ms after the landing). There is no level selection on the partner view. **Note:** a landing counts as hard above 100 g/s and as moderate above 55 g/s. The solo view allows more for toes-first and flat landings (hard above 140 g/s). The flat zone is wider than on the solo view: ±8° instead of ±6°.
 
 | Element | Meaning |
 | :--- | :--- |
-| **➡ FWD L / R** | Forward step (foot angle +8° or more, or a step onto the ball after pushing off), left or right foot |
-| **⬅ BACK L / R** | Backward step (foot angle below −8°), left or right foot |
-| **— L / R** | Ambiguous zone (−8° to +7°) — direction not clear from the angle alone |
+| **STEP L / STEP R** | Which foot landed last: left or right |
 | **Foot angle** | Foot tilt just before landing (positive = toes up / heel first, negative = toes down / ball first) |
 | **Strike badge** | Classification of the landing — see table below |
 | **Delay badge** | Tempo-normalised weight transfer timing — see table below |
@@ -135,21 +133,21 @@ Updates on each detected foot landing (same landing detector as the solo view; t
 | `HEEL SLAM ⚠` | HEEL (+8° or more) | > 100 g/s | Hard heel impact — too much landing force |
 | `TOE-FIRST ✓` | TOE (below −8°) | ≤ 100 g/s | Correct toe-ball contact |
 | `TOE JAM ⚠` | TOE (below −8°) | > 100 g/s | Hard toe impact — over-extended or forced contact |
-| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 55 g/s | Light, controlled landing — use camera to check direction |
+| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 55 g/s | Light, controlled landing |
 | `MODERATE` | Ambiguous (−8° to +7°) | 55–100 g/s | Moderate impact in flat zone |
 | `HARD IMPACT ⚠` | Ambiguous (−8° to +7°) | > 100 g/s | Hard flat-foot landing — stomping pattern |
 
 > **No connection-force gate on these limits (for now):** Earlier versions raised the limit while the connection force was above ±2 kg, because force from the hands reaches the foot sensor as a jolt. With the higher 100 g/s limit this gate is switched off. It can come back if tests show false alarms while you lead or follow with a lot of force.
 
-![Step row: ⬅ BACK L, −14°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Step row: STEP L, −29°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Delay badge reference
 
 The delay badge measures how quickly weight was committed after foot contact, expressed as a fraction of the step interval — so it is **automatically scaled to the music tempo**. A slow song and a fast song will show the same badge for the same quality of movement.
 
-Thresholds differ by direction because a backward (toe-first) landing naturally requires more settling time than a forward (heel-first) one.
+Thresholds depend on how the foot lands: a landing on the ball naturally needs more settling time than a landing on the heel. If you push off strongly and land in front on the ball, the heel values apply.
 
-| Badge | Forward step | Backward step | Assessment |
+| Badge | Heel first | Ball first or unclear | Assessment |
 | :--- | :--- | :--- | :--- |
 | `DELAYED ✓` ✅ | 12–38% of beat | 18–50% of beat | Characteristic WCS "hover" — weight arrives after the foot |
 | `QUICK` ⚠️ | < 12% | < 18% | Weight committed immediately at impact — mechanical, not musical |
@@ -159,7 +157,7 @@ Thresholds differ by direction because a backward (toe-first) landing naturally 
 
 > **Coaching tip:** `QUICK` on every anchor step is the most common finding at Newcomer/Intermediate level. The dancer steps back but immediately drops their weight, losing the stretch in the connection. Watch for `QUICK` in the status bar and cue: *"Step back and breathe before you land."*
 
-![Anchor step with DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Step row with DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame badge (`LINK`) — force-to-motion coupling
 
@@ -232,7 +230,7 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 | **FLIP CAM** | Switches between front and rear camera (appears once the camera is on) |
 | **FULL / EXIT** | Enters fullscreen; in fullscreen the button reads EXIT and leaves it again |
 | **FREEZE** | Pauses both graphs for inspection — useful for discussing a moment after a run |
-| **ZERO** | Tares foot angle offsets (resets the direction/angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
+| **ZERO** | Tares foot angle offsets (resets the angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Toggles synthesised audio alerts for technique errors — see [Section 6](#6-audio-alerts) |
 | **REC START / STOP** | Records the full screen (graphs + camera overlay + audio) to a `.webm` file downloaded automatically on stop |
 
