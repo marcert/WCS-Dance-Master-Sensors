@@ -20,3 +20,7 @@ secrets.h
 **/secrets.h
 # Generated at build time from M5ControllerServer/web/ (embed_web.py)
 M5ControllerServer/src/web_assets.h
+
+# Local AI tooling (contains local paths, generated)
+.claude/
+graphify-out/
