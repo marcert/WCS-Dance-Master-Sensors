@@ -277,30 +277,33 @@
 
         /* --- LEVEL-BASED VISIBILITY --- */
 
-        /* BEGINNER: only step direction + strikeBadge + ROLL visible; hide Double Stance, ASI, jerk, and the advanced lower badges (keep rollSmoothBadge) */
+        /* BEGINNER: only strikeBadge visible; hide Double Stance, ASI, jerk, and the lower badges */
         main.level-beginner #doubleStanceCard,
         main.level-beginner #asiCard,
         main.level-beginner .jerk-section,
         main.level-beginner #powerBadge,
-        main.level-beginner #loadBadge,
-        main.level-beginner #rollBadge,
         main.level-beginner #delayBadge,
         main.level-beginner #ballHeelBadge,
         main.level-beginner #heelBallBadge,
         main.level-beginner .bar-container { display: none !important; }
         .step-lower-badges { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:3px; }
         .step-lower-badges .badge { display:block; text-align:center; margin-left:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; font-size:min(2.9vw,11px); }
-        /* 7 badges in 2 columns: the last one spans the row. Kept in CSS, not inline — the step logic
-           rewrites the badges' inline style, and the 4-column landscape layout below overrides it. */
-        .step-lower-badges #heelBallBadge { grid-column: 1 / -1; }
+        /* Dancers see 3 lower badges: push-off, delay and one heel/ball badge, the one that fits the step
+           (.back = the last step went backward). Direction, loading, ankle roll and ROLL are never shown; they stay
+           in the page because LOG records their texts. Kept in CSS, not inline — the step logic rewrites the
+           badges' inline style.
+           Not shown either, because the values do not separate good from bad: ROLL (its 350 ms window ends before
+           a late forefoot slap; HEEL SLAM reports that), the Double Stance badge (the share is the same hurried or
+           calm; ms and % stay) and Hip Settle (its window ends before the hips swing). */
+        #dirBadge, #loadBadge, #rollBadge, #rollSmoothBadge, #stanceBadge, #hipSettleRow,
+        .step-lower-badges:not(.back) #ballHeelBadge,
+        .step-lower-badges.back #heelBallBadge { display: none !important; }
 
         /* BEGINNER: push sole visible card to bottom-right */
         main.level-beginner #stepCard { grid-column: 2; grid-row: 2; }
 
-        /* INTERMEDIATE: step card full (with jerk + push-off); Double Stance visible; hide ASI, load/roll badges */
-        main.level-intermediate #asiCard,
-        main.level-intermediate #loadBadge,
-        main.level-intermediate #rollBadge { display: none !important; }
+        /* INTERMEDIATE: step card full (with jerk + push-off); Double Stance visible; hide ASI */
+        main.level-intermediate #asiCard { display: none !important; }
 
         /* INTERMEDIATE: push both visible cards to bottom row */
         main.level-intermediate #doubleStanceCard { grid-column: 1; grid-row: 2; }
@@ -344,10 +347,9 @@
             main.level-advanced.core-online #pelvicCard .badge { padding: 1px 7px; line-height: 1.15; }
             main.level-advanced.core-online #pelvicCard #torsoRows > .pelvis-int:first-child { margin: 3px 0 1px !important; padding-top: 3px !important; }
 
-            /* Last Step is full-width at the bottom → badges flow 4 across in 2 rows */
+            /* Last Step is full-width at the bottom → the 4 badges in one row */
             main.level-advanced.core-online #stepCard .card-title { margin-bottom: 3px; }
             main.level-advanced.core-online #stepCard .step-lower-badges { grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 3px; }
-            main.level-advanced.core-online #stepCard #heelBallBadge { grid-column: auto; }
 
             /* Double Stance + ASI: compact numbers/bar so content stays inside the card box
                (big 1.4rem metrics + 22px bar otherwise bleed past the bottom border). */
@@ -453,7 +455,7 @@
                         <span class="row-label">Anchor Settle</span>
                         <span id="anchorSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— ANCHOR</span>
                     </div>
-                    <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div class="pelvis-adv" id="hipSettleRow" style="display:flex;justify-content:space-between;align-items:center;">
                         <span class="row-label">Hip Settle</span>
                         <span id="hipSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— HIP SETTLE</span>
                     </div>
@@ -547,14 +549,14 @@
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <span id="dirBadge" class="badge" style="background:#30363d; font-size:0.85rem; white-space:nowrap;">—</span>
-                        <div class="jerk-section row-label" style="text-align: right; font-size: 0.9rem;">
+                        <div class="jerk-section row-label" style="text-align: right; font-size: 0.9rem; margin-left: auto;">
                             Impact Jerk: <strong id="jerkVal" style="color:#fff;">0</strong> g/s
                         </div>
                     </div>
                     <div style="display:flex; align-items:center; justify-content:flex-end;">
                         <span id="strikeBadge" class="badge badge-green" style="min-width:7.5rem; text-align:center; display:inline-block;">OPTIMAL</span>
                     </div>
-                    <div class="step-lower-badges">
+                    <div class="step-lower-badges" id="stepLowerBadges">
                         <span id="powerBadge" class="badge" style="background:#1e272e; color:#8b949e;">— PUSH-OFF</span>
                         <span id="loadBadge"  class="badge" style="background:#1e272e; color:#8b949e;">— LOADING</span>
                         <span id="rollBadge"  class="badge" style="background:#1e272e; color:#8b949e;">— ANKLE ROLL</span>
@@ -742,7 +744,8 @@
         // A soft first contact followed by a hard second one (the forefoot slapping down after the heel,
         // the heel dropping after the toes) is still a slammed foot. That jolt often comes AFTER the step
         // was confirmed: watch the landed foot until LATE_HARD_MS after the contact.
-        const LATE_HARD_MS = 400;  // slammed heel steps: the hard jolt came 120–360 ms after the contact
+        const LATE_HARD_MS = 700;  // the hard jolt came 120–360 ms after the contact in slammed heel steps,
+                                   // 530–620 ms when the forefoot slapped down after a soft heel
         let lateHard = null;  // { foot, until, theta } of the last soft step
         let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
         // After a pause the same foot may step again: the other foot just shifted without a detectable step.
@@ -1471,6 +1474,9 @@
                             if (hse) { hse.className = 'badge'; hse.style.cssText = 'background:#1e272e;color:#8b949e;'; hse.innerText = 'MEASURING...'; }
                         }
 
+                        // The heel/ball badge that fits this step (CSS hides the other one)
+                        document.getElementById('stepLowerBadges').classList.toggle('back', activeDirection === "BACKWARD");
+
                         // Ball-to-Heel anchor progression — always triggered on backward step (no pelvis required)
                         if (activeDirection === "BACKWARD") {
                             anchorThetaActive      = true;
@@ -1930,9 +1936,8 @@
                         let gs = document.getElementById('groundingScore');
                         if (gs) {
                             let scores = [
-                                { id:'sdrBadge',        w:0.40 },
-                                { id:'phaseDelayBadge', w:0.30 },
-                                { id:'rollSmoothBadge', w:0.30 }
+                                { id:'sdrBadge',        w:0.60 },
+                                { id:'phaseDelayBadge', w:0.40 }
                             ];
                             let total = 0, wSum = 0;
                             scores.forEach(s => {

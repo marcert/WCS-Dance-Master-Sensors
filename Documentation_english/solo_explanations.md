@@ -102,6 +102,8 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
 
 3. **Direction Display & Landing Quality Badge:**
 
+   The solo page does not show the direction badge. The direction is still computed: it selects the roll-through badge and the delay limits and starts Anchor Settle; LOG records the badge text. The partner page shows the direction.
+
    **Typical landing angles:** heel-first steps forward land at roughly θ = +10° to +25°, steps back onto the ball at roughly −25° to −40°. Very flat steps land between −6° and +6°, where θ says nothing about direction. The direction badge is therefore shown only where θ gives clear physical evidence:
 
    | θ at T-1 | Direction badge |
@@ -138,7 +140,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    | −6° to +5° (ambiguous) | > 140 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 500 Hz click |
 
    * **BRUSH+HEEL reclassification (200 ms window):** if a landing in the ambiguous zone is followed within 200 ms by a second aZ > 1.05 g peak with accelAngle > 8° on the same foot, the badge upgrades to `BRUSH+HEEL` (green) and the direction badge shows ➡ FWD.
-   * **Late hard contact (400 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds the hard limit of the step's θ zone (heel 100 g/s, toes or flat 140 g/s) within 400 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once.
+   * **Late hard contact (700 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds the hard limit of the step's θ zone (heel 100 g/s, toes or flat 140 g/s) within 700 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once.
 
 ---
 
@@ -199,18 +201,14 @@ West Coast Swing emphasizes a continuous, grounded "rolling" weight transfer rat
 
 $$\text{Stance Ratio in percent} = \left( \frac{\Delta t_{\text{double-stance}}}{t_{\text{step}}} \right) \times 100$$
 
-> **Stance bar (below the numbers):** the bar is not drawn from the hysteresis above. It shows a 2 s window that ends 0.6 s ago: cyan = only the left foot on the floor, yellow = both, pink = only the right foot. A foot counts as in the air from its lift-off — the start of its swing lobe (`liftMs` of the landing from `FootLandingDetector`) — to its landing, and on the floor otherwise. A swing only becomes known when its landing is confirmed (~100 ms after the contact), hence the 0.6 s lag (swings last about 0.2–0.65 s). Flat steps and "swings" longer than 1 s carry no air phase; an offline foot never counts as grounded; both feet in the air leaves the rest of the bar empty. During slow steps with pauses the bar is mostly yellow, because each foot is only briefly in the air. The ms / % values and the badge still come from the hysteresis.
+> **Stance bar (below the numbers):** the bar is not drawn from the hysteresis above. It shows a 2 s window that ends 0.6 s ago: cyan = only the left foot on the floor, yellow = both, pink = only the right foot. A foot counts as in the air from its lift-off — the start of its swing lobe (`liftMs` of the landing from `FootLandingDetector`) — to its landing, and on the floor otherwise. A swing only becomes known when its landing is confirmed (~100 ms after the contact), hence the 0.6 s lag (swings last about 0.2–0.65 s). Flat steps and "swings" longer than 1 s carry no air phase; an offline foot never counts as grounded; both feet in the air leaves the rest of the bar empty. During slow steps with pauses the bar is mostly yellow, because each foot is only briefly in the air. The ms / % values still come from the hysteresis.
 
 #### Why Overlap Matters in WCS Mechanics:
 * **Grounded Rolling Action:** In West Coast Swing, weight transfer is gradual. As one foot leaves the floor, the other receives weight, creating a natural bilateral overlap phase where both soles register ground contact ($|aZ| > 0.65\ g$ entry threshold).
-* **Elastic Extension & Timing:** A healthy overlap ratio (15% to 60%) creates the characteristic "elastic" stretch and smooth momentum transfer in WCS. Too little overlap indicates rushing or bouncing, while too much overlap results in heavy, sluggish transitions.
+* **Elastic Extension & Timing:** Overlap creates the characteristic "elastic" stretch and smooth momentum transfer in WCS. Too little overlap indicates rushing or bouncing, while too much overlap results in heavy, sluggish transitions.
 * **Note on scientific literature:** Classic gait analysis (Perry & Burnfield, 2010 — cited in §2A; Winter, D.A., 1990: *Biomechanics and Motor Control of Human Gait*, University of Waterloo Press) establishes stance phase at ~60% and swing phase at ~40% of the gait cycle at comfortable walking speed. This is a different measurement — it describes how long *one* foot stays on the ground during a single gait cycle. The metric here measures the *simultaneous bilateral contact* ratio (both feet on the floor at the same time within one step interval), which is a subset of and distinctly different from the single-foot stance phase. Free overview of gait cycle phases: [Wikipedia — Gait#Phases of gait](https://en.wikipedia.org/wiki/Gait#Phases_of_gait).
 
-| Ratio Range (%) | Badge Rating | Biomechanical Meaning |
-| :---: | :---: | :--- |
-| **15% to sluggishThr** | `OPTIMAL ROLL` | Ideal grounded roll-off phase for walks and extensions. |
-| **< 15%** | `HECTIC` | Rushed weight transfer; lack of rolling articulation through the foot. |
-| **> sluggishThr (tempo-adaptive)** | `SLUGGISH` | Over-invested ground contact; sluggish tempo transition. Threshold: 60 % at ≥ 120 BPM, 67 % at 90 BPM, 70 % at 80 BPM, 72 % at 75 BPM, 80 % at 60 BPM and slower. Formula: `min(80, 60 + max(0, stepDurationMs − 500) × 0.04)` |
+**No rating:** the card shows ms and % without a badge. The former bands (`HECTIC` < 15 %, `SLUGGISH` > 60–80 %) do not separate rushed from calm steps: overlap and step time shrink together when you rush, so the ratio stays at about a third in both cases.
 
 ---
 
@@ -242,10 +240,10 @@ The **👤 LEADER / 💃 FOLLOWER** toggle (persisted in localStorage) adjusts t
 | ASI — MINOR ASYM | ≤ 35 % | ≤ 40 % |
 
 **Calibration display (Follower mode only):**
-In Follower mode, two additional raw values become visible to support algorithm validation:
+In Follower mode, two additional raw values support algorithm validation. The Push-Off badge shows its value; the direction value only goes into the LOG recording:
 - **Direction badge:** appends the measured foot angle θ at impact (e.g. `⬅ BWD −4°`, `— +2°`). This enables validation of whether the ±6° zone boundary needs adjustment for follower backward steps.
 - **Push-Off badge:** appends the peak angular velocity of the pushing foot (e.g. `↗ PUSH 148 °/s`). The detection threshold is the same as in Leader mode.
-Both values are hidden in Leader mode to keep the UI clean during normal training use.
+In Leader mode both values are left out.
 
 **Status:** DELAY RAMP and ASI thresholds validated (Gemini video analysis, Sep 2026). θ zone boundaries for follower backward steps are pending validation with dedicated follower video material.
 
@@ -253,7 +251,7 @@ Both values are hidden in Leader mode to keep the UI clean during normal trainin
 
 ### G. Weight Transfer Gradient & Ankle Shock Absorption
 
-Both metrics are computed from a post-impact monitoring window that opens immediately after each step trigger.
+Both metrics are computed from a post-impact monitoring window that opens immediately after each step trigger. The solo page does not show their badges; LOG records the texts.
 
 **Weight Transfer Gradient** (240 ms window):
 $$\text{loadRise} = \mathop{\overline{aZ}}\nolimits_{[160\text{–}240\ \text{ms}]} - \mathop{\overline{aZ}}\nolimits_{[0\text{–}80\ \text{ms}]}$$
@@ -318,9 +316,6 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Brush+Heel reclassification** | Ambiguous landing + second aZ > 1.05g, accelAngle > 8° within 200 ms | `BRUSH+HEEL` (Green) — upgrades from any ambiguous badge | None |
 | **Trailing Foot Push-off** | $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ (scaled by tempo) or rotation $\ge 12°$, while $aY < -0.15g$ | `↗ PUSH` (Green) — real-time, holds 400 ms | None |
 | **Impact Jerk ($J_{\text{impact}}$)** | heel $> 100\text{ g/s}$, toes or flat $> 140\text{ g/s}$ | Flash Card Boundary | 500 Hz Low Impact Click (80 ms) |
-| **Double Stance Ratio** | 15 % to sluggishThr | `OPTIMAL ROLL` (Green) | None |
-| **Double Stance Hectic** | < 15% | `HECTIC` (Yellow) | None |
-| **Double Stance Sluggish**| $> \text{sluggishThr}$ (60–80 %, tempo-adaptive) | `SLUGGISH` (Yellow) | None |
 | **Weight Transfer — Progressive** | loadRise $> 0.12\ g$ | `SMOOTH LOAD` (Green) | None |
 | **Weight Transfer — Instant** | $-0.10 \le$ loadRise $\le 0.12$ | `INSTANT LOAD` (Yellow) | None |
 | **Weight Transfer — Early Unload** | loadRise $< -0.10\ g$ | `EARLY UNLOAD` (Yellow) | None |
@@ -334,9 +329,6 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Ankle Shock Absorption** | rollIntegral $> 4°$ (no reversal) | `ANKLE FLEX` (Green) | None |
 | **Ankle Roll — moderate** | rollIntegral $1°\text{–}4°$ | `MODERATE ROLL` (Yellow) | None |
 | **Ankle Stiffness** | rollIntegral $< 1°$ | `STIFF ANKLE` (Yellow) | None |
-| **Roll Smoothness — clean** | rollVar < 130 | `CLEAN ROLL ✓` (Green) | None |
-| **Roll Smoothness — moderate** | rollVar 130–300 | `MODERATE ROLL` (Yellow) | None |
-| **Roll Smoothness — slapping** | rollVar > 300 | `SLAPPING` (Red) | None |
 | **Ball→Heel — optimal** | $\theta_c < -2°$, back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Green) | None |
 | **Ball→Heel — partial** | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Yellow) | None |
 | **Ball→Heel — heel-first** | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Yellow) | None |
@@ -411,7 +403,9 @@ $$\text{rise} = \theta_{\text{late}} - \theta_{lo} \quad \text{(positive = θ ro
 
 ---
 
-### K. Roll Smoothness — `rollSmoothBadge`
+### K. Roll Smoothness — `rollSmoothBadge` (not shown)
+
+> **Not shown on the page and not part of the GND Score.** The value does not separate a controlled from a slapped forefoot: the window ends 350 ms after the contact, but after a soft heel the forefoot can slap down later than that, and soft steps onto the ball also turn the foot quickly. The late hard contact (§2B) reports the slap. The value is still computed, and LOG records its text.
 
 Measures forefoot landing quality by quantifying how smoothly the foot pitch angular velocity changes during the first 350 ms of stance phase after each step. It detects *uncontrolled forefoot drop* — the characteristic sensor signature of a slap-step.
 
@@ -438,8 +432,6 @@ A slap does not originate primarily from the force of heel contact. It is caused
 
 **Correction:** Practice conscious eccentric ankle control: at heel contact, actively resist the forefoot drop — heel → lateral edge → ball with maintained ankle tension throughout. Even light muscular resistance dramatically reduces the angular velocity spike.
 
-**Level visibility:** The ROLL badge appears in the Step Card at all training levels (not ADV-only). It also contributes 30% of the Grounding Card GND Score (see §6 — Grounding Card).
-
 ---
 
 ## 4. Signal Filtering & Lockout Concept
@@ -457,7 +449,7 @@ To prevent false secondary step triggers caused by micro-taps, foot unweighting,
    * **Toe-off from the ball:** a heel rise that reverses at θ ≤ −40° is not a landing but the toe-off before a step. The next lobe decides:
      * **Fast** (≥ 175 °/s within 200 ms; measured 195–558 °/s, reached after at most 160 ms): the foot swings in the air. The landing is the end of this swing — or, if the foot turns faster than 40 °/s again within 250 ms (it points its toes down), the end of that pointing movement: a **forward step onto the ball**. A jolt of at least 50 g/s within the 250 ms is taken as the contact. If the swing ends with the toes up (θ ≥ +6°) and the foot then points its toes down fast without a hard contact (the confirmation fails), that pointing movement lands as well. These landings carry `toeOff` (§2B: shown as forward).
      * **Slow** (below 175 °/s; measured at most 160 °/s when walking): the foot never left the ground. It landed on the ball at the reversal — a back step reaching far down — and the heel is lowering. The landing is the strongest jolt since the reversal, reported 200 ms after the start of the lobe.
-   * **Lowered onto the ball:** if the foot was lowered onto the floor at the end of a heel rise — the total acceleration dipped below 0.92 g between 160 and 20 ms before the candidate — the end of the heel rise is a landing on the ball, also at θ ≤ −40° (no toe-off). Pushing off the ground keeps the acceleration at about 1 g or above; while the foot is lowered onto the floor it dips well below that. The landing is the moment the downward rotation stops (at most 250 ms after the candidate). The fast heel drop that follows — while dancing up to about 220 °/s — does not discard it once a jolt of at least 20 g/s came; without such a jolt the toe-off rule above decides.
+   * **Lowered onto the ball:** if the foot was lowered onto the floor at the end of a heel rise — the total acceleration dipped below 0.92 g between 160 and 20 ms before the candidate — the end of the heel rise is a landing on the ball, also at θ ≤ −40° (no toe-off). Pushing off the ground keeps the acceleration at about 1 g or above; while the foot is lowered onto the floor it dips well below that. The landing is the moment the downward rotation stops (at most 250 ms after the candidate). The fast heel drop that follows — while dancing up to about 220 °/s — does not discard it once a jolt of at least 20 g/s came; without such a jolt the toe-off rule above decides. If the foot points down by 55° or more when the rotation stops, it is always a toe-off: some push-offs before a forward step also dip below 0.92 g.
 
    The landing is reported with its own time, θ 20 ms before it, the θ trend before it and the jerk (§2D). All step windows (grounding, roll, settle, delay ramp, heel→ball, …) start at the landing time and are filled back from a 160 ms buffer of recent frames. If both feet report a landing in the same frame, the earlier one is processed first and the other one in the next frame.
 
@@ -476,7 +468,7 @@ To prevent false secondary step triggers caused by micro-taps, foot unweighting,
 The Solo Training Dashboard is optimized for mobile browser use (tablets/smartphones mounted on a tripod facing the dancer):
 
 * **Transparent WebRTC Camera HUD:** The HTML video element is fixed in the background (`z-index: -1`). Dashboard cards use a **15 % background** (`rgba(20, 20, 30, 0.15)`), so the dancer sees their body alignment directly behind the live telemetry curves. Card titles and row labels (e.g. `Hip Activation`) get their own half see-through dark backing (`rgba(13, 17, 23, 0.5)`) so they stay readable over bright camera images; the camera stays visible around them.
-* **Stable card heights:** Badges have a fixed line height, so a colour emoji (e.g. `➡ FWD` on Android) does not make a badge — and its card — taller. In landscape, a card whose content does not fit is scaled down (to at most 60 %) instead of overlapping its neighbours.
+* **Stable card heights:** Badges have a fixed line height, so a colour emoji (e.g. `HEEL SLAM ⚠` on Android) does not make a badge — and its card — taller. In landscape, a card whose content does not fit is scaled down (to at most 60 %) instead of overlapping its neighbours.
 * **Responsive Portrait & Landscape Split:**
   * **Portrait:** Vertical layout for tripod viewing.
   * **Landscape:** 2-column split view without vertical scrolling: camera (top) and Live Pitch Graph (bottom) on the left — at ADV with the Grounding Card beside the graph — and the metric cards on the right in a 2×2 grid. At ADV with a pelvis or torso sensor online the right side switches to three rows: Pelvis & Torso card on the left over two rows, Double Stance and Symmetry stacked on the right, Last Step full width at the bottom.
@@ -493,7 +485,7 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
 
 ## 6. Pelvis Metrics (Solo Dashboard)
 
-When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Hip-Foot Coupling, Vertical Bounce and Pelvic Tilt from INT; Anchor Settle and Hip Settle at ADV. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
+When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Hip-Foot Coupling, Vertical Bounce and Pelvic Tilt from INT; Anchor Settle at ADV. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
 
 ### gYaw Curve in the Live Roll-off Dynamics Graph
 
@@ -595,7 +587,7 @@ Typical values: 367 ms at 90 BPM · 400 ms at 80 BPM · 400 ms at 75 BPM (capped
 
 **Minimum data:** at least 60 ms of pelvis samples (6 frames). The pelvis sensor delivers 100 frames/s, so the 280–400 ms window normally holds 28–40 frames; the minimum only matters after a sensor dropout.
 
-Samples collected: sagittal pelvis acceleration (`aSagP`) and hip yaw rate (`gYawP`), and lateral pelvis acceleration (`aLatP`) for Hip Settle.
+Samples collected: sagittal pelvis acceleration (`aSagP`) and hip yaw rate (`gYawP`), and lateral pelvis acceleration (`aLatP`) for Hip Settle (not shown).
 
 **Score composition (scaled 0–100):**
 
@@ -615,7 +607,9 @@ $$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35
 
 ![Pelvis card showing ANCHORED (81) after a backward anchor step](/Attachments/screenshots/solo_pelvis_anchored.jpg)
 
-### Hip Settle
+### Hip Settle (not shown on the solo page)
+
+> The solo page hides this row: the window ends at most 400 ms after the step, while a hip swing in the anchor can peak about a second after it. A big swing can therefore look like a calm settle. The partner dashboard still shows it.
 
 Evaluated at the end of the Anchor Settle window. Uses lateral pelvis acceleration (`pAx`) samples from the first half of the window to detect the characteristic lateral weight-shift of a well-executed anchor.
 
@@ -633,7 +627,7 @@ Rows are checked top to bottom; the first matching row wins. A swing above 0.30 
 
 ### Grounding Card
 
-The **Grounding Card** is displayed at Advanced (ADV) level only, appearing next to the Live Roll-off Dynamics graph in landscape mode. It aggregates three shock-absorption quality metrics into a composite **GND Score** that gives the dancer a single, at-a-glance reading of how efficiently the kinetic chain absorbs and dissipates impact energy. The SDR and SETTLE components require the pelvis sensor (ID 4); the ROLL component is read from the Step Card (`rollSmoothBadge`, §2K) and is always available from the foot sensors alone.
+The **Grounding Card** is displayed at Advanced (ADV) level only, appearing next to the Live Roll-off Dynamics graph in landscape mode. It aggregates two shock-absorption quality metrics into a composite **GND Score** that gives the dancer a single, at-a-glance reading of how efficiently the kinetic chain absorbs and dissipates impact energy. Both components, SDR and SETTLE, require the pelvis sensor (ID 4).
 
 ![Grounding card: ABSORBING ✓, QUICK 50ms, 55 GND with progress bar](/Attachments/screenshots/solo_grounding_card.jpg)
 
@@ -669,15 +663,14 @@ $$\Delta t_{\text{settle}} = t(\text{pAz minimum}) - t_{\text{impact}} \quad [\t
 
 A weighted composite score (0–100) summarising overall shock-absorption quality for each step. A **progress bar** within the card shows the score visually.
 
-$$\text{GND} = \text{SDR score} \times 0.40 + \text{SETTLE score} \times 0.30 + \text{ROLL score} \times 0.30$$
+$$\text{GND} = \text{SDR score} \times 0.60 + \text{SETTLE score} \times 0.40$$
 
-where each component counts 100 for a green badge, 50 for yellow and 0 for red, and ROLL is derived from the `rollSmoothBadge` in the Step Card (§2K).
+where each component counts 100 for a green badge, 50 for yellow and 0 for red.
 
 | Component | Weight | Source |
 | :--- | :---: | :--- |
-| SDR (Shock Damping Ratio) | 40% | Pelvis sensor — `sdrBadge` |
-| SETTLE (Pelvis Settle Delay) | 30% | Pelvis sensor — `phaseDelayBadge` |
-| ROLL (Roll Smoothness) | 30% | Foot sensor — `rollSmoothBadge` (Step Card) |
+| SDR (Shock Damping Ratio) | 60% | Pelvis sensor — `sdrBadge` |
+| SETTLE (Pelvis Settle Delay) | 40% | Pelvis sensor — `phaseDelayBadge` |
 
 **Score colour thresholds:**
 
@@ -685,9 +678,9 @@ where each component counts 100 for a green badge, 50 for yellow and 0 for red, 
 | :---: | :--- | :--- |
 | ≥ 65 | Green | Good shock absorption overall |
 | 35–64 | Yellow | Partial absorption — one or more components suboptimal |
-| < 35 | Red | Poor shock dissipation — stiff kinetic chain or uncontrolled forefoot |
+| < 35 | Red | Poor shock dissipation — stiff kinetic chain |
 
-**Note:** The Grounding Card is shown at ADV level whenever the layout permits, regardless of the pelvis sensor. If the pelvis sensor is absent, the SDR and SETTLE components stay grey (unmeasured) and are dropped from the weighted average — the GND Score is then computed from the ROLL component alone (foot sensors). The score reflects only the components that are currently live.
+**Note:** The Grounding Card is shown at ADV level whenever the layout permits, regardless of the pelvis sensor. Without the pelvis sensor, SDR and SETTLE stay grey (unmeasured) and the GND Score stays empty. The score reflects only the components that are currently live.
 
 ---
 

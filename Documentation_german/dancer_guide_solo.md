@@ -55,9 +55,9 @@ Der **`👤 BEG`**-Knopf in der oberen rechten Ecke der Kopfzeile wechselt zwisc
 
 | Knopf | Grad | Was sichtbar ist |
 | :--- | :--- | :--- |
-| `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — Richtung, Strike-Badge, ROLL-Badge. [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) zeigt [Hüftaktivierung](#hüftaktivierung), wenn der Beckensensor aktiv ist. |
+| `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — das Strike-Badge. [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) zeigt [Hüftaktivierung](#hüftaktivierung), wenn der Beckensensor aktiv ist. |
 | `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#abdruck-badge-push-off-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Laterale Stabilität](#laterale-stabilität-int), [Hüft-Fuß-Kopplung](#hüft-fuß-kopplung-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int), [Beckenkippung](#beckenkippung-int) und — mit Torso-Sensor — [Poise](#torso--poise-optionaler-torso-sensor) hinzu. |
-| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Anchor Settle](#anchor-settle-adv), [Hip Settle](#hip-settle-adv) und die Torso-Zeilen Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
+| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Anchor Settle](#anchor-settle-adv) und die Torso-Zeilen Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
 
 Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben der Kamera maximalen Bildschirmplatz.
 
@@ -69,7 +69,7 @@ Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben 
 
 ### Anfängeransicht
 
-Eine Karte, unten rechts. Alles andere ist Kamera. Schau nach dem [Richtungs-Badge](#wie-die-richtung-bestimmt-wird) und dem [Strike-Badge](#4-die-schritt-badge-karte) nach jedem Schritt. Nichts anderes.
+Eine Karte, unten rechts. Alles andere ist Kamera. Schau nach jedem Schritt auf das [Strike-Badge](#4-die-schritt-badge-karte). Nichts anderes.
 
 <p align="center">
   <kbd><img src="../Attachments/screenshots/solo_dashboard_beg.jpg" width="600"></kbd>
@@ -98,7 +98,7 @@ Der **👤 LEADER**-Button (blau) in der oberen Leiste schaltet auf **💃 FOLLO
 | **Gewichtsübergabe-Timing** (DELAY) | Der erwartete Zeitpunkt ist früher — Follower reagieren auf die Führung, ihre Gewichtsübergabe ist von Natur aus schneller |
 | **Seiten-Symmetrie** (ASI, links vs. rechts) | Größere Toleranz — durch die Verbindungsseite sind Follower strukturell etwas asymmetrischer |
 
-**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Richtungs-Badge zusätzlich den gemessenen Fußwinkel an (z. B. `⬅ BWD −4°`) und der Abdruck-Badge die Drehgeschwindigkeit des Fußes (z. B. `↗ PUSH 148°/s`). Diese Zusatzwerte sind im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
+**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Abdruck-Badge zusätzlich die Drehgeschwindigkeit des Fußes (z. B. `↗ PUSH 148°/s`). Dieser Zusatzwert ist im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
 
 ---
 
@@ -110,77 +110,49 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 
 | Element | Was es dir sagt |
 | :--- | :--- |
-| **Richtungs-Badge** | ➡ FWD (Fußwinkel +6° oder mehr, oder ein Schritt auf den Ballen nach einem Abdruck), ⬅ BWD (unter −6°), oder — wenn der Winkel in der unklaren Zone liegt |
 | **Strike-Badge** (großes farbiges Label) | Klassifizierung dieser Landung — siehe Tabellen unten |
-| **ROLL-Badge** | Abrollqualität — wie der Vorfuß nach dem Fersenkontakt abgesenkt wird (alle Stufen) — [siehe Abschnitt unten](#roll-badge-alle-stufen) |
 | **PUSH-OFF-Badge** | Push-off-Kraft deines hinteren Fußes (Anfänger: ausgeblendet) |
-| **LOADING-Badge** | Wie gleichmäßig (Gradient) das Gewicht auf den Landefuß geladen wurde — [siehe Abschnitt unten](#lade-badge-nur-adv) (nur Experte) |
 | **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-delay-int--adv) (Fortgeschritten + Experte) |
-| **ANKLE ROLL-Badge** | Sprunggelenksdämpfung beim Aufsetzen (nur Experte) |
 | **BALL→HEEL- / HEEL→BALL-Badge** | Ob der Fuß nach einem Rückwärts- bzw. Vorwärtsschritt durchrollt — [siehe Abschnitt unten](#abroll-badges-int--adv) (Fortgeschritten + Experte) |
 
-### Wie die Richtung bestimmt wird
+### Die drei Landezonen
 
-Das System liest die Richtung aus der Neigung deines Fußes beim Aufsetzen ab (als Winkel angezeigt). Die Richtung ist **nur an den Extremen zuverlässig**:
+Das Strike-Badge hängt davon ab, wie dein Fuß beim Aufsetzen geneigt ist: Zehen hoch (HEEL-Zone), Zehen runter (TOE-Zone) oder fast flach (flache Zone). Der Winkel bezieht sich auf deine Haltung beim Tippen auf `📐 ZERO`.
 
-| Richtungs-Badge | Fußwinkel beim Aufsetzen | Bedeutung |
-| :--- | :--- | :--- |
-| **➡ FWD** | +6° oder mehr (Zehen hoch) | Ferse hatte klar zuerst Kontakt |
-| **—** (grau) | −6° bis +5° | Unklare Zone — Fuß zu flach, um die Richtung zu erkennen |
-| **⬅ BWD** | unter −6° (Zehen runter) | Ballen hatte klar zuerst Kontakt |
-
-Liegt der Fußwinkel zwischen −6° und +5°, kann das System die Richtung nicht zuverlässig bestimmen. Der Richtungs-Badge zeigt — (grau). Zur Richtungsprüfung die Kameraansicht nutzen.
-
-**Vorwärts auf den Ballen:** Drückst du vom Ballen ab (Ferse hoch), schwingst den Fuß nach vorn und landest auf dem Ballen, zeigen die Zehen beim Aufsetzen nach unten — der Badge zeigt trotzdem ➡ FWD, weil der Schritt mit dem Abdruck begann. Das Strike-Badge kommt weiter aus der TOE-Zone (`TOE-FIRST ✓` / `TOE JAM ⚠`).
-
-### HEEL-Zone-Badges (➡ FWD, +6° oder mehr)
+### HEEL-Zone-Badges (Zehen hoch, +6° oder mehr)
 
 | Badge | Aufprall | Was du getan hast | Ziel |
 | :--- | :--- | :--- | :--- |
 | `HEEL STRIKE ✓` | sanft | Sauberer Fersenauftritt — kontrollierter Kontakt | Ziel für alle Vorwärtsgänge und Breaks |
-| `HEEL SLAM ⚠` | hart | Harter Fersenaufprall — zu viel Landekraft | Knie beim Aufsetzen beugen und Sprunggelenk weicher machen |
+| `HEEL SLAM ⚠` | hart | Harter Fersenaufprall — oder der Vorfuß ist nach der Ferse aufgeklatscht | Knie beim Aufsetzen beugen, Sprunggelenk weich halten und den Vorfuß kontrolliert absenken |
 
-### Unklare Zone (—, −6° bis +5°)
+> **Aufklatschen erklärt:** Nach dem Fersenkontakt muss der vordere Teil des Fußes *aktiv abgesenkt* werden — er darf nicht einfach fallen. Lässt du ihn fallen, klatscht er auf den Boden — meist hörbar. Die Karte zeigt zuerst `HEEL STRIKE ✓` und wechselt mit einem Ton auf `HEEL SLAM ⚠`, wenn das Klatschen innerhalb von 0,7 Sekunden folgt. Die Lösung: bewusste Sequenz Ferse → Außenkante → Ballen, mit durchgehend leicht aktivem Sprunggelenk.
 
-Der Fuß ist zu flach, um die Richtung zu bestimmen. Der Qualitäts-Badge wird dennoch ausgelöst:
+> **Abrollen — mentale Cues:** Übertreibe die Schrittweite nicht — ist der Schritt zu groß, kann der Fuß nicht mehr abrollen. Lass die Beinmuskulatur die Landung abbremsen, statt auf den Fuß zu krachen, bring deine Balance über dem Landefuß zur Ruhe, bevor du dein Gewicht gibst, und führe den Fuß gleitend an seine Position, statt ihn hinzustellen.
+
+### Flache Zone (−6° bis +5°)
+
+Der Fuß landet fast flach:
 
 | Badge | Aufprall | Was es bedeutet |
 | :--- | :--- | :--- |
 | `SOFT ✓` | sehr sanft | Leichte, kontrollierte Landung — gute Technik in dieser Zone |
 | `MODERATE` | mittel | Mittlerer Aufprall — akzeptabel, aber verbesserungswürdig |
 | `HARD IMPACT ⚠` | hart | Schwerer Flachfuß-Aufprall — Stampfmuster |
-| `BRUSH+HEEL` | — | Flache Landung gefolgt von Fersenauftritt kurz danach — automatisch zu ➡ FWD umklassifiziert; korrekte Technik bestätigt |
+| `BRUSH+HEEL` | — | Flache Landung gefolgt von Fersenauftritt kurz danach — korrekte Technik |
 
-Wenn der Richtungs-Badge — zeigt, die Kameraansicht zur Richtungsprüfung nutzen.
-
-### TOE-Zone-Badges (⬅ BWD, unter −6°)
+### TOE-Zone-Badges (Zehen runter, unter −6°)
 
 | Badge | Aufprall | Was du getan hast | Ziel |
 | :--- | :--- | :--- | :--- |
 | `TOE-FIRST ✓` | sanft | Sauberer Ballenauftritt — kontrollierte Landung | Ziel für alle Rückwärtsgänge, Anker, Streckungen |
 | `TOE JAM ⚠` | hart | Harter Ballenaufprall — zu viel Landekraft | Streckung mäßigen; Landung durch das Sprunggelenk abfedern |
 
-> **Hinweis zu frühem Fersenabsatz:** Setzt die Ferse beim Rückwärtsschritt vor dem Ballen auf, landet der Schritt in der unklaren Zone (—) statt bei ⬅ BWD. Wenn bei Schritten, die als Rückwärtsschritte gemeint sind, konstant SOFT/MODERATE/HARD IMPACT erscheinen, setzt die Ferse zu früh auf. Darauf achten, zuerst den Ballen aufkommen zu lassen und das Sprunggelenk entspannt zu halten, bis der Fuß vollständig steht.
-
-### ROLL-Badge (alle Stufen)
-
-Das ROLL-Badge misst, wie gleichmäßig sich der vordere Teil deines Fußes nach dem Fersenkontakt absenkt — ob du ihn kontrolliert herunterführst oder fallen lässt.
-
-| Badge | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- |
-| `CLEAN ROLL ✓` ✅ | Gleichmäßiges, kontrolliertes Absenken des Fußes — Sprunggelenk bleibt durchgehend aktiv | Gut — beibehalten |
-| `MODERATE ROLL` ⚠️ | Etwas ungleichmäßiges Abrollen | Auf die Sequenz Ferse → Außenkante → Ballen achten; Sprunggelenk leicht aktiv halten |
-| `SLAPPING` ❌ | Der vordere Fuß fällt unkontrolliert nach dem Fersenkontakt | Fuß bewusst abrollen: Ferse setzt auf, Gewicht wandert entlang der Außenkante, dann zum Ballen — Sprunggelenk durchgehend aktiv |
-
-> **SLAPPING erklärt:** Nach dem Fersenkontakt muss der vordere Teil des Fußes *aktiv abgesenkt* werden — er darf nicht einfach fallen gelassen werden. Lässt du ihn fallen, klatscht er auf den Boden — meist hörbar. Das erzeugt einen harten Aufprall, dämpft weniger Stoß und schwächt deine Verbindung. Die Lösung: bewusste Sequenz Ferse → Außenkante → Ballen, mit durchgehend leicht aktivem Sprunggelenk.
-
-> **Abrollen — mentale Cues:** Übertreibe die Schrittweite nicht — ist der Schritt zu groß, kann der Fuß nicht mehr abrollen. Lass die Beinmuskulatur die Landung abbremsen, statt auf den Fuß zu krachen, bring deine Balance über dem Landefuß zur Ruhe, bevor du dein Gewicht gibst, und führe den Fuß gleitend an seine Position, statt ihn hinzustellen. Zusammen machen diese Cues aus `SLAPPING` und `HARD IMPACT` ein `CLEAN ROLL ✓` und `SMOOTH LOAD`.
-
-![Karte „Last Step“ mit CLEAN ROLL ✓ in der unteren Badge-Reihe](/Attachments/screenshots/solo_step_clean_roll.jpg)
+> **Hinweis zu frühem Fersenabsatz:** Setzt die Ferse beim Rückwärtsschritt vor dem Ballen auf, landet der Schritt in der flachen oder der HEEL-Zone, statt `TOE-FIRST ✓` zu zeigen. Wenn bei Schritten, die als Rückwärtsschritte gemeint sind, konstant SOFT/MODERATE/HARD IMPACT erscheinen, setzt die Ferse zu früh auf. Darauf achten, zuerst den Ballen aufkommen zu lassen und das Sprunggelenk entspannt zu halten, bis der Fuß vollständig steht.
 
 ### Abroll-Badges (INT + ADV)
 
-Zwei weitere Badges verfolgen deinen Fuß in den Momenten nach der Landung und prüfen, ob er wirklich durchrollt. Gemessen wird nur das Badge, das zur Schrittrichtung passt; ein Schritt in der unklaren Zone (—) setzt beide zurück.
+Ein weiteres Badge verfolgt deinen Fuß in den Momenten nach der Landung und prüft, ob er wirklich durchrollt. Die Karte zeigt die Variante, die zum Schritt passt: BALL→HEEL nach einem Rückwärtsschritt, HEEL→BALL nach einem Vorwärtsschritt. Landet der Fuß zu flach für eine Zuordnung, bleibt es grau.
 
 **BALL→HEEL — nach einem Rückwärtsschritt** (Anker, Rückwärtsgänge): Ist zuerst der Ballen gelandet, und hat sich dann die Ferse abgesenkt?
 
@@ -203,9 +175,9 @@ Zwei weitere Badges verfolgen deinen Fuß in den Momenten nach der Landung und p
 
 ---
 
-## 5. Abdruck- und Lade-Badges
+## 5. Abdruck- und Verzögerungs-Badges
 
-Diese Badges erscheinen in der unteren Badge-Reihe der Schritt-Karte und werden nach jedem Schritt aktualisiert. Der Abdruck (Push-Off) ist ab **Fortgeschritten** sichtbar; Loading und Ankle Roll erst ab **Experte**.
+Diese Badges erscheinen in der unteren Badge-Reihe der Schritt-Karte und werden nach jedem Schritt aktualisiert. Beide sind ab **Fortgeschritten** sichtbar.
 
 ### Abdruck-Badge (Push-Off, INT + ADV)
 
@@ -215,14 +187,6 @@ Zeigt, ob du dich mit dem hinteren Fuß vom Boden abdrückst.
 | :--- | :--- | :--- |
 | `↗ PUSH` ✅ | Abdruck vom hinteren Fuß erkannt (ja/nein, nicht wie stark) | Beibehalten — weiter aktiv durch den Ballen des hinteren Fußes drücken; denke „Boden wegschieben" |
 | `— PUSH-OFF` | Kein nennenswerter Abdruck erkannt | Hinterbein ist passiv. Am Ende jedes Ganges aktiv das Sprunggelenk strecken |
-
-### Lade-Badge (nur ADV)
-
-| Badge | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- |
-| `SMOOTH LOAD` ✅ | Gewicht wurde schrittweise auf den Landefuß übertragen | Gute Gelenkbiomechanik — beibehalten |
-| `INSTANT LOAD` ⚠️ | Gewicht wurde beim Aufprall sofort und vollständig auf den Landefuß übertragen | Dein Gewicht langsamer ankommen lassen; den Boden „empfangen" statt darauf zu fallen |
-| `EARLY UNLOAD` ⚠️ | Gewicht verlagert sich, bevor der Fuß sicher steht | Du eilst zum nächsten Schritt. Aktuelle Gewichtsverlagerung vollständig abschließen, bevor du dich bewegst |
 
 ### Verzögerungs-Badge (DELAY, INT + ADV)
 
@@ -236,36 +200,15 @@ Zeigt, wie schnell du dein Gewicht nach dem Fußkontakt auf den neuen Fuß über
 
 Bei **INT**-Stufe werden nur `DELAYED ✓` / `QUICK` angezeigt — jede verzögerte Übertragung ist bereits Fortschritt. `LATE` wird bei **ADV**-Stufe hinzugefügt, wo übermäßiges Schweben ebenfalls ein Problem wird.
 
-> Das **LOADING-Badge** (`SMOOTH LOAD` / `INSTANT LOAD`) und das **DELAY-Badge** beantworten unterschiedliche Fragen:
-> - LOADING: *War die Rampe gleichmäßig?* (Qualität des Ankommens)
-> - DELAY: *Bist du rechtzeitig angekommen?* (Timing relativ zum Beat)
-
-### Sprunggelenk-Roll-Badge (nur ADV)
-
-| Badge | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- |
-| `RIGID LEVER` ✅ | Vollständiger Pronations-Supinations-Zyklus erkannt: Sprunggelenk hat Aufprall absorbiert UND für den Abstoß arretiert | Optimale Sprunggelenks-Biomechanik — beibehalten |
-| `ANKLE FLEX` ✅ | Sprunggelenk rollt durch den Aufprall (Pronationsimpuls erkannt) | Gute Stoßdämpfung — Sprunggelenk wirkt als natürliche Feder |
-| `MODERATE ROLL` ⚠️ | Etwas Sprunggelenksbeweglichkeit, könnte aber mehr sein | Sprunggelenk beim Aufsetzen bewusst entspannen; Fuß nicht starr halten |
-| `STIFF ANKLE` ⚠️ | Minimales Sprunggelenks-Rollen — Aufprall direkt in die Kette weitergeleitet | Mit weichem, entspanntem Sprunggelenk landen. Langfristig reduziert dies die Knie- und Hüftbelastung |
-
 ---
 
 ## 6. Die Doppelstand-Karte
 
 Sichtbar ab **Fortgeschritten**. Diese Karte zeigt, wie lange beide Füße während jeder Gewichtsverlagerung gleichzeitig auf dem Boden sind.
 
-| Badge | Was es bedeutet | Trainingsimplikation |
-| :--- | :--- | :--- |
-| `OPTIMAL ROLL` ✅ | Gleichmäßige, geerdete Gewichtsverlagerung | Die charakteristische WCS-Roll-Verbindung |
-| `HECTIC` ⚠️ | Gehetzt — ein Fuß verlässt den Boden, bevor der andere sicher steht | „Abrollen, nicht abheben" — durch den Fuß rollen, bevor man schreitet |
-| `SLUGGISH` ⚠️ | Zu langer Doppelkontakt — Zögern oder schwere Stellung (die Toleranz ist bei langsamer Musik automatisch größer) | Dein Gewicht früher verlagern |
-
-Beobachte diese Karte während **Tripleschritten und Gängen**. `HECTIC` bei einem Ankerschritt bedeutet oft, dass du den Anker verlässt, bevor du Verbindung aufgebaut hast.
+Die Karte zeigt die Überlappung in Millisekunden und als Anteil an der Schrittzeit. Sie bewertet den Wert nicht: Der Anteil bleibt fast gleich, egal ob du hetzt oder ruhig gehst. Vergleiche stattdessen die Millisekunden beim gleichen Musiktempo.
 
 Der Balken unter den Zahlen zeigt die letzten zwei Sekunden (mit etwa einer halben Sekunde Verzögerung): Cyan = nur dein linker Fuß am Boden, Gelb = beide Füße, Pink = nur dein rechter Fuß. Gehst du langsam mit Pausen, ist der Balken überwiegend gelb — das stimmt so, denn jeder Fuß ist pro Schritt nur etwa eine halbe Sekunde in der Luft.
-
-![Karte „Double Stance Overlap“: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
 ---
 
@@ -285,7 +228,7 @@ Nur auf **Experten**-Stufe sichtbar. Diese Karte vergleicht deine beiden Füße 
 
 ## 8. Die Grounding-Kachel (ADV)
 
-Nur auf **Experten**-Stufe sichtbar. Die Grounding-Kachel erscheint **links neben dem Diagramm** (das in ADV-Mode schmaler dargestellt wird, um Platz zu schaffen). Sie fasst drei Grounding-Qualitätssignale in einer Anzeige zusammen.
+Nur auf **Experten**-Stufe sichtbar. Die Grounding-Kachel erscheint **links neben dem Diagramm** (das in ADV-Mode schmaler dargestellt wird, um Platz zu schaffen). Sie fasst zwei Grounding-Qualitätssignale in einer Anzeige zusammen.
 
 ### Inhalte der Kachel
 
@@ -293,9 +236,9 @@ Nur auf **Experten**-Stufe sichtbar. Die Grounding-Kachel erscheint **links nebe
 | :--- | :--- | :--- |
 | **Stoßdämpfung** (SDR-Badge) | Beckensensor | Wie gut die Aufprallenergie vom Fuß bis zur Hüfte abgefedert wird |
 | **Becken-Reaktion** (SETTLE-Badge) | Beckensensor | Ob dein Becken den Aufprall aktiv und rechtzeitig abfedert |
-| **Grounding-Gesamtwert** (GND-Score) | Fußsensoren | Ein Gesamtwert (0–100), der Stoßdämpfung, Becken-Reaktion und Abrollqualität zusammenfasst; Balken wird grün / gelb / rot |
+| **Grounding-Gesamtwert** (GND-Score) | Beckensensor | Ein Gesamtwert (0–100), der Stoßdämpfung und Becken-Reaktion zusammenfasst; Balken wird grün / gelb / rot |
 
-> Ohne Beckensensor bleiben die Badges für Stoßdämpfung und Becken-Reaktion grau (`— SDR`, `— SETTLE`). Der Gesamtwert spiegelt dann nur die Abrollqualität der Fußsensoren wider.
+> Ohne Beckensensor bleiben die Badges für Stoßdämpfung und Becken-Reaktion grau (`— SDR`, `— SETTLE`). Der Gesamtwert bleibt dann leer.
 
 ### Stoßdämpfung (SDR-Badge)
 
@@ -319,13 +262,12 @@ Zeigt, ob dein Becken nach dem Fußkontakt aktiv nach unten „nachgibt" und dam
 
 ### Grounding-Gesamtwert (GND-Score)
 
-Ein Gesamtwert von 0–100, der die drei Grounding-Signale zusammenfasst:
+Ein Gesamtwert von 0–100, der beide Grounding-Signale zusammenfasst:
 
 - **Stoßdämpfung** (Beckensensor erforderlich)
 - **Becken-Reaktion** (Beckensensor erforderlich)
-- **Abrollqualität** aus der Schritt-Karte
 
-Der Balken unterhalb des Werts wird **grün**, **gelb** oder **rot**. Nutze ihn als schnellen Gesamtüberblick — fällt er ab, prüfe, welches der drei Signale zuerst die Farbe gewechselt hat.
+Der Balken unterhalb des Werts wird **grün**, **gelb** oder **rot**. Nutze ihn als schnellen Gesamtüberblick — fällt er ab, prüfe, welches der beiden Signale zuerst die Farbe gewechselt hat.
 
 > Den GND-Score als schnellen Überblick während intensiver Übungseinheiten nutzen. Wenn er abfällt, prüfen, welches Komponenten-Badge zuerst die Farbe gewechselt hat.
 
@@ -353,7 +295,6 @@ Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn di
 | **Hüft-Fuß-Kopplung** | INT+ | Ob die Hüften jeden Schritt initiieren oder den Füßen folgen |
 | **Vertikales Auf-und-Ab** | INT+ | Wie viel vertikale Bewegung das Becken erzeugt |
 | **Anchor Settle** | ADV | Qualität der Beckensetzung kurz nach jedem Ankerschritt |
-| **Hip Settle** | ADV | Ob du dich nach dem Ankerschritt in die Hüfte setzt (laterale Beckenneigung) |
 | **Poise (Aufrichtung)** | INT+ | Oberkörper-Haltung — Brust aufrecht vs. nach vorn sacken (braucht den Torso-Sensor) |
 | **Level (seitlich)** | ADV | Seitliche Neigung des Oberkörpers (braucht den Torso-Sensor) |
 | **Top-Line-Ruhe** | ADV | Wie ruhig der Oberkörper während der Fußarbeit bleibt (braucht den Torso-Sensor) |
@@ -448,25 +389,7 @@ Diese drei Komponenten werden zu einem Wert von 0–100 zusammengefasst, der im 
 
 **Niedrigen Wert diagnostizieren:**
 - **Niedriger Wert trotz sauberer Fußtechnik** → das Problem liegt im Becken, nicht im Fußwinkel. An der Setzung selbst arbeiten, nicht am Schritt.
-- **`HECTIC`-Doppelstand + niedriger Anchor-Settle** → du verlässt den Anker, bevor sich das Becken stabilisiert hat.
 - **`🌀 ACTIVE`-Hüfte + `UNSTABLE`-Anker** → Hüften rotieren gut während der Bewegung, dämpfen aber am Anker nicht ab. Einen bewussten „sanften Stopp" üben.
-
----
-
-### Hip Settle (ADV)
-
-Misst, ob du dich nach dem Ankerschritt „in die Hüfte setzt" — d. h. ob eine kurze seitliche Hüftbewegung zur Standbeinseite hin stattfindet und dann stabil gehalten wird. Das System betrachtet deine seitliche Hüftbewegung im gleichen Messfenster wie Anchor Settle.
-
-| Badge | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- |
-| `HIP SETTLE ✓` | Klarer, aber mäßiger lateraler Impuls früh im Fenster, danach stabile Haltung — Becken setzt sich bewusst auf das Standbein | Beibehalten |
-| `SLIGHT SETTLE` | Kleiner lateraler Impuls vorhanden, aber nicht ausgeprägt | Bewusst mehr Gewicht auf das Standbein „fallen lassen" und halten |
-| `NO HIP SETTLE` | Kein lateraler Impuls — Becken bleibt neutral nach dem Anker | Das Standbein aktiv belasten: nach dem Ankerschritt die Hüfte leicht zur Standbeinseite absinken lassen |
-| `OVERSWING ⚠` | Zu starker lateraler Impuls — Becken schwingt zu weit zur Seite (auch wenn du danach ruhig hältst) | Bewegung mäßigen; laterale Neigung soll subtil sein, nicht sichtbar pendeln |
-
-> **Hinweis:** Das „In-die-Hüfte-Setzen" ist ein stilistisches Merkmal — manche Lehrstile betonen es stark, andere weniger. Im WCS ist die laterale Beckenbewegung bewusst subtiler als z. B. im Latin-Tanz: es geht um ein „geerdetes Ankommen", nicht um eine sichtbare Schwingung. Der Badge gibt Information, keine Bewertung. Wenn dein Trainer keinen lateralen Settle möchte, ignoriere diesen Badge.
->
-> **Hinweis zu den Schwellenwerten:** Diese Werte basieren auf biomechanischen Referenzdaten und können nach dem ersten Testlauf mit Beckensensor angepasst werden.
 
 ---
 
@@ -501,7 +424,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 **Ein Fokus: Fersen- vs. Zehenkontakt.**
 
 1. Vorwärts gehen. Zeigt das Badge `HEEL STRIKE ✓`? Wenn nicht — die Ferse hebt sich vor dem Aufsetzen nicht genug an. Bewusst die Ferse zuerst aufkommen lassen.
-2. Rückwärts gehen. Zeigt das Badge `TOE-FIRST ✓`? Wenn nicht — zuerst den Ballen aufkommen lassen. Wenn bei Rückwärtsschritten der Richtungs-Badge — (grau) erscheint, setzt die Ferse vor dem Ballen auf.
+2. Rückwärts gehen. Zeigt das Badge `TOE-FIRST ✓`? Wenn nicht — zuerst den Ballen aufkommen lassen. Wenn bei Rückwärtsschritten `SOFT ✓` oder `MODERATE` erscheint, landet der Fuß zu flach.
 3. Wenn du den **500-Hz-Piep** hörst, anhalten und verlangsamen. Das ist `HEEL SLAM ⚠`, `TOE JAM ⚠` oder `HARD IMPACT ⚠` — zu viel Aufprallkraft. Er kommt auch, wenn der erste Kontakt weich war, der Fuß dann aber aufklatscht (der Vorfuß nach der Ferse, die Ferse nach den Zehen).
 4. Bei langsamem Tempo üben, bis `HEEL STRIKE ✓` und `TOE-FIRST ✓` konsistent erscheinen. Erst dann Tempo erhöhen.
 
@@ -511,10 +434,10 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 **Zwei Fokuspunkte: Technik-Konsistenz + Gewichtsübertragungs-Timing.**
 
-1. Vorwärtsgänge → auf konstantes `HEEL STRIKE ✓` achten. ROLL-Badge prüfen: `CLEAN ROLL ✓` bedeutet, dass du den vorderen Teil des Fußes kontrolliert absetzt.
-2. Rückwärtsgänge → auf `TOE-FIRST ✓` achten. Ein — Richtungs-Badge bei einem Rückwärtsschritt bedeutet, dass der Fuß zu flach landet — die Ferse setzt vor dem Ballen auf.
+1. Vorwärtsgänge → auf konstantes `HEEL STRIKE ✓` achten. `HEEL SLAM ⚠` nach weicher Ferse heißt: Der Vorfuß ist aufgeklatscht.
+2. Rückwärtsgänge → auf `TOE-FIRST ✓` achten. `SOFT ✓` oder `MODERATE` bei einem Rückwärtsschritt bedeutet, dass der Fuß zu flach landet — die Ferse setzt vor dem Ballen auf.
 3. Das **PUSH-OFF-Badge** beobachten: ist dein hinteres Bein passiv?
-4. Die **Doppelstand-Karte** einführen: bei Tripleschritten auf `OPTIMAL ROLL` hinarbeiten.
+4. Die **Doppelstand-Karte** einführen: bei Tripleschritten beobachten, wie lange beide Füße am Boden sind, immer beim gleichen Tempo.
 5. Das neue **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 
 **Mit Beckensensor:** **Laterale Stabilität**, **Hüft-Fuß-Kopplung**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Die wertvollste Einzelmetrik auf dieser Stufe ist die Hüft-Fuß-Kopplung — konstantes `HIP LAGS` bedeutet, dass du mit deinen Füßen gehst, nicht mit deinem Körper.
@@ -523,14 +446,12 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 **Vollständige biomechanische Feedback-Schleife.**
 
-1. **SMOOTH LOAD vs. INSTANT LOAD** verwenden, um den Gewichtstransfer zu verfeinern — besonders bei synkopierten Mustern. SMOOTH LOAD bedeutet: das Gewicht fließt gleichmäßig über eine Rampe auf den Standfuß. INSTANT LOAD bedeutet: das Gewicht springt sofort beim Aufprall auf den Standfuß, ohne diese Rampe.
-2. **DELAY-Badge** mit **SMOOTH LOAD** kreuzlesen: `DELAYED ✓` + `SMOOTH LOAD` ist die ideale Kombination — sowohl Timing als auch Qualität der Gewichtsrampe stimmen. `DELAYED ✓` + `INSTANT LOAD` bedeutet, du hast gewartet, dann aber das Gewicht schlagartig übertragen; `QUICK` + `SMOOTH LOAD` bedeutet, die Gewichtsrampe war gut, aber der Moment des Übertragens kam zu früh.
-3. **ASI** zwischen links und rechts über eine vollständige Trainingssitzung vergleichen. Eine konstant schlechtere Seite weist auf ein Kompensationsmuster hin.
-4. **ANKLE FLEX vs. STIFF ANKLE** zur Ermüdungsüberwachung nutzen — Sprunggelenkssteifigkeit nimmt bei Muskelermüdung zu.
-5. Mit `📷 CAM` aufnehmen und während der Pausen abspielen.
-6. Das **Roll-off-Dynamik-Diagramm** verwenden, um zu vergleichen, wie schnell sich jeder Fuß beim Abrollen dreht.
+1. Das **DELAY-Badge** auch bei synkopierten Mustern beobachten: `QUICK` heißt, das Gewicht kam sofort beim Kontakt an, `LATE`, dass es nie ganz ankam.
+2. **ASI** zwischen links und rechts über eine vollständige Trainingssitzung vergleichen. Eine konstant schlechtere Seite weist auf ein Kompensationsmuster hin.
+3. Mit `📷 CAM` aufnehmen und während der Pausen abspielen.
+4. Das **Roll-off-Dynamik-Diagramm** verwenden, um zu vergleichen, wie schnell sich jeder Fuß beim Abrollen dreht.
 
-**Mit Beckensensor:** **Anchor Settle** als Maß für die Anker-Qualität verwenden. Grundfiguren wie Sugar Push, Left Side Pass oder Underarm Turn tanzen und den Wert nach jedem Ankerschritt prüfen. Den **GND-Score** auf der Grounding-Kachel als Gesamt-Grounding-Indikator nutzen — fällt er ab, prüfen, welches Komponenten-Badge (ROLL, SDR oder SETTLE) zuerst die Farbe gewechselt hat.
+**Mit Beckensensor:** **Anchor Settle** als Maß für die Anker-Qualität verwenden. Grundfiguren wie Sugar Push, Left Side Pass oder Underarm Turn tanzen und den Wert nach jedem Ankerschritt prüfen. Den **GND-Score** auf der Grounding-Kachel als Gesamt-Grounding-Indikator nutzen — fällt er ab, prüfen, welches Komponenten-Badge (SDR oder SETTLE) zuerst die Farbe gewechselt hat.
 
 ---
 
@@ -539,15 +460,11 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 | Was du siehst | Ursache | Lösung |
 | :--- | :--- | :--- |
 | `HEEL SLAM ⚠` / `HARD IMPACT ⚠` bei Vorwärtsgängen | Zu wenig Knie- oder Sprunggelenksdämpfung beim Aufsetzen | Verlangsamen. Knie stärker beugen und Sprunggelenk weicher halten beim Aufsetzen. |
-| `SLAPPING` bei Vorwärtsschritten | Der vordere Teil des Fußes fällt nach dem Fersenkontakt unkontrolliert herab | Bewusst abrollen: Ferse → Außenkante → Ballen, Sprunggelenk durchgehend aktiv. Der vordere Fuß muss aktiv abgesenkt werden, nicht fallen gelassen. |
-| — Richtungs-Badge bei Rückwärtsschritten | Ferse setzt vor dem Ballen auf | Zuerst den Ballen aufkommen lassen, Sprunggelenk entspannt halten, bis der Fuß vollständig steht. |
+| `HEEL SLAM ⚠` trotz weicher Ferse | Der vordere Teil des Fußes fällt nach dem Fersenkontakt unkontrolliert herab | Bewusst abrollen: Ferse → Außenkante → Ballen, Sprunggelenk durchgehend aktiv. Der vordere Fuß muss aktiv abgesenkt werden, nicht fallen gelassen. |
+| `SOFT ✓` / `MODERATE` bei Rückwärtsschritten | Ferse setzt vor dem Ballen auf | Zuerst den Ballen aufkommen lassen, Sprunggelenk entspannt halten, bis der Fuß vollständig steht. |
 | `TOE JAM ⚠` konstant | Harter Ballenaufprall bei Rückwärtsschritten | Streckung mäßigen; Landung durch das Sprunggelenk abfedern. |
-| `HECTIC`-Doppelstand | Verlagerung gehetzt; Fuß hebt zu früh ab | „Als Letztes den Boden verlassen" — den ganzen Fuß von der Zehe abrollen lassen. |
-| `SLUGGISH`-Doppelstand | Zögern vor dem vollständigen Gewichtstransfer | Dem Boden vertrauen. Den Körper bewegen, nicht nur den Fuß. |
-| `STIFF ANKLE` konstant | Sprunggelenk beim Aufsetzen gespannt | Sich vorstellen, auf einem Schwamm zu landen. Sprunggelenk bewusst entspannen vor dem Kontakt. |
 | `ASYMMETRIC`-ASI | Ein Fuß steifer oder weniger artikuliert | Betroffenen Fuß identifizieren und isoliert üben. |
 | `— PUSH-OFF` (kein Badge) | Hinterbein passiv | „Boden drücken, nicht nur Fuß heben." |
-| `INSTANT LOAD` bei Ankern | Gewicht schlagartig auf den Standfuß übertragen | „In den Anker schmelzen" statt „darauf fallen". |
 | `QUICK` bei Ankerschritten | Kein Schweben vor dem Gewichtstransfer | „Zurücktreten, atmen, dann setzen." Bewusste Pause zwischen Fußkontakt und Gewichtsübernahme einplanen. |
 | `LATE` bei Vorwärtsgängen | Gewicht kommt nie vollständig an | Der Verlagerung vertrauen — vollständig übertragen, bevor der nächste Schritt eingeleitet wird. |
 | `STIFF HIPS` konstant | Beine ohne Rumpfbeteiligung | Jeden Schritt mit einem bewussten Hüftrotationsimpuls beginnen, bevor der Fuß sich bewegt. |

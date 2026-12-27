@@ -37,8 +37,8 @@ Geh zur Musik vor und zurück, bis das Badge fast bei jedem Schritt grün ist. *
 
 Wenn Grün bei deinem normalen Tempo leicht fällt, tippe einmal auf **`👤 BEG`**, um auf **`🏃 INT`** zu wechseln. Drei neue Ziele:
 
-- **ROLL-Badge** → `CLEAN ROLL ✓`: den vorderen Teil des Fußes kontrolliert absenken — nicht aufklatschen lassen.
-- **Doppelstand-Karte** → `OPTIMAL ROLL`: durch den Fuß abrollen; nicht einen Fuß heben, bevor der andere steht.
+- **Vorfuß** → bei `HEEL STRIKE ✓` bleiben: den vorderen Teil des Fußes kontrolliert absenken — klatscht er auf, wechselt das Badge auf `HEEL SLAM ⚠`.
+- **Abroll-Badge** → `HEEL→BALL ✓` vorwärts, `BALL→HEEL ✓` rückwärts: durch den ganzen Fuß abrollen.
 - **DELAY-Badge** (bei Ankerschritten) → `DELAYED ✓`: dein Gewicht soll einen Hauch *nach* dem Fußkontakt ankommen, nicht gleichzeitig.
 
 Diese drei im Griff — dann bist du dem Quickstart entwachsen.

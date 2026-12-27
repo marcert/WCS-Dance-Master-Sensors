@@ -55,9 +55,9 @@ The **`👤 BEG`** button in the top-right corner of the header cycles through t
 
 | Button | Level | What is visible |
 | :--- | :--- | :--- |
-| `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — direction, strike badge, ROLL badge. [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) shows [Hip Activation](#hip-activation) if the pelvis sensor is online. |
+| `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — the strike badge. [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) shows [Hip Activation](#hip-activation) if the pelvis sensor is online. |
 | `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Lateral Stability](#lateral-stability-int), [Hip-Foot Coupling](#hip-foot-coupling-int), [Vertical Bounce](#vertical-bounce-int), [Pelvic Tilt](#pelvic-tilt-int) and, with the torso sensor, [Poise](#torso--poise-optional-torso-sensor). |
-| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Anchor Settle](#anchor-settle-adv), [Hip Settle](#hip-settle-adv) and the torso rows Level, Top-Line Quiet and Torso–Pelvis Stack. |
+| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Anchor Settle](#anchor-settle-adv) and the torso rows Level, Top-Line Quiet and Torso–Pelvis Stack. |
 
 Cards that are not relevant for your level are hidden, giving the camera maximum screen space.
 
@@ -69,7 +69,7 @@ Cards that are not relevant for your level are hidden, giving the camera maximum
 
 ### Beginner view
 
-One card, bottom-right. Everything else is camera. Look at the [direction badge](#how-direction-is-determined) and the [strike badge](#4-the-step-badge-card) after each step. Nothing else.
+One card, bottom-right. Everything else is camera. Look at the [strike badge](#4-the-step-badge-card) after each step. Nothing else.
 
 <p align="center">
   <kbd><img src="../Attachments/screenshots/solo_dashboard_beg.jpg" width="600"></kbd>
@@ -100,7 +100,7 @@ The **👤 LEADER** button (blue) in the top bar switches to **💃 FOLLOWER** m
 | **Weight transfer timing** (DELAY) | The expected window shifts earlier — followers react to the lead, so weight transfer is naturally faster |
 | **Side symmetry** (ASI, left vs. right) | More tolerance — the connection side makes followers structurally slightly more asymmetric |
 
-**Calibration display:** In Follower mode, the Direction badge shows the measured foot angle (e.g. `⬅ BWD −4°`) and the Push-Off badge shows how fast the foot turns (e.g. `↗ PUSH 148°/s`). These values are hidden in Leader mode to keep the UI clean.
+**Calibration display:** In Follower mode, the Push-Off badge shows how fast the foot turns (e.g. `↗ PUSH 148°/s`). This value is hidden in Leader mode to keep the UI clean.
 
 ---
 
@@ -112,77 +112,49 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 
 | Element | What it tells you |
 | :--- | :--- |
-| **Direction badge** | ➡ FWD (foot angle +6° or more, or a step onto the ball after pushing off), ⬅ BWD (below −6°), or — when the angle is in the ambiguous zone |
 | **Strike badge** (large coloured label) | Classification of that landing — see tables below |
-| **ROLL badge** | Foot roll quality — how the forefoot lowers after heel contact (all levels) — [see section below](#roll-badge-all-levels) |
 | **PUSH-OFF badge** | Whether your trailing foot pushes off (Beginner: hidden) |
-| **LOADING badge** | How smoothly (gradient) weight loaded onto the landing foot — [see section below](#loading-badge-adv-only) (Advanced only) |
 | **DELAY badge** | How quickly weight committed relative to the beat tempo — [see section below](#delay-badge-int--adv) (Intermediate + Advanced) |
-| **ANKLE ROLL badge** | Ankle shock absorption at landing (Advanced only) |
-| **BALL→HEEL / HEEL→BALL badges** | Whether the foot rolls through after a backward / forward step — [see section below](#roll-through-badges-int--adv) (Intermediate + Advanced) |
+| **BALL→HEEL / HEEL→BALL badge** | Whether the foot rolls through after a backward / forward step — [see section below](#roll-through-badges-int--adv) (Intermediate + Advanced) |
 
-### How direction is determined
+### The three landing zones
 
-The system reads the direction from the tilt of your foot as it lands (shown as an angle). Direction is **reliable only at the extremes**:
+The strike badge depends on the tilt of your foot as it lands: toes up (HEEL zone), toes down (TOE zone) or nearly flat (flat zone). The angle is relative to your stance when you pressed `📐 ZERO`.
 
-| Direction badge | Foot angle at landing | Meaning |
-| :--- | :--- | :--- |
-| **➡ FWD** | +6° or more (toes up) | Heel clearly touched first |
-| **—** (grey) | −6° to +5° | Ambiguous zone — foot too flat to tell direction |
-| **⬅ BWD** | below −6° (toes down) | Ball of the foot clearly touched first |
-
-When the foot angle is between −6° and +5°, the system cannot reliably determine direction. The direction badge shows — (grey). Use the camera view to check actual direction.
-
-**Forward onto the ball:** if you push off from the ball (heel high), swing the foot forward and land on the ball, the toes point down at the landing — but the badge shows ➡ FWD, because the step began with the push-off. The strike badge still comes from the TOE zone (`TOE-FIRST ✓` / `TOE JAM ⚠`).
-
-### HEEL zone badges (➡ FWD, +6° or more)
+### HEEL zone badges (toes up, +6° or more)
 
 | Badge | Impact | What you did | Target |
 | :--- | :--- | :--- | :--- |
 | `HEEL STRIKE ✓` | light | Clean heel strike — controlled contact | Target for all forward walks and breaks |
-| `HEEL SLAM ⚠` | hard | Hard heel impact — excessive landing force | Bend the knee on contact and soften the ankle |
+| `HEEL SLAM ⚠` | hard | Hard heel impact — or the front of the foot slapped down after the heel | Bend the knee on contact, soften the ankle and lower the front of the foot under control |
 
-### Ambiguous zone (—, −6° to +5°)
+> **Slapping explained:** After your heel touches the floor, the front of your foot needs to be *lowered* actively, not allowed to fall. If you let it drop, it slaps down — you can usually hear it. The card first shows `HEEL STRIKE ✓` and changes to `HEEL SLAM ⚠` with a tone when the slap follows within 0.7 seconds. The fix is a conscious heel → outside edge → ball sequence, keeping your ankle gently engaged the whole time.
 
-The foot is too flat to classify direction. The quality badge still fires:
+> **Rolling through the feet — mental cues:** Don't over-reach the strike; if the step is too big, the foot can no longer roll through. Let your leg muscles brake the landing instead of crashing onto the foot, settle your balance over the landing foot before you commit your weight, and guide the foot to its place rather than planting it.
+
+### Flat zone (−6° to +5°)
+
+The foot lands almost flat:
 
 | Badge | Impact | What it means |
 | :--- | :--- | :--- |
 | `SOFT ✓` | very light | Light, controlled landing — good absorption in this zone |
 | `MODERATE` | moderate | Moderate impact — acceptable, but worth reducing |
 | `HARD IMPACT ⚠` | hard | Heavy flat-foot landing — stomping pattern |
-| `BRUSH+HEEL` | — | Ambiguous landing followed by heel-set shortly after — reclassified to ➡ FWD; correct technique confirmed |
+| `BRUSH+HEEL` | — | Flat landing followed by a heel contact shortly after — correct technique |
 
-Use the camera view to check actual direction when the direction badge shows —.
-
-### TOE zone badges (⬅ BWD, below −6°)
+### TOE zone badges (toes down, below −6°)
 
 | Badge | Impact | What you did | Target |
 | :--- | :--- | :--- | :--- |
 | `TOE-FIRST ✓` | light | Clean toe-ball contact — controlled landing | Target for all backward walks, anchors, extensions |
 | `TOE JAM ⚠` | hard | Hard toe impact — excessive landing force | Moderate the extension; absorb through the ankle |
 
-> **Note on early heel drops:** A backward step where the heel contacts before the toe will land in the ambiguous zone (—) rather than ⬅ BWD. If you see consistent SOFT/MODERATE/HARD IMPACT on what you believe are backward steps, your heel is contacting too early. Focus on sending the toe out first and keeping the ankle relaxed until the foot settles.
-
-### ROLL badge (all levels)
-
-The ROLL badge measures how smoothly the front of your foot lowers after your heel touches down — whether you control it down or let it drop.
-
-| Badge | What it means | How to improve |
-| :--- | :--- | :--- |
-| `CLEAN ROLL ✓` ✅ | Smooth, controlled lowering of the foot — ankle stays engaged throughout | Good — maintain |
-| `MODERATE ROLL` ⚠️ | Some unevenness as the foot rolls through | Focus on the heel → outside edge → ball sequence; keep the ankle lightly engaged |
-| `SLAPPING` ❌ | The front of the foot drops uncontrolled after the heel lands | Roll through the foot deliberately: heel touches first, weight travels along the outside edge, then crosses to the ball with the ankle engaged throughout |
-
-> **SLAPPING explained:** After your heel touches the floor, the front of your foot needs to be *lowered* actively, not allowed to fall. If you let it drop, it slaps down — you can usually hear it. This creates a hard impact, absorbs less shock, and softens your connection. The fix is a conscious heel → outside edge → ball sequence, keeping your ankle gently engaged the whole time.
-
-> **Rolling through the feet — mental cues:** Don't over-reach the strike; if the step is too big, the foot can no longer roll through. Let your leg muscles brake the landing instead of crashing onto the foot, settle your balance over the landing foot before you commit your weight, and guide the foot to its place rather than planting it. Together these turn `SLAPPING` and `HARD IMPACT` into `CLEAN ROLL ✓` and `SMOOTH LOAD`.
-
-![Last Step card with CLEAN ROLL ✓ in the lower badge row](/Attachments/screenshots/solo_step_clean_roll.jpg)
+> **Note on early heel drops:** A backward step where the heel contacts before the toe lands in the flat or the HEEL zone instead of showing `TOE-FIRST ✓`. If you see consistent SOFT/MODERATE/HARD IMPACT on what you believe are backward steps, your heel is contacting too early. Focus on sending the toe out first and keeping the ankle relaxed until the foot settles.
 
 ### Roll-through badges (INT + ADV)
 
-Two more badges follow your foot through the moments after the landing and check whether it really rolls through. Only the one that fits the step direction is measured; a step in the ambiguous zone (—) resets both.
+One more badge follows your foot through the moments after the landing and checks whether it really rolls through. The card shows the version that fits the step: BALL→HEEL after a backward step, HEEL→BALL after a forward step. If the foot landed too flat to tell, it stays grey.
 
 **BALL→HEEL — after a backward step** (anchors, backward walks): did the ball land first, and did the heel then lower?
 
@@ -205,9 +177,9 @@ Two more badges follow your foot through the moments after the landing and check
 
 ---
 
-## 5. Push-Off & Loading Badges
+## 5. Push-Off & Delay Badges
 
-These badges appear in the lower badge row of the Step Card and update after each step. Push-Off is visible from **Intermediate** level; Loading and Ankle Roll from **Advanced** only.
+These badges appear in the lower badge row of the Step Card and update after each step. Both are visible from **Intermediate** level.
 
 ### Push-Off badge (INT + ADV)
 
@@ -215,14 +187,6 @@ These badges appear in the lower badge row of the Step Card and update after eac
 | :--- | :--- | :--- |
 | `↗ PUSH` ✅ | Push-off from the trailing foot detected (yes/no, not how strong) | Maintain — keep driving through the ball of the trailing foot; think "push the floor away" |
 | `— PUSH-OFF` | No significant push-off detected | Trailing leg is passive. Actively extend the ankle at the end of each walk |
-
-### Loading badge (ADV only)
-
-| Badge | What it means | How to improve |
-| :--- | :--- | :--- |
-| `SMOOTH LOAD` ✅ | Weight transferred progressively onto the landing foot | Good joint mechanics — keep it |
-| `INSTANT LOAD` ⚠️ | Full weight dropped at impact | Slow the COM; think of "receiving" the floor rather than landing on it |
-| `EARLY UNLOAD` ⚠️ | Weight shifting away before foot is settled | You are rushing to the next step. Complete the current weight investment before moving |
 
 ### Delay badge (INT + ADV)
 
@@ -236,36 +200,15 @@ Measures how quickly you committed your weight after foot contact, relative to t
 
 At **INT** level only `DELAYED ✓` / `QUICK` are shown — every delayed transfer is already progress. `LATE` is added at **ADV** level where over-hovering also becomes a problem.
 
-> The **LOADING badge** (`SMOOTH LOAD` / `INSTANT LOAD`) and the **DELAY badge** answer different questions:
-> - LOADING: *Was the ramp gradual?* (quality of how you arrived)
-> - DELAY: *Did you arrive in time?* (timing relative to the beat)
-
-### Ankle Roll badge (ADV only)
-
-| Badge | What it means | How to improve |
-| :--- | :--- | :--- |
-| `RIGID LEVER` ✅ | Full pronation → supination cycle detected: ankle absorbed the impact AND locked up for push-off | Optimal ankle mechanics — maintain |
-| `ANKLE FLEX` ✅ | Ankle rolling through impact (pronation impulse detected) | Good shock absorption — ankle acting as natural spring |
-| `MODERATE ROLL` ⚠️ | Some ankle mobility, but could be more | Consciously relax the ankle at landing; avoid bracing the foot rigid |
-| `STIFF ANKLE` ⚠️ | Minimal ankle roll — impact transmitted directly up the chain | Land with a soft, unlocked ankle. Over time this reduces knee and hip load |
-
 ---
 
 ## 6. The Double Stance Card
 
 Visible from **Intermediate** level. This card tells you how long both feet are on the floor simultaneously during each weight transfer.
 
-| Badge | What it means | Training implication |
-| :--- | :--- | :--- |
-| `OPTIMAL ROLL` ✅ | Smooth, grounded weight transfer | The characteristic WCS rolling connection |
-| `HECTIC` ⚠️ | Rushed — one foot leaves before the other is secure | "Peel, don't lift" — roll through the foot before stepping |
-| `SLUGGISH` ⚠️ | Prolonged double contact — hesitation or heavy stance (threshold rises automatically with slower music) | Commit to the weight shift earlier |
-
-Watch this card during **triple steps and walks**. `HECTIC` on an anchor step often means you are rushing out of the anchor before building connection.
+The card shows the overlap in milliseconds and as a share of the step time. It does not rate the value: the share stays about the same whether you rush or step calmly. Compare the milliseconds at the same music tempo instead.
 
 The bar below the numbers shows the last two seconds (with a delay of about half a second): cyan = only your left foot on the floor, yellow = both feet, pink = only your right foot. When you walk slowly with pauses, the bar is mostly yellow — that is correct, because each foot is in the air for only about half a second per step.
-
-![Double Stance Overlap card: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
 ---
 
@@ -285,7 +228,7 @@ Visible at **Advanced** level only.
 
 ## 8. The Grounding Card (ADV)
 
-Visible only at **Advanced** level. The Grounding Card appears to the **left of the graph** (which is narrower in ADV mode to make room). It consolidates three grounding-quality signals into one panel.
+Visible only at **Advanced** level. The Grounding Card appears to the **left of the graph** (which is narrower in ADV mode to make room). It consolidates two grounding-quality signals into one panel.
 
 ### What the card contains
 
@@ -293,9 +236,9 @@ Visible only at **Advanced** level. The Grounding Card appears to the **left of 
 | :--- | :--- | :--- |
 | **SDR badge** | Pelvis sensor | Shock attenuation through the leg chain — how well impact energy is absorbed from foot to hip |
 | **SETTLE badge** | Pelvis sensor | Pelvis response timing after foot contact — how quickly the pelvis settles |
-| **GND Score + bar** | Foot sensors | Combined grounding score (0–100) blending SDR + SETTLE + ROLL; bar turns green / yellow / red |
+| **GND Score + bar** | Pelvis sensor | Combined grounding score (0–100) blending SDR + SETTLE; bar turns green / yellow / red |
 
-> Without the pelvis sensor, the SDR and SETTLE badges stay grey (`— SDR`, `— SETTLE`). The GND Score then reflects only the ROLL quality from the foot sensors.
+> Without the pelvis sensor, the SDR and SETTLE badges stay grey (`— SDR`, `— SETTLE`). The GND Score then stays empty.
 
 ### SDR badge
 
@@ -319,11 +262,10 @@ Measures whether the pelvis **actively cushions** the landing — whether the kn
 
 ### GND Score
 
-A combined score from 0–100 blending all three grounding signals:
+A combined score from 0–100 blending both grounding signals:
 
 - **SDR** — shock attenuation quality (requires pelvis sensor)
 - **SETTLE** — pelvis response timing (requires pelvis sensor)
-- **ROLL** — forefoot roll quality from the Step Card
 
 The bar below the score turns **green**, **yellow**, or **red** depending on your score.
 
@@ -353,7 +295,6 @@ Once the pelvis sensor is online, the pelvis card appears at the top-left. If th
 | **Hip-Foot Coupling** | INT+ | Whether hips initiate each step or follow the feet |
 | **Vertical Bounce** | INT+ | How much vertical movement the pelvis generates |
 | **Anchor Settle** | ADV | Quality of the pelvis settle shortly after each anchor step |
-| **Hip Settle** | ADV | Whether the pelvis shifts into the standing hip after each anchor step (lateral tilt) |
 | **Poise (upright)** | INT+ | Upper-body carriage — chest upright vs. leaning/slouching (needs the torso sensor) |
 | **Level (side)** | ADV | Sideways tilt of the torso (needs the torso sensor) |
 | **Top-Line Quiet** | ADV | How still the upper body stays during footwork (needs the torso sensor) |
@@ -446,25 +387,7 @@ These three components are combined into a 0–100 score displayed in the badge.
 
 **Diagnosing a low score:**
 - **Low score despite clean foot technique** → the issue is pelvis, not foot angle. Work on the settle itself, not the step.
-- **`HECTIC` Double Stance + low Anchor Settle** → you are leaving the anchor before the pelvis has stabilised.
 - **`🌀 ACTIVE` hip + `UNSTABLE` anchor** → hips rotate well during travel but do not dampen at the anchor. Practise a deliberate "soft stop".
-
----
-
-### Hip Settle (ADV)
-
-Measures whether you "settle into the hip" after an anchor step — i.e. whether a brief sideways shift of the hips towards the standing leg happens and then holds. The system looks at your sideways hip movement within the same measurement window as Anchor Settle.
-
-| Badge | What it means | How to improve |
-| :--- | :--- | :--- |
-| `HIP SETTLE ✓` | Clear but moderate lateral impulse early in the window, stable hold after — pelvis consciously settling onto the standing leg | Maintain |
-| `SLIGHT SETTLE` | Small lateral impulse present but not pronounced | Let more weight consciously drop onto the standing leg and hold |
-| `NO HIP SETTLE` | No lateral impulse — pelvis stays neutral after the anchor | Actively load the standing leg: after the anchor step, allow the hip to drop slightly towards the standing side |
-| `OVERSWING ⚠` | Lateral impulse too strong — pelvis swings too far to the side (even if you hold still afterwards) | Moderate the movement; the lateral shift should be subtle, not a visible swing |
-
-> **Note:** "Settling into the hip" is a stylistic element — some teaching styles emphasise it strongly, others less so. In WCS, the lateral pelvic movement is intentionally subtler than in Latin dance: the goal is a "grounded arrival", not a visible swing. This badge provides information, not a verdict. If your teacher does not want a lateral settle, disregard this badge.
->
-> **Thresholds note:** These values are based on biomechanical reference data and can be adjusted after a first test session with the pelvis sensor.
 
 ---
 
@@ -499,7 +422,7 @@ These rows appear in the same top-left card as the pelvis rows.
 **One focus: heel vs. toe contact.**
 
 1. Walk forward. Does the badge say `HEEL STRIKE ✓`? If not — your heel is not contacting first. Lift the heel slightly more before the foot lands.
-2. Walk backward. Does the badge say `TOE-FIRST ✓`? If not — send your toe out first. If you see — (ambiguous) on backward steps, your heel is contacting the floor before the toe.
+2. Walk backward. Does the badge say `TOE-FIRST ✓`? If not — send your toe out first. If you see `SOFT ✓` or `MODERATE` on backward steps, your foot is landing too flat.
 3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force. It also sounds when the first touch was soft but the foot then slapped down (the forefoot after the heel, the heel after the toes).
 4. Practise at a slow tempo until `HEEL STRIKE ✓` and `TOE-FIRST ✓` appear consistently. Only then increase speed.
 
@@ -509,10 +432,10 @@ These rows appear in the same top-left card as the pelvis rows.
 
 **Two focuses: technique consistency + weight transfer timing.**
 
-1. Forward walks → aim for consistent `HEEL STRIKE ✓`. Check the ROLL badge: `CLEAN ROLL ✓` means you are controlling the front of your foot all the way down.
-2. Backward walks → aim for `TOE-FIRST ✓`. A — direction badge on a backward step means the foot is landing too flat — the heel is dropping before the toe.
+1. Forward walks → aim for consistent `HEEL STRIKE ✓`. `HEEL SLAM ⚠` after a soft heel means the front of your foot slapped down.
+2. Backward walks → aim for `TOE-FIRST ✓`. `SOFT ✓` or `MODERATE` on a backward step means the foot is landing too flat — the heel is dropping before the toe.
 3. Watch the **PUSH-OFF badge**: is your trailing leg passive?
-4. Introduce the **Double Stance card**: work toward `OPTIMAL ROLL` during triple steps.
+4. Introduce the **Double Stance card**: watch how long both feet stay on the floor during triple steps, always at the same tempo.
 5. Watch the new **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 
 **With pelvis sensor:** Add **Lateral Stability**, **Hip-Foot Coupling**, **Vertical Bounce** and **Pelvic Tilt**. The single most valuable metric at this level is Hip-Foot Coupling — consistent `HIP LAGS` means you are walking with your feet, not your body.
@@ -521,14 +444,12 @@ These rows appear in the same top-left card as the pelvis rows.
 
 **Full biomechanical feedback loop.**
 
-1. Use **SMOOTH LOAD vs INSTANT LOAD** to fine-tune weight reception — especially on syncopated patterns.
-2. Cross-read **DELAY badge** with **SMOOTH LOAD**: `DELAYED ✓` + `SMOOTH LOAD` is the ideal combination — both the timing and the ramp quality are right. `DELAYED ✓` + `INSTANT LOAD` means you waited but then dropped; `QUICK` + `SMOOTH LOAD` means the gradient was good but the hover was too short.
-3. Compare **ASI** between left and right over a full practice session. A consistently worse side points to a compensation pattern.
-4. Use **ANKLE FLEX vs STIFF ANKLE** to monitor fatigue — ankle stiffness increases as muscles tire.
-5. Film with `📷 CAM` and replay during pauses.
-6. Use the **Roll-off Dynamics graph** to compare how fast each foot rotates as it rolls.
+1. Watch the **DELAY badge** on syncopated patterns too: `QUICK` means the weight dropped at contact, `LATE` that it never fully arrived.
+2. Compare **ASI** between left and right over a full practice session. A consistently worse side points to a compensation pattern.
+3. Film with `📷 CAM` and replay during pauses.
+4. Use the **Roll-off Dynamics graph** to compare how fast each foot rotates as it rolls.
 
-**With pelvis sensor:** Focus on **Anchor Settle** as your measure of anchor quality. Run a full 8-count basic and check the score after each anchor step. Use the **GND Score** on the Grounding Card as a single at-a-glance grounding indicator — when it drops, check which component badge (ROLL, SDR, or SETTLE) changed colour first.
+**With pelvis sensor:** Focus on **Anchor Settle** as your measure of anchor quality. Run a full 8-count basic and check the score after each anchor step. Use the **GND Score** on the Grounding Card as a single at-a-glance grounding indicator — when it drops, check which component badge (SDR or SETTLE) changed colour first.
 
 ---
 
@@ -537,16 +458,12 @@ These rows appear in the same top-left card as the pelvis rows.
 | What you see | Root cause | Fix |
 | :--- | :--- | :--- |
 | `HEEL SLAM ⚠` on forward walks | Heel contacting hard — insufficient knee or ankle absorption | Slow down. Bend the knee more on contact and soften the ankle. |
-| `SLAPPING` on forward steps | The front of the foot is dropping uncontrolled after the heel lands | Roll deliberately: heel → outside edge → ball with the ankle engaged throughout. The front of the foot must be *lowered*, not allowed to fall. |
+| `HEEL SLAM ⚠` although the heel lands softly | The front of the foot is dropping uncontrolled after the heel lands | Roll deliberately: heel → outside edge → ball with the ankle engaged throughout. The front of the foot must be *lowered*, not allowed to fall. |
 | `HARD IMPACT ⚠` on forward walks | Ankle held rigid; no heel articulation | Slow down. Exaggerate heel-first contact consciously. |
-| — badge on backward steps | Heel contacting before toe | Send the toe first, keep the ankle relaxed until the foot settles. |
+| `SOFT ✓` / `MODERATE` on backward steps | Heel contacting before toe | Send the toe first, keep the ankle relaxed until the foot settles. |
 | `TOE JAM ⚠` consistently | Hard toe impact on backward steps | Moderate the extension; absorb the landing through the ankle. |
-| `HECTIC` Double Stance | Rushing the transfer; foot lifts too early | "Leave the floor last" — let the whole foot peel up from the toe. |
-| `SLUGGISH` Double Stance | Hesitating before committing weight | Trust the floor. Move the body, not just the foot. |
-| `STIFF ANKLE` consistently | Braced ankle at landing | Visualise landing on a sponge. Consciously unlock the ankle before contact. |
 | `ASYMMETRIC` ASI | One foot stiffer or less articulated | Identify which foot and drill that foot in isolation. |
 | `— PUSH-OFF` (no badge) | Trailing leg passive | "Push the floor, don't just lift the foot." |
-| `INSTANT LOAD` on anchors | Dropping weight abruptly | "Melt into the anchor" rather than "land on it". |
 | `QUICK` on anchor steps | No hover before weight commitment | "Step back, breathe, then settle." Cue a deliberate pause between foot contact and weight arrival. |
 | `LATE` on forward walks | Weight never fully arriving | Trust the transfer — commit fully before initiating the next step. |
 | `STIFF HIPS` constantly | Legs moving without core engagement | Start each step with a deliberate hip rotation impulse before the foot moves. |

@@ -37,8 +37,8 @@ Walk forward and back to the music until the badge is green on almost every step
 
 When green comes easily at your normal tempo, tap **`👤 BEG`** once to switch to **`🏃 INT`**. Three new things to aim for:
 
-- **ROLL badge** → `CLEAN ROLL ✓`: lower the front of your foot under control — don't let it slap down.
-- **Double Stance card** → `OPTIMAL ROLL`: roll through the foot; don't lift one before the other is planted.
+- **Forefoot** → stay on `HEEL STRIKE ✓`: lower the front of your foot under control — if it slaps down, the badge changes to `HEEL SLAM ⚠`.
+- **Roll-through badge** → `HEEL→BALL ✓` going forward, `BALL→HEEL ✓` going back: roll through the whole foot.
 - **DELAY badge** (on anchor steps) → `DELAYED ✓`: let your weight arrive a beat *after* your foot touches, not at the same instant.
 
 Nail these three and you've outgrown the quickstart.

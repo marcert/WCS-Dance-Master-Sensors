@@ -226,6 +226,7 @@ FootSensor.TREND_OLD = 9 * LAG;           // … minus θ 180 ms before (forward
 // Unless the foot CAME DOWN at the end of the heel rise: |a| dipped below DOWN_G between 160 and 20 ms before (the
 // foot was lowered onto the floor). Pushing off the ground keeps |a| ≥ 1 g (≥ 0.96 g in all 66 push-offs measured);
 // lowered onto the ball it dipped to 0.3–0.91 g (sugar pushes 2026-12-12: in-place and back steps on the ball).
+// Some push-offs of forward steps onto the ball dip below it too, but at θ ≈ −60°: from TOEOFF_SURE_DEG on it is a toe-off.
 // Then the end of the heel rise is the ball contact, also at θ ≤ TOEOFF_DEG: the landing is where the downward
 // rotation stops, and the fast heel drop after it (up to ~220 °/s) does not drop the candidate once a contact jolt
 // ≥ DOWN_JOLT came (slapsFlat). Without that jolt the candidate is dropped and the toe-off logic above decides.
@@ -254,13 +255,17 @@ class FootLandingDetector {
             // lowered onto the ball: the ball touches when the downward rotation stops (an impact candidate comes while
             // the foot still sinks); confirmed CONFIRM_MS after that, or at the candidate if it does not stop in DOWN_WAIT_MS
             if (p.down && !p.stopped && w >= -C.W_ON) { p.stopped = true; Object.assign(p, { ms: nowMs, w, theta, trend }); }
-            if (p.air && jerk >= C.AIR_JOLT) {  // the swing ended in the air: this jolt is the contact
+            // lowered this steeply it is no ball contact but the toe-off itself (|a| also dips there now and then)
+            const toeOff = p.down && p.stopped && p.theta <= C.TOEOFF_SURE_DEG;
+            if (toeOff) this.pending = null;
+            if (!toeOff && p.air && jerk >= C.AIR_JOLT) {  // the swing ended in the air: this jolt is the contact
                 Object.assign(p, { ms: nowMs, w, theta, trend, kind: 'impact', air: false,
                                    jerk: Math.max(jerk, ...this.jHist.slice(-nFrames(C.JERK_BEFORE_MS))) });
                 p.jerk0 = p.jerk;
             }
             const lim = p.air ? C.AIR_CONFIRM_W : p.kind === 'flat' ? C.FLAT_CONFIRM_W : Math.max(C.CONFIRM_FLOOR, Math.abs(p.w) + C.CONFIRM_GROW);
-            if (Math.abs(w) > lim && !this.slapsFlat(p, w)) {  // a fast rotation starts: that was a push-off, not a landing
+            if (toeOff) { /* dropped: the swing that starts here gives the landing */ }
+            else if (Math.abs(w) > lim && !this.slapsFlat(p, w)) {  // a fast rotation starts: that was a push-off, not a landing
                 this.pending = null;
                 // after a swing that ended in the air (or just above HEEL_DEG) the foot points down for the contact:
                 // that lobe lands; it may start in this very frame
@@ -287,12 +292,16 @@ class FootLandingDetector {
         if (sg !== 0 && (!L || sg !== L.sign || paused)) {
             let air = false, toeMs = null, toeLift = null;
             if (L) {
-                if (L.air && !L.swung && !L.done && !out) out = this.ballContact(L);  // ended before the check
+                // a blip right after the toe-off (the rate crosses zero for a moment) is no lobe of its own: the toe-off
+                // stays where it was, and there is no ball contact to look for
+                const blip = L.air && !L.swung && !L.done && Math.abs(L.rot) < C.BLIP_DEG && nowMs - L.ms < C.BLIP_MS && !this.cameDown();
+                if (blip) { toeMs = L.toeMs; toeLift = L.toeLift; }
+                else if (L.air && !L.swung && !L.done && !out) out = this.ballContact(L);  // ended before the check
                 if (this.isSwing(L, nowMs)) this.candidate(L, nowMs, w, jerk, theta, trend, 'reverse');
                 if (Math.abs(L.rot) >= C.LOBE_SIG_DEG) this.lastSigSign = L.sign;
                 // the heel rise reverses far plantarflexed: toe-off from the ball, the foot swings in the air
                 air = sg > 0 && L.sign < 0 && !L.point && !L.landed && (L.toeOff || theta <= C.TOEOFF_DEG);
-                if (air) { toeMs = L.toeMs ?? nowMs; toeLift = L.liftAt ?? L.ms; }
+                if (air) { toeMs = L.toeMs ?? nowMs; toeLift = L.toeLift ?? L.liftAt ?? L.ms; }
             }
             L = this.lobe = { sign: sg, ms: nowMs, pk: 0, rot: 0, rev: this.lastSigSign === -sg, lift: Math.max(...this.jHist),
                               settle: !!this.pending || nowMs - this.lastLandMs < C.SETTLE_MS, done: false,
@@ -386,6 +395,8 @@ Object.assign(FootLandingDetector, {
     FLAT_QUIET_MS: 300, FLAT_W: 60, FLAT_JERK: 20,            // flat step: jolt ≥ 20 g/s, |rate| < 60 for 300 ms before …
     FLAT_CONFIRM_W: 40,  // … and < 40 for the 100 ms after: a jolt followed by a rotation is a lift-off
     TOEOFF_DEG: -40,     // a heel rise reversing at θ ≤ this is a toe-off from the ball … (back steps land at −5 … −50°)
+    TOEOFF_SURE_DEG: -55,  // … and at θ ≤ this always, also if the foot seemed to come down (DOWN_G)
+    BLIP_DEG: 3, BLIP_MS: 50,  // a lobe shorter than both right after a toe-off is a blip of the rate
     AIR_SWING_W: 175, BALL_CHECK_MS: 200, BALL_HIST_MS: 600,  // … if the next lobe reaches 175 °/s within 200 ms
     // (measured 195–558 °/s, reached after ≤ 160 ms); slower (≤ 160 °/s measured walking) it is the heel lowering after a
     // ball contact. Dancing, the heel drops faster (up to ~220 °/s): those contacts are caught by DOWN_G first.
