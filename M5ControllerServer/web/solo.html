@@ -147,6 +147,20 @@
             box-sizing: border-box;
         }
         .row-label { font-size: 0.78rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; }  /* backing on each wrapped line */
+        /* The card numbers (Double Stance ms + %, ASI, Smoothness) get the same dark backing: with only a
+           text shadow they were hard to read over a light camera image. */
+        .metric-value, #stanceRatioVal {
+            background: rgba(13, 17, 23, 0.5);
+            text-shadow: none;
+            border-radius: 6px;
+            padding: 0 6px;
+            width: fit-content;
+            box-sizing: border-box;
+            white-space: nowrap;  /* "436 ms" stays one block instead of breaking into two backed pieces */
+        }
+        #stanceRatioVal { font-weight: bold; }
+        /* The grounding card is narrow: a long badge ("SETTLING ✓ 160ms") wraps instead of running past its pill. */
+        #groundingCard .badge { white-space: normal; margin-left: 0; }
 
         /* ====================================================
            GRAPH CARD & CANVAS WRAPPER
@@ -356,12 +370,20 @@
             animation: battBlink 0.8s infinite;
         }
         @keyframes battBlink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+        /* Foot without data (offline or never connected): steady note above the battery warning */
+        #footWarnDiv {
+            display: none; position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+            background: rgba(190,100,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+        }
     </style>
 </head>
 <body>
 
         <video id="camera-feed" autoplay playsinline></video>
         <div id="battWarnDiv">⚡ LOW BATTERY</div>
+        <div id="footWarnDiv">⚠ NO DATA</div>
 
                 <header>
             <h1>🕺 WCS Solo-Training Dashboard</h1>
@@ -391,7 +413,7 @@
         <div class="card-title" style="font-size:min(2.8vw,11px);letter-spacing:.05em;">🌍 GROUNDING</div>
         <span id="sdrBadge"        class="badge" style="background:#1e272e;color:#8b949e;display:block;margin-top:3px;text-align:center;">— SDR</span>
         <span id="phaseDelayBadge" class="badge" style="background:#1e272e;color:#8b949e;display:block;margin-top:3px;text-align:center;">— SETTLE</span>
-        <div id="groundingScore" style="margin-top:5px;font-size:min(3vw,13px);font-weight:bold;color:#aaa;text-align:center;">—</div>
+        <div id="groundingScore" style="margin:5px auto 0;width:fit-content;padding:0 6px;border-radius:6px;background:rgba(13,17,23,0.75);font-size:min(3vw,13px);font-weight:bold;color:#aaa;">—</div>
         <div style="margin-top:3px;height:5px;background:#1e272e;border-radius:3px;overflow:hidden;">
             <div id="groundingBar" style="height:100%;width:0%;background:#aaa;border-radius:3px;transition:width 0.3s,background 0.3s;"></div>
         </div>
@@ -558,12 +580,14 @@
         if (!audioCtx) {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         audioEnabled = !audioEnabled;
         document.getElementById('audioBtn').innerText = audioEnabled ? "🔊 Biofeedback: ON" : "🔇 Biofeedback: OFF";
     }
 
     function playImpactClick(freq = 800) {
         if (!audioEnabled || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();  // mobile browsers suspend it (screen lock, tab switch)
         let osc = audioCtx.createOscillator();
         let gain = audioCtx.createGain();
         osc.type = 'sine';
@@ -644,6 +668,9 @@
         let lastStepTimestamp = Date.now();
         let stepDurationMs = 500; // Standard 500ms ~= 120 BPM
         let prevLeftOk = true, prevRightOk = true; // for sensor-lost alert
+        // Foot without data: since when (0 = sending). footWarnDiv after 1 s, so a short gap does not flash.
+        let leftOffSince = 0, rightOffSince = 0;
+        const FOOT_OFF_WARN_MS = 1000;
         // -- delay ramp monitor (tempo-normalised weight transfer timing) --
         let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
         let delayMonStartTime = 0, delayMonConsec = 0;
@@ -707,11 +734,19 @@
 
                 let smoothnessBuffer = [];
         let smoothnessAvg = 0;
-        let stanceBuffer = new Array(nFrames(2000)).fill(0);  // rolling 2 s stance timeline
+        let airL = [], airR = [];  // per foot [lift-off, landing] of its recent swings (stance bar)
         let asiSmoothed = 0;
         let loadingSamples = []; let loadingActive = false; let loadingFoot = "";
         let rollSamples    = []; let rollActive    = false; let rollFoot    = "";
         let brushPending = false; let brushPendingTime = 0; let brushPendingFoot = "";
+        // A soft first contact followed by a hard second one (the forefoot slapping down after the heel,
+        // the heel dropping after the toes) is still a slammed foot. That jolt often comes AFTER the step
+        // was confirmed: watch the landed foot until LATE_HARD_MS after the contact.
+        const LATE_HARD_MS = 400;  // slammed heel steps: the hard jolt came 120–360 ms after the contact
+        let lateHard = null;  // { foot, until, theta } of the last soft step
+        let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
+        // After a pause the same foot may step again: the other foot just shifted without a detectable step.
+        const ALT_PAUSE_MS = 1500;
 
         // CF filter warmup — suppress step detection for 2 s after page load
         // while the complementary filter converges to the physical mount angle.
@@ -791,8 +826,29 @@
         // exceptions since start), proc_ms (time the dashboard spent on the whole push), fi (frame index
         // within the push), f_ms (master time of the frame), then all push fields — the IMU fields with
         // the frame's values — incl. the master's rx*/ls*/hd*/dp* rates and its "ms"/"seq" stamps.
+        // Last column "events": what the page did on that frame, entries separated by " | ":
+        //   STEP R θ=12° 45g/s (impact)  an accepted step: foot, angle, jerk, landing kind
+        //   TONE / TONE(audio off)       the hard-landing tone (SLAM / JAM / HARD IMPACT) was triggered
+        //   strike=HEEL STRIKE ✓ …       every change of a step-card badge (dir, strike, jerk, push, load,
+        //                                roll, delay, rsmooth, ballheel, heelball); the first row lists all
+        // So a recording shows which badges a step really got, without writing them down while dancing.
         let pollLastT = 0, pollWinStart = 0, pollCount = 0, pollHz = 0, fetchErrCount = 0;
         let logActive = false, logRows = [], logKeys = null, logStartT = 0;
+        let logEvt = '', logFrameEvts = [], logBadgePrev = {};
+        const LOG_BADGES = { dir: 'dirBadge', strike: 'strikeBadge', jerk: 'jerkVal', push: 'powerBadge', load: 'loadBadge',
+                             roll: 'rollBadge', delay: 'delayBadge', rsmooth: 'rollSmoothBadge', ballheel: 'ballHeelBadge',
+                             heelball: 'heelBallBadge' };
+        function logNote(s) { if (logActive) logEvt += (logEvt ? ' | ' : '') + s; }
+        // After each frame: the badge changes (textContent: no layout pass) and the notes → logFrameEvts[i]
+        function logFrameDone() {
+            for (const [k, id] of Object.entries(LOG_BADGES)) {
+                const el = document.getElementById(id);
+                const txt = el ? el.textContent.trim() : '';
+                if (txt !== logBadgePrev[k]) { logBadgePrev[k] = txt; logNote(k + '=' + txt); }
+            }
+            logFrameEvts.push(logEvt.replace(/[,"\r\n]/g, ' '));
+            logEvt = '';
+        }
         const LOG_MAX_ROWS = 60000; // ≈ 10 min at 100 frames/s — auto-stop to bound phone memory
         const FRAME_KEY_INDEX = Object.fromEntries(FRAME_KEYS.map((k, i) => [k, i]));
 
@@ -818,7 +874,7 @@
                     });
                     const fMs = frames ? data.f0 + i * FRAME_MS : data.ms;
                     logRows.push((t - logStartT).toFixed(1) + ',' + (i ? 0 : dtMs).toFixed(1) + ',' + fetchErrCount + ',' +
-                                 procMs.toFixed(1) + ',' + i + ',' + (fMs ?? '') + ',' + vals.join(','));
+                                 procMs.toFixed(1) + ',' + i + ',' + (fMs ?? '') + ',' + vals.join(',') + ',' + (logFrameEvts[i] ?? ''));
                 }
                 if (logRows.length >= LOG_MAX_ROWS) toggleLog();
             }
@@ -835,6 +891,7 @@
             const btn = document.getElementById('logBtn');
             if (!logActive) {
                 logActive = true; logRows = []; logKeys = null; logStartT = performance.now(); fetchErrCount = 0;
+                logEvt = ''; logBadgePrev = {};
                 if (btn) btn.style.background = 'rgba(220,20,60,0.75)';
                 updateLogBtn();
                 return;
@@ -843,7 +900,7 @@
             if (btn) btn.style.background = 'rgba(80,80,80,0.5)';
             updateLogBtn();
             if (!logRows.length || !logKeys) return;
-            const csv = 't_ms,poll_dt_ms,stream_err,proc_ms,fi,f_ms,' + logKeys.join(',') + '\n' + logRows.join('\n') + '\n';
+            const csv = 't_ms,poll_dt_ms,stream_err,proc_ms,fi,f_ms,' + logKeys.join(',') + ',events\n' + logRows.join('\n') + '\n';
             logRows = [];
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
             const a = document.createElement('a');
@@ -887,6 +944,21 @@
                     if (!rightOk && prevRightOk) playLostAlert();
                     prevLeftOk  = leftOk;
                     prevRightOk = rightOk;
+
+                    // Foot without data (offline, or never connected — the lost tone above only fires on a
+                    // drop): steady note. Steps then come from the other foot alone (no alternation guard).
+                    if (leftOk)  leftOffSince  = 0; else if (!leftOffSince)  leftOffSince  = now;
+                    if (rightOk) rightOffSince = 0; else if (!rightOffSince) rightOffSince = now;
+                    { const off = [];
+                      if (leftOffSince  && now - leftOffSince  >= FOOT_OFF_WARN_MS) off.push('LEFT');
+                      if (rightOffSince && now - rightOffSince >= FOOT_OFF_WARN_MS) off.push('RIGHT');
+                      const fDiv = document.getElementById('footWarnDiv');
+                      if (fDiv) {
+                          if (off.length) {
+                              fDiv.innerText = '⚠ NO DATA: ' + off.join(' + ') + ' FOOT' + (off.length === 1 ? ' — steps from one foot only' : '');
+                              fDiv.style.display = 'block';
+                          } else fDiv.style.display = 'none';
+                      } }
                     let gPitchP  = data.pG   ?? 0;
                     let aVertP   = data.pA   ?? 1.0;   // accel_z = vertical  (+1.0g at rest)
                     let aSagP    = data.pAy  ?? 0.0;   // accel_y = sagittal  (anterior-posterior)
@@ -908,6 +980,9 @@
                     // A landing comes back ~100 ms after the contact, once it is confirmed (FootLandingDetector).
                     let landL = footL.update(leftOk,  now, dt, gPitchL, data.lAx ?? 0, data.lAy ?? 0, data.lA ?? 1);
                     let landR = footR.update(rightOk, now, dt, gPitchR, data.rAx ?? 0, data.rAy ?? 0, data.rA ?? 1);
+                    // Air phase of every confirmed landing (also ones the step guards below drop) for the stance bar
+                    if (landL && landL.liftMs != null) airL.push([landL.liftMs, landL.ms]);
+                    if (landR && landR.liftMs != null) airR.push([landR.liftMs, landR.ms]);
                     // From here on the feet's aZ/aY are in the foot-flat frame (aZ ≈ 1 g standing flat,
                     // aY + = toes up), as the stance and loading thresholds below were tuned
                     let aZL = footL.aZf, aYL = footL.aYf;
@@ -1134,10 +1209,19 @@
                                         let activeLanding = null;
                                         let stepAt = now;
 
-                                                                                if (Date.now() < cfWarmupUntil) { landL = null; landR = null; }
+                                                                                if (Date.now() < cfWarmupUntil) { landL = null; landR = null; heldLanding = null; }
+                                                                                // A landing held back in the last frame (both feet confirmed at once) comes now
+                                                                                if (heldLanding) {
+                                                                                    if (heldLanding.foot === "L" && !landL) landL = heldLanding.landing;
+                                                                                    else if (heldLanding.foot === "R" && !landR) landR = heldLanding.landing;
+                                                                                    heldLanding = null;
+                                                                                }
                                                                                 let detectedFoot = null;
-                                                                                // Both at once (rare): the earlier contact
-                                                                                if (landL && landR) detectedFoot = (landL.ms <= landR.ms) ? "L" : "R";
+                                                                                // Both at once: the earlier contact now, the other one in the next frame
+                                                                                if (landL && landR) {
+                                                                                    detectedFoot = (landL.ms <= landR.ms) ? "L" : "R";
+                                                                                    heldLanding = detectedFoot === "L" ? { foot: "R", landing: landR } : { foot: "L", landing: landL };
+                                                                                }
                                                                                 else if (landL) detectedFoot = "L";
                                                                                 else if (landR) detectedFoot = "R";
                                                                                 if (detectedFoot) { activeLanding = detectedFoot === "L" ? landL : landR; stepAt = activeLanding.ms; }
@@ -1151,13 +1235,16 @@
                                                                                 // At rest (stepDurationMs=500): 275 ms. At 160 BPM (375 ms): 206 ms. At 200 BPM (300 ms): 180 ms.
                                                                                 // Feet must alternate (L→R→L or R→L→R). Same foot landing twice without
                                                                                 // the other foot in between = settling jolt or vibration ghost.
+                                                                                // Only while BOTH feet send: with one foot offline every step of the other
+                                                                                // foot would be "same foot twice" and the badges would freeze after the first
+                                                                                // step (footWarnDiv shows the missing foot).
                                                                                 let lockoutMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
                                                                                 if (detectedFoot === "L") {
                                                                                     if (stepAt - lastStepTimeLeft < lockoutMs) {
                                                                                         detectedFoot = null; // hard lockout: too soon after last L event
                                                                                     } else {
                                                                                         lastStepTimeLeft = stepAt;
-                                                                                        if (lastActiveFoot === "L") {
+                                                                                        if (lastActiveFoot === "L" && rightOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) {
                                                                                             detectedFoot = null; // alternation guard: L→L without R in between
                                                                                         }
                                                                                     }
@@ -1166,7 +1253,7 @@
                                                                                         detectedFoot = null; // hard lockout: too soon after last R event
                                                                                     } else {
                                                                                         lastStepTimeRight = stepAt;
-                                                                                        if (lastActiveFoot === "R") {
+                                                                                        if (lastActiveFoot === "R" && leftOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) {
                                                                                             detectedFoot = null; // alternation guard: R→R without L in between
                                                                                         }
                                                                                     }
@@ -1180,7 +1267,8 @@
                                                                                     activeFoot = detectedFoot;
                                                                                     activeTheta = Math.round(activeLanding.theta);
                                                                                     activeJerk = activeLanding.jerk * 4; // internal scale: |Δa| over 20 ms ÷ 0.005 s = 4 × g/s
-                                                                                    activeDirection = activeLanding.theta < 0 ? "BACKWARD" : "FORWARD";
+                                                                                    // a forward step onto the ball points the toes down too: toeOff = it began with a toe-off
+                                                                                    activeDirection = activeLanding.theta < 0 && !activeLanding.toeOff ? "BACKWARD" : "FORWARD";
                                                                                     if (detectedFoot === "L") { lastDirectionL = activeDirection; pushIntegralL = 0; }
                                                                                     else                      { lastDirectionR = activeDirection; pushIntegralR = 0; }
                                                                                 }
@@ -1279,7 +1367,7 @@
                         // Negative θ already confirms plantarflexion → BACKWARD, no trend check needed.
                         // Forward step: foot dorsiflexes during swing → θ rises → positive trend.
                         // Backward step: foot plantarflexes during swing → θ falls → negative trend.
-                        if (activeTheta > 0 && activeTheta < 10) {
+                        if (activeTheta > 0 && activeTheta < 10 && !activeLanding.toeOff) {
                             let thetaTrend = activeLanding.trend;
                             if (thetaTrend !== null) {
                                 let trendThr = activeTheta > 5 ? 0.5 : 0.8;
@@ -1302,8 +1390,8 @@
 
                         document.getElementById('jerkVal').innerText = Math.round(activeJerk / 4); // ÷4: internal scale → g/s
 
-                                                // Direction badge: reliable only at θ-zone extremes
-                                                if (activeTheta >= 6) {
+                                                // Direction badge: reliable only at θ-zone extremes, or after a toe-off (forward onto the ball)
+                                                if (activeTheta >= 6 || activeLanding.toeOff) {
                                                     dirBadge.innerText = followerMode ? "➡ FWD " + activeTheta + "°" : "➡ FWD";
                                                     dirBadge.style.background = "#1f6beb";
                                                 } else if (activeTheta < -6) {
@@ -1455,7 +1543,12 @@
                         stepCard.classList.add('card-flash');
 
 
-                        if (activeJerk > IMPACT_HARD_GS * 4) playImpactClick(500); // the one hard-landing tone (SLAM / JAM / HARD IMPACT)
+                        logNote('STEP ' + activeFoot + ' θ=' + activeTheta + '° ' + Math.round(activeJerk / 4) + 'g/s (' + activeLanding.kind + ')');
+                        if (activeJerk > IMPACT_HARD_GS * 4) {  // the one hard-landing tone (SLAM / JAM / HARD IMPACT)
+                            playImpactClick(500);
+                            logNote(audioEnabled && audioCtx ? 'TONE' : 'TONE(audio off)');
+                            lateHard = null;
+                        } else lateHard = { foot: activeFoot, until: stepAt + LATE_HARD_MS, theta: activeTheta };
 
                         // Start post-impact monitoring windows from the contact (back-filled) — reset badges to pending
                         const sinceStep = footRingSince(stepAt);
@@ -1594,6 +1687,26 @@
                         }
                     }
 
+                    // E. Late hard contact after a soft step → upgrade the strike badge and play the tone once
+                    if (lateHard) {
+                        const jLate = lateHard.foot === "L" ? footL.jerk : footR.jerk;  // g/s
+                        if (now > lateHard.until) lateHard = null;
+                        else if (jLate > IMPACT_HARD_GS) {
+                            const badge = document.getElementById('strikeBadge');
+                            if (badge) {
+                                badge.className = "badge badge-red"; badge.style.cssText = "";
+                                badge.innerText = lateHard.theta >= 6 || badge.innerText === "BRUSH+HEEL" ? "HEEL SLAM ⚠"
+                                                : lateHard.theta < -6 ? "TOE JAM ⚠" : "HARD IMPACT ⚠";
+                            }
+                            const jv = document.getElementById('jerkVal');
+                            if (jv) jv.innerText = Math.round(jLate);
+                            brushPending = false;
+                            playImpactClick(500);
+                            logNote((audioEnabled && audioCtx ? 'TONE' : 'TONE(audio off)') + ' late ' + lateHard.foot + ' ' + Math.round(jLate) + 'g/s');
+                            lateHard = null;
+                        }
+                    }
+
                     // F. Ball-to-Heel anchor progression — sample foot θ during anchor window
                     if (anchorThetaActive) {
                         let thetaAnch = anchorThetaFoot === 'L' ? footL.theta : footR.theta;
@@ -1701,21 +1814,25 @@
                         if (ds2)  ds2.innerText = dsEpisodeActive ? Math.round(now - dsEpisodeStart) : Math.round(lastCompletedDsMs);
                     }
 
-                    // Rolling 2-second proportional stance timeline (left / double / right)
-                    let stanceState = 0;
-                    if      (leftOnGround && rightOnGround) stanceState = 3;
-                    else if (leftOnGround)                  stanceState = 1;
-                    else if (rightOnGround)                 stanceState = 2;
-                    stanceBuffer.shift(); stanceBuffer.push(stanceState);
-
-                    let countLeft   = stanceBuffer.filter(s => s === 1).length;
-                    let countDouble = stanceBuffer.filter(s => s === 3).length;
-                    let countRight  = stanceBuffer.filter(s => s === 2).length;
-                    let bufTotal    = stanceBuffer.length;
-
-                    let leftPct   = (countLeft   / bufTotal * 100).toFixed(1);
-                    let doublePct = (countDouble / bufTotal * 100).toFixed(1);
-                    let rightPct  = (countRight  / bufTotal * 100).toFixed(1);
+                    // Rolling 2-second stance share (left only / both / right only). A foot is in the air from its
+                    // lift-off to its landing (FootLandingDetector: liftMs → ms) and on the ground otherwise; an
+                    // offline foot never counts as grounded. A swing shows up once its landing is confirmed
+                    // (~100 ms after the contact): a swing still under way would count as ground, so the 2 s
+                    // window ends STANCE_LAG_MS ago (swings last ~0.2–0.65 s). Both feet in the air (a jump)
+                    // leaves the rest of the bar empty.
+                    const STANCE_WIN_MS = 2000, STANCE_LAG_MS = 600;
+                    const winEnd = now - STANCE_LAG_MS, winStart = winEnd - STANCE_WIN_MS;
+                    airL = airL.filter(iv => iv[1] > winStart); airR = airR.filter(iv => iv[1] > winStart);
+                    const clipAir = list => list.map(([a, b]) => [Math.max(a, winStart), Math.min(b, winEnd)]).filter(([a, b]) => b > a);
+                    const ivL = leftOk ? clipAir(airL) : [[winStart, winEnd]];
+                    const ivR = rightOk ? clipAir(airR) : [[winStart, winEnd]];
+                    const airMs = list => list.reduce((s, [a, b]) => s + b - a, 0);
+                    let bothAirMs = 0;
+                    for (const [a, b] of ivL) for (const [c, d] of ivR) bothAirMs += Math.max(0, Math.min(b, d) - Math.max(a, c));
+                    const airLMs = airMs(ivL), airRMs = airMs(ivR);
+                    let leftPct   = ((airRMs - bothAirMs) / STANCE_WIN_MS * 100).toFixed(1);  // only the left foot down
+                    let doublePct = ((STANCE_WIN_MS - airLMs - airRMs + bothAirMs) / STANCE_WIN_MS * 100).toFixed(1);
+                    let rightPct  = ((airLMs - bothAirMs) / STANCE_WIN_MS * 100).toFixed(1);  // only the right foot down
 
                     let leftBarEl   = document.getElementById('stanceBarLeft');
                     let doubleBarEl = document.getElementById('stanceBarDouble');
@@ -1940,8 +2057,10 @@
     // Per push: sync the clock once, run the DSP once per 100 Hz frame, redraw the chart once.
     openSensorStream((data, tArrive) => {
         streamSync(data.ms);
+        logFrameEvts = [];
         forEachFrame(data, (d, frameMs) => {
             try { onSensorData(d, frameMs); } catch (e) { fetchErrCount++; console.error(e); }
+            if (logActive) logFrameDone();
         });
         drawPitchChart();
         notePoll(data, tArrive, performance.now() - tArrive);

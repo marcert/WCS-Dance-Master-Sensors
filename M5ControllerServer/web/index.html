@@ -359,6 +359,7 @@
     // -- step detection state --
     let lastStepTimeLeft = 0, lastStepTimeRight = 0;
     let lastActiveFoot = "", stepDurationMs = 500, lastStepTimestamp = 0;
+    let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
     const cfWarmupUntil = Date.now() + 2000;
     // -- delay ramp monitor (tempo-normalised weight transfer timing) --
     let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
@@ -644,9 +645,18 @@
         let landL = footL.update(targetLOk, now, dt, targetLG, targetLAx, targetLAy, targetLA);
         let landR = footR.update(targetROk, now, dt, targetRG, targetRAx, targetRAy, targetRA);
         let aZL_s = footL.aZf, aZR_s = footR.aZf;         // foot-flat frame: ≈ 1 g standing flat
-        if (Date.now() < cfWarmupUntil) { landL = null; landR = null; }
+        if (Date.now() < cfWarmupUntil) { landL = null; landR = null; heldLanding = null; }
+        // A landing held back in the last frame (both feet confirmed at once) comes now
+        if (heldLanding) {
+            if (heldLanding.foot === "L" && !landL) landL = heldLanding.landing;
+            else if (heldLanding.foot === "R" && !landR) landR = heldLanding.landing;
+            heldLanding = null;
+        }
         let detFoot = null;
-        if      (landL && landR) detFoot = (landL.ms <= landR.ms) ? "L" : "R";
+        if (landL && landR) {  // both at once: the earlier contact now, the other one in the next frame
+            detFoot = (landL.ms <= landR.ms) ? "L" : "R";
+            heldLanding = detFoot === "L" ? { foot: "R", landing: landR } : { foot: "L", landing: landL };
+        }
         else if (landL)  detFoot = "L";
         else if (landR)  detFoot = "R";
         let landing = detFoot === "L" ? landL : detFoot === "R" ? landR : null;
@@ -671,10 +681,11 @@
             // Step duration tracking
             let stepDur = Math.max(200, Math.min(1500, stepAt - lastStepTimestamp));
             lastStepTimestamp = stepAt; stepDurationMs = stepDur;
-            // Direction: heel first (θ ≥ 0) = forward, toes first = backward
-            let activeDir = landing.theta < 0 ? "BACKWARD" : "FORWARD";
+            // Direction: heel first (θ ≥ 0) = forward, toes first = backward — unless the step began with a
+            // toe-off (toeOff): then it is a forward step onto the ball
+            let activeDir = landing.theta < 0 && !landing.toeOff ? "BACKWARD" : "FORWARD";
             // Ambiguous zone override: θ trend before the contact (see FootSensor)
-            if (activeTheta > 0 && activeTheta < 10) {
+            if (activeTheta > 0 && activeTheta < 10 && !landing.toeOff) {
                 let trend = landing.trend;
                 if (trend !== null) {
                     let trendThr = activeTheta > 5 ? 0.5 : 0.8;
@@ -732,13 +743,13 @@
             let activeJerk_p = landing.jerk * 4;
             const jerkThr    = IMPACT_HARD_GS * 4;
             const jerkThrMod = IMPACT_MODERATE_GS * 4;
-            // Direction badge: reliable only at θ-zone extremes
+            // Direction badge: reliable only at θ-zone extremes, or after a toe-off (forward onto the ball)
             let dirEl = document.getElementById('p-dirBadge');
             let angEl = document.getElementById('p-angleVal');
             let strEl = document.getElementById('p-strikeBadge');
             let fStr = isLeft ? ' L' : ' R';
             if (dirEl) {
-                if      (activeTheta >= 8)  { dirEl.className='p-badge p-blue';   dirEl.innerText='➡ FWD'+fStr; }
+                if      (activeTheta >= 8 || landing.toeOff) { dirEl.className='p-badge p-blue'; dirEl.innerText='➡ FWD'+fStr; }
                 else if (activeTheta < -8)  { dirEl.className='p-badge p-purple'; dirEl.innerText='⬅ BACK'+fStr; }
                 else                        { dirEl.className='p-badge';          dirEl.innerText='—'+fStr; }
             }
