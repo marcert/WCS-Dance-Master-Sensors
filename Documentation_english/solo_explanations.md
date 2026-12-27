@@ -102,7 +102,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
 
 3. **Direction Display & Landing Quality Badge:**
 
-   **Measured (December 2026, landing detector, 10 heel-first steps forward and 10 steps back):** forward steps landed at θ = +11° to +23°, backward steps at θ = −27° to −41°, so FWD/BWD was clear for every detected step. An earlier test had found backward flat-walk steps at θ = +2° to +9°; that measurement used the wrong gyro axis and a trigger that fired at the push-off, and no longer applies. Very flat steps still land between −6° and +6°, where θ says nothing about direction. The direction badge is therefore shown only where θ gives clear physical evidence:
+   **Typical landing angles:** heel-first steps forward land at roughly θ = +10° to +25°, steps back onto the ball at roughly −25° to −40°. Very flat steps land between −6° and +6°, where θ says nothing about direction. The direction badge is therefore shown only where θ gives clear physical evidence:
 
    | θ at T-1 | Direction badge |
    | :---: | :--- |
@@ -111,7 +111,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    | −6° ≤ θ < +6° | — (grey) — ambiguous; direction not shown |
    | step began with a toe-off (`toeOff`, §4) | ➡ FWD (blue) at any θ — a forward step onto the ball |
 
-   **Forward onto the ball (measured 2026-12-12, 5 forward steps onto the ball):** the heel rises to θ −50° to −72°, the foot pushes off, swings forward and lands on the ball at θ −28° to −34°. By θ alone that is a backward step; all of them were shown as ⬅ BWD. The landing detector now marks a landing that follows a toe-off (`toeOff`), and both pages take it as forward. The strike badge still follows θ (`TOE-FIRST ✓` / `TOE JAM ⚠`), the HEEL→BALL badge measures the roll from the ball down onto the heel (`TOE→HEEL ✓`).
+   **Forward onto the ball:** the heel rises far up, the foot pushes off, swings forward and lands on the ball with the toes down. By θ alone that would be a backward step. The landing detector therefore marks a landing that follows a toe-off (`toeOff`), and both pages take it as forward. The strike badge still follows θ (`TOE-FIRST ✓` / `TOE JAM ⚠`), the HEEL→BALL badge measures the roll from the ball down onto the heel (`TOE→HEEL ✓`).
 
    **Internal direction classification (Anchor Settle trigger):** Distinct from the badge display, the internal `activeDir` logic uses a narrower ambiguous zone: only `0° < θ < +10°` requires a pitch-angle trend check. For `θ ≤ 0°` (any plantarflexion / toe-first contact), `activeDir` is set to BACKWARD directly without trend analysis — except after a toe-off (`toeOff`): that step is FORWARD, without a trend check. This ensures backward steps landing at θ = -2° to -5° correctly trigger the Anchor Settle evaluation window even though the direction badge still shows "—" (because |θ| < 6°).
 
@@ -124,7 +124,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    - **MODERATE:** 55 g/s < J ≤ 100 g/s (internal 220–400)
    - **SOFT:** J ≤ 55 g/s (internal ≤ 220)
 
-   The constants are `IMPACT_HARD_GS` and `IMPACT_MODERATE_GS` in `common.js`. Normal landings measured in December 2026: heel first 10–30 g/s, toes first 10–40 g/s. **100 g/s is a first estimate** for a deliberate slam and still has to be checked with a recording of real slams.
+   The constants are `IMPACT_HARD_GS` and `IMPACT_MODERATE_GS` in `common.js`. **100 g/s is a provisional value** for a deliberate slam — calibrate against your own recordings.
 
    | θ zone | Jerk | Badge | Meaning |
    | :---: | :---: | :--- | :--- |
@@ -137,7 +137,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    | −6° to +5° (ambiguous) | > 100 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 500 Hz click |
 
    * **BRUSH+HEEL reclassification (200 ms window):** if a landing in the ambiguous zone is followed within 200 ms by a second aZ > 1.05 g peak with accelAngle > 8° on the same foot, the badge upgrades to `BRUSH+HEEL` (green) and the direction badge shows ➡ FWD.
-   * **Late hard contact (400 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds 100 g/s within 400 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once. Measured 2026-12-12: the first of five slammed heel steps touched down at 7 g/s and slapped the forefoot down at 138 g/s 140 ms later. In a second recording the five slammed heel steps were detected at the end of the heel swing and the hard jolt came 120–360 ms later (85–347 g/s): with 250 ms two of them got the click, with 400 ms four (the fifth peaked at 85 g/s).
+   * **Late hard contact (400 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds 100 g/s within 400 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once.
 
 ---
 
@@ -198,7 +198,7 @@ West Coast Swing emphasizes a continuous, grounded "rolling" weight transfer rat
 
 $$\text{Stance Ratio in percent} = \left( \frac{\Delta t_{\text{double-stance}}}{t_{\text{step}}} \right) \times 100$$
 
-> **Stance bar (below the numbers):** the bar is not drawn from the hysteresis above. It shows a 2 s window that ends 0.6 s ago: cyan = only the left foot on the floor, yellow = both, pink = only the right foot. A foot counts as in the air from its lift-off — the start of its swing lobe (`liftMs` of the landing from `FootLandingDetector`) — to its landing, and on the floor otherwise. A swing only becomes known when its landing is confirmed (~100 ms after the contact), hence the 0.6 s lag (swings last about 0.2–0.65 s). Flat steps and "swings" longer than 1 s carry no air phase; an offline foot never counts as grounded; both feet in the air leaves the rest of the bar empty. Measured on recordings (December 2026): slow test walk with one step every ~1.7 s → about 80 % yellow (the foot is in the air for only ~0.45 s per step); dance recording → left 19 %, both 64 %, right 15 %. The hysteresis version stayed yellow for 94–96 % of the time, because with the sensor on the laces $|aZ|$ stays above 0.65 g for most of a swing. The ms / % values and the badge still come from the hysteresis.
+> **Stance bar (below the numbers):** the bar is not drawn from the hysteresis above. It shows a 2 s window that ends 0.6 s ago: cyan = only the left foot on the floor, yellow = both, pink = only the right foot. A foot counts as in the air from its lift-off — the start of its swing lobe (`liftMs` of the landing from `FootLandingDetector`) — to its landing, and on the floor otherwise. A swing only becomes known when its landing is confirmed (~100 ms after the contact), hence the 0.6 s lag (swings last about 0.2–0.65 s). Flat steps and "swings" longer than 1 s carry no air phase; an offline foot never counts as grounded; both feet in the air leaves the rest of the bar empty. During slow steps with pauses the bar is mostly yellow, because each foot is only briefly in the air. The ms / % values and the badge still come from the hysteresis.
 
 #### Why Overlap Matters in WCS Mechanics:
 * **Grounded Rolling Action:** In West Coast Swing, weight transfer is gradual. As one foot leaves the floor, the other receives weight, creating a natural bilateral overlap phase where both soles register ground contact ($|aZ| > 0.65\ g$ entry threshold).
@@ -384,8 +384,6 @@ $$\text{back} = \theta_{\text{late}} - \theta_c \quad \text{(positive = the heel
 | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Yellow) | Ball contact present, the heel lowered only part of the way within the window |
 | Otherwise | `BALL ONLY ⚠` (Red) | The foot stayed on the ball with hardly any heel lowering; typical of rushing or incomplete weight transfer |
 
-> **December 2026:** the old rule asked for $\theta_{\text{late}} > 3°$, assuming the angle was reset to 0° at the landing. The code never did that, so a foot that settled flat stayed at about 0° and every backward step showed `BALL ONLY ⚠`. Measured backward steps land at −27° to −41° and come back to −14° to −2° within 900 ms; with the new rule all ten were `BALL→HEEL ✓`.
-
 **Minimum data:** The evaluation requires at least 120 ms of samples in the window. If a new step fires before the window closes, `anchorThetaActive` is reset and no badge is issued.
 
 ---
@@ -462,19 +460,10 @@ To prevent false secondary step triggers caused by micro-taps, foot unweighting,
    * **Toe-off from the ball:** a heel rise that reverses at θ ≤ −40° is not a landing but the toe-off before a step. The next lobe decides:
      * **Fast** (≥ 175 °/s within 200 ms; measured 195–558 °/s, reached after at most 160 ms): the foot swings in the air. The landing is the end of this swing — or, if the foot turns faster than 40 °/s again within 250 ms (it points its toes down), the end of that pointing movement: a **forward step onto the ball**. A jolt of at least 50 g/s within the 250 ms is taken as the contact. If the swing ends with the toes up (θ ≥ +6°) and the foot then points its toes down fast without a hard contact (the confirmation fails), that pointing movement lands as well. These landings carry `toeOff` (§2B: shown as forward).
      * **Slow** (below 175 °/s; measured at most 160 °/s when walking): the foot never left the ground. It landed on the ball at the reversal — a back step reaching far down — and the heel is lowering. The landing is the strongest jolt since the reversal, reported 200 ms after the start of the lobe.
-   * **Lowered onto the ball:** if the foot was lowered onto the floor at the end of a heel rise — the total acceleration dipped below 0.92 g between 160 and 20 ms before the candidate — the end of the heel rise is a landing on the ball, also at θ ≤ −40° (no toe-off). Pushing off the ground keeps the acceleration at 1 g or above (at least 0.96 g in all 66 push-offs measured); lowered onto the floor it dipped to 0.3–0.91 g. The landing is the moment the downward rotation stops (at most 250 ms after the candidate). The fast heel drop that follows — while dancing up to about 220 °/s — does not discard it once a jolt of at least 20 g/s came; without such a jolt the toe-off rule above decides.
+   * **Lowered onto the ball:** if the foot was lowered onto the floor at the end of a heel rise — the total acceleration dipped below 0.92 g between 160 and 20 ms before the candidate — the end of the heel rise is a landing on the ball, also at θ ≤ −40° (no toe-off). Pushing off the ground keeps the acceleration at about 1 g or above; while the foot is lowered onto the floor it dips well below that. The landing is the moment the downward rotation stops (at most 250 ms after the candidate). The fast heel drop that follows — while dancing up to about 220 °/s — does not discard it once a jolt of at least 20 g/s came; without such a jolt the toe-off rule above decides.
 
    The landing is reported with its own time, θ 20 ms before it, the θ trend before it and the jerk (§2D). All step windows (grounding, roll, settle, delay ramp, heel→ball, …) start at the landing time and are filled back from a 160 ms buffer of recent frames. If both feet report a landing in the same frame, the earlier one is processed first and the other one in the next frame.
 
-   > **Why (December 2026):** the earlier trigger ($|aZ| > 0.92$–$0.95\ g$ with a jerk gate, or $|\omega| > 80$ °/s with a jerk gate) fired at the jolt that ends the heel rise before a forward step. That moment has the foot pointing down, so forward steps were shown as backward, and the real landing about half a second later was thrown out by the alternation guard. In a test recording (10 heel-first steps forward, 10 back) the detector found every forward step and 9 of 10 backward steps; the missed one was a very small first step (peak 67 °/s, 20° rotation).
-   >
-   >
-   > **Slam recording (2026-12-12, 5 calm heel steps forward, 5 slammed forward, slammed steps back):** before the changes above, one slammed forward step was dropped (its forefoot slap came exactly at the confirmation), the first one got no `HEEL SLAM` (late slap), and the slammed back steps were found only at the heel drop after the toe contact, so they showed as forward. Now all ten forward steps and all slammed back steps are found; every slammed step gets the click, the back steps as `TOE JAM` (133–346 g/s).
-   >
-   > **Ball-step recording (2026-12-12, 5 careful heel steps forward, 5 slammed, 5 forward onto the ball):** the steps onto the ball were taken at the push-off or at the end of the swing and shown as backward. Now four of the five land at the contact itself (56–204 g/s) and show ➡ FWD; the first one, with a shallow push-off of only −22°, is still missed. In a dance recording the toe-off rule alone turned 13 back steps onto the ball (θ −40° to −50°) into "swings in the air" and lost them; the speed test brings them back, now timed at the contact jolt (up to 166 g/s) instead of the reversal.
-   >
-   > **Sugar-push recording (2026-12-12, leader, metronome 70 bpm, after 5 heel steps and 5 ball steps forward):** in place and back the leader steps on the ball, and after the contact the heel dropped at up to 220 °/s — faster than the 175 °/s that marks a swing in the air. So some of these steps were reported only when the heel was down (about half a second late, shown as forward or without a direction), and four were lost: the late landing came after the other foot's next step, or the next movement began before it was confirmed; the alternation guard then also threw out the following step of the other foot. With the "lowered onto the ball" rule every one of the six full patterns gives its eight alternating steps (before: 5–8), timed where the ball touches.
-   >
    > **Cost:** feedback for a step comes about 100 ms after the landing; after a reversal at θ ≤ −40° it comes up to 250 ms after the landing.
 
 2. **Per-Foot Cadence-Adaptive Lockout & Alternation Guard:**
