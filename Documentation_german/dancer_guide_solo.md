@@ -56,10 +56,12 @@ Der **`👤 BEG`**-Knopf in der oberen rechten Ecke der Kopfzeile wechselt zwisc
 | Knopf | Grad | Was sichtbar ist |
 | :--- | :--- | :--- |
 | `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — das Strike-Badge. [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) zeigt [Hüftaktivierung](#hüftaktivierung), wenn der Beckensensor aktiv ist. |
-| `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#abdruck-badge-push-off-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Laterale Stabilität](#laterale-stabilität-int), [Hüft-Fuß-Kopplung](#hüft-fuß-kopplung-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int), [Beckenkippung](#beckenkippung-int) und — mit Torso-Sensor — [Poise](#torso--poise-optionaler-torso-sensor) hinzu. |
+| `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#abdruck-badge-push-off-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Laterale Stabilität](#laterale-stabilität-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int), [Beckenkippung](#beckenkippung-int) und — mit Torso-Sensor — [Poise](#torso--poise-optionaler-torso-sensor) hinzu. |
 | `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Anchor Settle](#anchor-settle-adv) und die Torso-Zeilen Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
 
 Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben der Kamera maximalen Bildschirmplatz.
+
+**Was die Farben bedeuten:** Grün = gut, Gelb = daran kannst du arbeiten (ein `⚠` im Text steht für die stärkere Stufe), Grau = gerade nichts gemessen. **Rot heißt immer: harte Landung** (`HEEL SLAM ⚠`, `TOE JAM ⚠`, `HARD IMPACT ⚠`) — das zuerst korrigieren.
 
 > **Hinweis:** Diese Stufen beschreiben die **Komplexität des auf dem Bildschirm angezeigten Feedbacks** — sie haben nichts mit deiner WSDC-Wettkampfklasse zu tun. Ein Tänzer auf Champion-Niveau, der eine neue Übung beginnt, sollte `👤 BEG` verwenden, um sich auf eine Sache zu konzentrieren. Ein absoluter Neueinsteiger, der etwas Bestimmtes übt, kann von einem Wechsel zu `🏃 INT` profitieren. Wähle den Grad, der zu dem passt, woran du gerade arbeitest, nicht zu deinem Wettkampf-Lebenslauf.
 
@@ -161,7 +163,7 @@ Ein weiteres Badge verfolgt deinen Fuß in den Momenten nach der Landung und pr�
 | `BALL→HEEL ✓` ✅ | Erst Ballen, dann Ferse abgesenkt — kontrollierte Landung | Beibehalten |
 | `PARTIAL ROLL` ⚠️ | Erst Ballen, aber die Ferse kam nur wenig herunter | Die Ferse ganz ankommen lassen, bevor du den Fuß verlässt |
 | `HEEL-FIRST` ⚠️ | Der Fuß kam flach oder mit der Ferse zuerst an | Bei Rückwärtsschritten zuerst die Zehe nach hinten schicken |
-| `BALL ONLY ⚠` ❌ | Erst Ballen, und die Ferse kam nie herunter | Du hetzt — den Gewichtstransfer abschließen, bevor der nächste Schritt kommt |
+| `BALL ONLY ⚠` ⚠️ | Erst Ballen, und die Ferse kam nie herunter | Du hetzt — den Gewichtstransfer abschließen, bevor der nächste Schritt kommt |
 
 **HEEL→BALL — nach einem Vorwärtsschritt:** Rollt der Fuß von der Ferse auf den Ballen (oder, bei einem Ballen-zuerst-Schritt, vom Ballen auf die Ferse)?
 
@@ -170,7 +172,7 @@ Ein weiteres Badge verfolgt deinen Fuß in den Momenten nach der Landung und pr�
 | `HEEL→BALL ✓` ✅ | Erst Ferse, dann auf den Ballen gerollt | Beibehalten |
 | `TOE→HEEL ✓` ✅ | Erst Ballen, dann Ferse abgesenkt — richtig bei Ballen-zuerst-Schritten (z. B. Triple Steps) | Beibehalten |
 | `PARTIAL ROLL` ⚠️ | Das Abrollen begann, stoppte aber früh | Ganz durch den Fuß rollen |
-| `HEEL STUCK ⚠` ❌ | Erst Ferse, aber der Fuß blieb auf der Ferse | Das Sprunggelenk lösen, damit der Fuß nach vorn rollen kann |
+| `HEEL STUCK ⚠` ⚠️ | Erst Ferse, aber der Fuß blieb auf der Ferse | Das Sprunggelenk lösen, damit der Fuß nach vorn rollen kann |
 | `FLAT-FOOT` ⚠️ | Kein klares Abrollen — der Fuß landete flach und blieb flach | Mit der Ferse (oder dem Ballen) aufsetzen, dann durchrollen |
 
 ---
@@ -221,6 +223,7 @@ Nur auf **Experten**-Stufe sichtbar. Diese Karte vergleicht deine beiden Füße 
 | **Seiten-Symmetrie** (ASI) | Wie ähnlich dein linker und rechter Fuß abrollen | `SYMMETRIC` — beide Seiten gleichwertig |
 | **Gleichmäßigkeit** | Wie flüssig deine Sprunggelenke arbeiten | `SMOOTH` |
 
+- Die Seiten-Symmetrie ist der Durchschnitt deiner letzten vier Doppelschritte (links + rechts). Sie erscheint nach einigen abwechselnden Schritten; ein einzelner ungleicher Schritt ändert sie kaum.
 - `ASYMMETRIC` bei der Seiten-Symmetrie bedeutet meist, dass ein Sprunggelenk steifer ist oder eine Seite eine alte Verletzung kompensiert.
 - Niedrige **Gleichmäßigkeit** (`ROUGH`) bedeutet, dass deine Sprunggelenksbewegungen ruckartig sind. Verlangsame das Tempo und konzentriere dich darauf, durch den ganzen Fuß zu rollen statt flach aufzusetzen.
 
@@ -236,7 +239,7 @@ Nur auf **Experten**-Stufe sichtbar. Die Grounding-Kachel erscheint **links nebe
 | :--- | :--- | :--- |
 | **Stoßdämpfung** (SDR-Badge) | Beckensensor | Wie gut die Aufprallenergie vom Fuß bis zur Hüfte abgefedert wird |
 | **Becken-Reaktion** (SETTLE-Badge) | Beckensensor | Ob dein Becken den Aufprall aktiv und rechtzeitig abfedert |
-| **Grounding-Gesamtwert** (GND-Score) | Beckensensor | Ein Gesamtwert (0–100), der Stoßdämpfung und Becken-Reaktion zusammenfasst; Balken wird grün / gelb / rot |
+| **Grounding-Gesamtwert** (GND-Score) | Beckensensor | Ein Gesamtwert (0–100), der Stoßdämpfung und Becken-Reaktion zusammenfasst; Balken wird grün oder gelb |
 
 > Ohne Beckensensor bleiben die Badges für Stoßdämpfung und Becken-Reaktion grau (`— SDR`, `— SETTLE`). Der Gesamtwert bleibt dann leer.
 
@@ -248,7 +251,7 @@ Zeigt, wie viel der Aufprallkraft auf dem Weg vom Fuß bis zum Becken abgefedert
 | :--- | :--- | :--- |
 | `ABSORBING ✓` ✅ | Wirksame Stoßdämpfung — die Bein-Kette schluckt die Aufprallenergie | Gut — weiche, entspannte Gelenke beim Aufsetzen beibehalten |
 | `PARTIAL SDR` ⚠️ | Teilweise Dämpfung, aber ein Teil des Aufpralls wird weitergeleitet | Tiefer ins Knie gehen beim Fersenkontakt; Sprunggelenk mehr nachgeben lassen |
-| `STIFF` ❌ | Kaum Dämpfung — der Aufprall gelangt direkt ins Becken | Mit weicherem Knie landen; bewusst durch Sprunggelenk und Knie abfedern, bevor die Hüfte reagiert |
+| `STIFF` ⚠️ | Kaum Dämpfung — der Aufprall gelangt direkt ins Becken | Mit weicherem Knie landen; bewusst durch Sprunggelenk und Knie abfedern, bevor die Hüfte reagiert |
 
 ### Becken-Reaktion (SETTLE-Badge)
 
@@ -267,7 +270,7 @@ Ein Gesamtwert von 0–100, der beide Grounding-Signale zusammenfasst:
 - **Stoßdämpfung** (Beckensensor erforderlich)
 - **Becken-Reaktion** (Beckensensor erforderlich)
 
-Der Balken unterhalb des Werts wird **grün**, **gelb** oder **rot**. Nutze ihn als schnellen Gesamtüberblick — fällt er ab, prüfe, welches der beiden Signale zuerst die Farbe gewechselt hat.
+Der Balken unterhalb des Werts wird **grün** oder **gelb**. Nutze ihn als schnellen Gesamtüberblick — fällt er ab, prüfe, welches der beiden Signale zuerst die Farbe gewechselt hat.
 
 > Den GND-Score als schnellen Überblick während intensiver Übungseinheiten nutzen. Wenn er abfällt, prüfen, welches Komponenten-Badge zuerst die Farbe gewechselt hat.
 
@@ -283,7 +286,7 @@ Befestige den Sensor am **hinteren Hosenbund auf Höhe des unteren Rückens** (L
 
 ### Befestigung überprüfen
 
-Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn die Hüftaktivierungs-Badge beim normalen Stehen dauerhaft `🌀 ACTIVE` zeigt (ohne Bewegung), ist der Sensor wahrscheinlich falsch befestigt oder dreht sich. Sensor neu anklipsen: hochkant am Hosenbund bzw. Gürtel mittig am unteren Rücken (Kreuzbein), lange Seite senkrecht, Display nach außen, USB-Buchse nach unten. Die Firmware ordnet die Achsen genau für diese Lage zu — kopfüber oder quer messen alle Becken-Badges in die falsche Richtung.
+Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn **Beckenkippung** oder **Laterale Stabilität** direkt nach `📐 ZERO` beim ruhigen Stehen gelb werden, ist der Sensor wahrscheinlich falsch befestigt oder rutscht. Sensor neu anklipsen: hochkant am Hosenbund bzw. Gürtel mittig am unteren Rücken (Kreuzbein), lange Seite senkrecht, Display nach außen, USB-Buchse nach unten. Die Firmware ordnet die Achsen genau für diese Lage zu — kopfüber oder quer messen alle Becken-Badges in die falsche Richtung.
 
 ### Badge-Übersicht
 
@@ -292,7 +295,6 @@ Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn di
 | **Hüftaktivierung** | BEG+ | Wie stark sich das Becken während der Bewegung dreht (Gieren) |
 | **Laterale Stabilität** | INT+ | Seitliches Schwingen des Beckens während der Bewegung |
 | **Beckenkippung** | INT+ | Vor-/Rückwärts-Neigung des Beckens — Haltungsprüfung (`ALIGNED` / `SLIGHT ARCH` / `LORDOSIS ⚠` / `TUCKED`) |
-| **Hüft-Fuß-Kopplung** | INT+ | Ob die Hüften jeden Schritt initiieren oder den Füßen folgen |
 | **Vertikales Auf-und-Ab** | INT+ | Wie viel vertikale Bewegung das Becken erzeugt |
 | **Anchor Settle** | ADV | Qualität der Beckensetzung kurz nach jedem Ankerschritt |
 | **Poise (Aufrichtung)** | INT+ | Oberkörper-Haltung — Brust aufrecht vs. nach vorn sacken (braucht den Torso-Sensor) |
@@ -306,15 +308,14 @@ Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn di
 
 ### Hüftaktivierung
 
-Misst, wie schnell sich deine Hüften drehen — der stärkste Moment innerhalb der letzten halben Sekunde.
+Zeigt, wie weit sich dein Becken während eines Doppelschritts (links + rechts) dreht, in Grad — im Durchschnitt der letzten vier Doppelschritte. Das Badge bleibt grau, bis du einige abwechselnde Schritte gemacht hast, und wird im Stehen wieder grau.
 
 | Badge | Was es bedeutet | Wie man es verbessert |
 | :--- | :--- | :--- |
-| `🌀 ACTIVE` ✅ | Starke Hüftrotation trägt zur Bewegung bei | Beibehalten |
-| `MODERATE` ⚠️ | Etwas Rotation, aber Hüftbeitrag ist begrenzt | Hüfte vor jedem Schritt aufwickeln — Rotation sollte im Becken beginnen, nicht im Sprunggelenk |
-| `STIFF HIPS` ❌ | Becken dreht sich kaum — Bewegung nur durch Beine angetrieben | Zuerst isolierte Hüftrotationen üben, dann Füße hinzufügen. „Mit der Hüfte führen, nicht mit der Ferse." |
+| `🌀 ACTIVE 8°` ✅ | Dein Becken dreht sich mit den Schritten mit (4° oder mehr) | Beibehalten |
+| `STIFF HIPS 3°` ⚠️ | Dein Becken dreht sich kaum (weniger als 4°) — die Beine arbeiten allein | Hüfte lockern: das Becken bei jedem Schritt mitschwingen lassen, statt es festzuhalten |
 
-> Im WCS sollte Hüftrotation jeden Schritt begleiten oder ihm vorausgehen. `STIFF HIPS` ist eines der häufigsten Anfängermuster und für Fußsensoren allein unsichtbar.
+> Bei entspanntem Gehen dreht sich das Becken insgesamt etwa 8°, also 4° zu jeder Seite. Mehr Grad sind nicht automatisch besser — das Badge warnt nur, wenn die Hüfte festgehalten wird.
 
 ---
 
@@ -326,19 +327,7 @@ Misst, wie stark deine Hüften seitlich schwingen, über 1 Sekunde.
 | :--- | :--- | :--- |
 | `STABLE` ✅ | Minimale laterale Beckenbewegung — gute horizontale Kontrolle | Gut |
 | `SLIGHT SWAY` ⚠️ | Etwas seitliche Schwingung — häufig bei Drehungen oder Übergängen | Auf Hüftheben auf der Schrittseite achten; Becken waagerecht halten |
-| `LATERAL SWAY` ❌ | Deutliche Seitwärtsbewegung | Nach kompensatorischem Hüftdruck bei jedem Schritt suchen; Gänge mit bewusst waagerechtem Becken üben |
-
----
-
-### Hüft-Fuß-Kopplung (INT+)
-
-Vergleicht, wann die maximale Hüftrotation relativ zum Moment des Fußkontakts aufgetreten ist.
-
-| Badge | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- |
-| `HIP LEADS` ✅ | Die Hüftrotation ist deutlich vor dem Fußkontakt am stärksten | Gute Initiierung — Hüften treiben den Schritt an |
-| `IN SYNC` ⚠️ | Hüftmaximum und Fußkontakt fallen fast zusammen | Akzeptabel — versuche den „Abschuss" der Hüfte vor dem Schritt zu verstärken |
-| `HIP LAGS` ❌ | Hüften rotieren erst beim oder nach dem Fußkontakt | Beine bewegen sich unabhängig vom Rumpf. Verlangsamen und jeden Gang von der Hüfte aus initiieren üben, dabei den Fuß folgen lassen |
+| `LATERAL SWAY` ⚠️ | Deutliche Seitwärtsbewegung | Nach kompensatorischem Hüftdruck bei jedem Schritt suchen; Gänge mit bewusst waagerechtem Becken üben |
 
 ---
 
@@ -350,7 +339,7 @@ Misst, wie stark sich das Becken beim Tanzen auf und ab bewegt. Der Sensor erken
 | :--- | :--- | :--- |
 | `GROUNDED` ✅ | Minimale vertikale Bewegung | Gut |
 | `SLIGHT BOUNCE` ⚠️ | Etwas vertikale Schwingung | Leichte Kniebeugung durchgehend beibehalten; Knie beim Vorwärtsgehen nicht ganz durchstrecken |
-| `BOUNCY` ❌ | Deutliche Auf-und-Ab-Bewegung | In den Knien bleiben. Denke: „Tief bleiben, verbunden bleiben." |
+| `BOUNCY` ⚠️ | Deutliche Auf-und-Ab-Bewegung | In den Knien bleiben. Denke: „Tief bleiben, verbunden bleiben." |
 
 ---
 
@@ -362,7 +351,7 @@ Misst, ob dein Becken nach vorne kippt (Hohlkreuz) oder sich einrollt — vergli
 | :--- | :--- | :--- |
 | `ALIGNED` ✅ | Becken nahe an deiner neutralen Tanzhaltung | Beibehalten |
 | `SLIGHT ARCH` ⚠️ | Becken kippt leicht nach vorne — der untere Rücken wird langsam hohl | Unteren Bauch leicht anspannen; denke „Steißbein lang Richtung Boden" |
-| `LORDOSIS ⚠` ❌ | Deutliches Kippen nach vorne — Hohlkreuz | Neu ausrichten: Rippen über dem Becken, Bauch aktiv, Knie weich. Ein Hohlkreuz schwächt die Verbindung und belastet den unteren Rücken |
+| `LORDOSIS ⚠` ⚠️ | Deutliches Kippen nach vorne — Hohlkreuz | Neu ausrichten: Rippen über dem Becken, Bauch aktiv, Knie weich. Ein Hohlkreuz schwächt die Verbindung und belastet den unteren Rücken |
 | `TUCKED` ⚠️ | Becken eingerollt — Überkorrektur | Das Einrollen lösen; neutral liegt zwischen hohl und eingerollt, nicht so weit eingerollt wie möglich |
 
 > Drücke `📐 ZERO` in deiner natürlichen Tanzhaltung, nicht kerzengerade — das Badge zeigt die Abweichung von *dieser* Haltung.
@@ -385,7 +374,7 @@ Diese drei Komponenten werden zu einem Wert von 0–100 zusammengefasst, der im 
 | :--- | :--- | :--- | :--- |
 | `ANCHORED (n)` ✅ | ≥ 50 | Starkes Abbremsen + nachlassende Rotation + stabile Haltung | Gut — an Konsistenz bei jedem Ankerschritt arbeiten |
 | `SETTLING (n)` ⚠️ | 30–49 | Teilweise Setzung — eine oder zwei Komponenten schwach | Schwache Komponente mit den untenstehenden Tipps identifizieren |
-| `UNSTABLE (n)` ❌ | < 30 | Becken bewegt sich oder wackelt noch nach dem Anker | „Anker festsetzen" — das Ende des Slots erreichen und halten |
+| `UNSTABLE (n)` ⚠️ | < 30 | Becken bewegt sich oder wackelt noch nach dem Anker | „Anker festsetzen" — das Ende des Slots erreichen und halten |
 
 **Niedrigen Wert diagnostizieren:**
 - **Niedriger Wert trotz sauberer Fußtechnik** → das Problem liegt im Becken, nicht im Fußwinkel. An der Setzung selbst arbeiten, nicht am Schritt.
@@ -409,7 +398,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — wie waagerecht deine Schultern seitlich bleiben. Dauerhafte Neigung bedeutet meist, dass du bei Drehungen oder Gewichtsverlagerungen eine Schulter fallen lässt.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — wie ruhig der Oberkörper bleibt, während die Füße arbeiten. `RESTLESS` heißt, schnelle Fußarbeit dringt bis in die Schultern durch, statt im Rumpf abgefangen zu werden. Ziel: eine ruhige Top-Line über arbeitenden Füßen.
-- **`STACKED` / `OPENING` / `PIKING`** (braucht auch den Beckensensor) — trennt „als eine Einheit lehnen" vom Einknicken in der Hüfte. `PIKING` bedeutet, die Brust klappt nach vorn, während die Hüfte zurückbleibt — eine häufige Art, verbunden *auszusehen* und dabei zu kollabieren. Torso und Becken als eine Säule bewegen.
+- **`STACKED` / `OPENING` / `PIKING`** (braucht auch den Beckensensor) — trennt „als eine Einheit lehnen" vom Einknicken in der Hüfte. `PIKING` bedeutet, die Brust klappt nach vorn, während die Hüfte zurückbleibt — eine häufige Art, verbunden *auszusehen* und dabei zu kollabieren. Torso und Becken als eine Säule bewegen. Das Badge zeigt deine Haltung im Durchschnitt über einige Sekunden und reagiert deshalb absichtlich langsam.
 
 > **Poise ist eine Verfeinerung, kein Anfänger-Cue.** `Poise` erscheint ab Fortgeschritten; die drei anderen Torso-Zeilen sind Experte. Wenn du nur den Torso-Sensor trägst (kein Becken), funktionieren Poise, Level und Top-Line trotzdem — nur der Torso–Becken-Stack braucht beide.
 >
@@ -428,7 +417,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 3. Wenn du den **500-Hz-Piep** hörst, anhalten und verlangsamen. Das ist `HEEL SLAM ⚠`, `TOE JAM ⚠` oder `HARD IMPACT ⚠` — zu viel Aufprallkraft. Er kommt auch, wenn der erste Kontakt weich war, der Fuß dann aber aufklatscht (der Vorfuß nach der Ferse, die Ferse nach den Zehen).
 4. Bei langsamem Tempo üben, bis `HEEL STRIKE ✓` und `TOE-FIRST ✓` konsistent erscheinen. Erst dann Tempo erhöhen.
 
-**Mit Beckensensor:** Nur **Hüftaktivierung** beobachten. Wenn `STIFF HIPS` konstant erscheint, bewegen sich deine Beine ohne Rumpfbeteiligung.
+**Mit Beckensensor:** Nur **Hüftaktivierung** beobachten. Wenn `STIFF HIPS` konstant erscheint, hältst du dein Becken fest — lass es mit den Schritten mitschwingen.
 
 ### Fortgeschritten — `🏃 INT` verwenden
 
@@ -440,7 +429,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 4. Die **Doppelstand-Karte** einführen: bei Tripleschritten beobachten, wie lange beide Füße am Boden sind, immer beim gleichen Tempo.
 5. Das neue **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 
-**Mit Beckensensor:** **Laterale Stabilität**, **Hüft-Fuß-Kopplung**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Die wertvollste Einzelmetrik auf dieser Stufe ist die Hüft-Fuß-Kopplung — konstantes `HIP LAGS` bedeutet, dass du mit deinen Füßen gehst, nicht mit deinem Körper.
+**Mit Beckensensor:** **Laterale Stabilität**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Immer nur an einer davon arbeiten.
 
 ### Experte — `⭐ ADV` verwenden
 
@@ -467,8 +456,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 | `— PUSH-OFF` (kein Badge) | Hinterbein passiv | „Boden drücken, nicht nur Fuß heben." |
 | `QUICK` bei Ankerschritten | Kein Schweben vor dem Gewichtstransfer | „Zurücktreten, atmen, dann setzen." Bewusste Pause zwischen Fußkontakt und Gewichtsübernahme einplanen. |
 | `LATE` bei Vorwärtsgängen | Gewicht kommt nie vollständig an | Der Verlagerung vertrauen — vollständig übertragen, bevor der nächste Schritt eingeleitet wird. |
-| `STIFF HIPS` konstant | Beine ohne Rumpfbeteiligung | Jeden Schritt mit einem bewussten Hüftrotationsimpuls beginnen, bevor der Fuß sich bewegt. |
+| `STIFF HIPS` konstant | Becken wird festgehalten, nur die Beine arbeiten | Entspannt gehen und das Becken bei jedem Schritt mitschwingen lassen, dann dieses Gefühl in die Figur mitnehmen. |
 | `LATERAL SWAY` durchgehend | Hüftheben oder seitlicher Beckendruck | Becken waagerecht halten; auf asymmetrische Gewichtsverteilung achten. |
-| `HIP LAGS` bei jedem Schritt | Beine und Rumpf entkoppelt | Sehr langsames Tempo. Hüftrotation initiieren, dann Fuß folgen lassen. |
 | `BOUNCY` durchgehend | Kniestreckung während der Bewegung | Leichte Kniebeugung durchgehend beibehalten. Die Kopfhöhe sollte sich zwischen den Schritten nicht verändern. |
 | `UNSTABLE`-Anker immer | Becken dreht sich noch nach dem Anker | Zurücktreten, beide Füße setzen und bewusst alle Hüftbewegung stoppen. Zwei Zählzeiten halten. |

@@ -38,7 +38,7 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
 
 * **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware samples on a fixed **100 Hz (10 ms) schedule** — the output data rate of the BMI270 accelerometer as M5Unified configures it — and sends 2 samples per ESP-NOW packet (protocol v2, `shared/wcs_protocol.h`). The master forwards every sample to the dashboard (100 Hz frames, see Central Master Unit) and checks every sample for the impact alert.
   **Mounting:** both feet the same way round — clipped onto the laces, display up, button toward the toes (no mirrored side). The firmware turns the IMU axes into a foot frame: `lG`/`rG` = pitch rate (+ = toes up), `lGr`/`rGr` = roll rate, `lAy`/`rAy` = acceleration toward the toes, `lA`/`rA` = acceleration out of the instep. Because the instep slopes, a sensor at rest is tilted by about 30–40°; `📐 ZERO` takes this tilt out (see §2B).
-* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, hip–foot coupling, vertical bounce, pelvic tilt, Anchor Settle, and Hip Settle analysis. When absent, the dashboard operates normally without pelvis cards.
+* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, vertical bounce, pelvic tilt and Anchor Settle analysis (on the partner view also hip–foot coupling and Hip Settle). When absent, the dashboard operates normally without pelvis cards.
 * **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 100 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
 * **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). Every sample is stamped with the time it was taken (sensor clock mapped onto the master clock) and all sensors are lined up on a common 10 ms grid: each snapshot carries the **100 Hz frames** since the previous one (`f0` = master time of the first frame, `f` = 20 values per frame). Frames are built 40 ms after their time so late packets still make it in; the counters `hdL`… (frames that had to hold the previous value) and `dpL`… (dropped samples) show how often that fails. The dashboard runs one processing step per frame. Its constants were tuned at the earlier 50 Hz step (20 ms) and are converted so they keep their behaviour in time (window lengths in ms, IIR weights per 20 ms, sample differences over 20 ms). The `/data` endpoint returns the newest values on request.
 * **Web Dashboard (`/solo`):** Client-side JavaScript executes state machine filtering, direction mapping, pitch integration, stance timeline calculations, and Web Audio API feedback. Source: `M5ControllerServer/web/solo.html`; the code it shares with the partner page (camera, fullscreen, WebSocket stream, frame timing) is in `web/common.js` (`/common.js`). The build gzips both into the firmware and the Master serves them compressed.
@@ -214,12 +214,14 @@ $$\text{Stance Ratio in percent} = \left( \frac{\Delta t_{\text{double-stance}}}
 
 ### F. Roll-off Symmetry Index (ASI)
 
-1. **Asymmetry Index (ASI):**
-   Compares total angular work integrated across Left and Right foot roll-off cycles while feet are actively moving ($|\omega_{\text{pitch}}| > 15^\circ/\text{s}$):
-   $$\text{ASI in percent} = \frac{2 \cdot \left|\int|\omega_{\text{left}}|\ dt - \int|\omega_{\text{right}}|\ dt\right|}{\int|\omega_{\text{left}}|\ dt + \int|\omega_{\text{right}}|\ dt} \times 100$$
-   * **Target:** < 15% (`SYMMETRIC`), 16–35% (`MINOR ASYM`), > 35% (`ASYMMETRIC`).
+Compares the total angular work of the left and the right foot over a **full stride** — from a landing to the next landing of the same foot, at most 2.6 s:
+$$\text{ASI}_{\text{stride}} = \frac{2 \cdot \left(\int|\omega_{\text{left}}|\ dt - \int|\omega_{\text{right}}|\ dt\right)}{\int|\omega_{\text{left}}|\ dt + \int|\omega_{\text{right}}|\ dt} \times 100$$
 
----
+A stride contains exactly one swing of each foot. A fixed time window would often contain two swings of one foot and one of the other and report that as asymmetry.
+
+A new stride ends at every step. The display shows the absolute value of the **mean of the last 8 values** (4 full strides). The sign is kept for the mean: differences that alternate between the sides cancel out, a lasting difference stays. The value appears after 4 stride values; a pause of more than 3 s starts the mean again.
+
+* **Limits:** ≤ 15 % (`SYMMETRIC`, green), 16–35 % (`MINOR ASYM`, yellow), > 35 % (`ASYMMETRIC`, yellow). These are starting values, not taken from literature.
 
 ### Role Mode: Leader / Follower
 
@@ -245,7 +247,7 @@ In Follower mode, two additional raw values support algorithm validation. The Pu
 - **Push-Off badge:** appends the peak angular velocity of the pushing foot (e.g. `↗ PUSH 148 °/s`). The detection threshold is the same as in Leader mode.
 In Leader mode both values are left out.
 
-**Status:** DELAY RAMP and ASI thresholds validated (Gemini video analysis, Sep 2026). θ zone boundaries for follower backward steps are pending validation with dedicated follower video material.
+**Status:** The DELAY RAMP and ASI limits are starting values. θ zone boundaries for follower backward steps are pending validation with dedicated follower material.
 
 ---
 
@@ -304,6 +306,8 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 
 ## 3. Complete Threshold & Badge Reference
 
+**Colours:** red is reserved for hard landings (`HEEL SLAM ⚠`, `TOE JAM ⚠`, `HARD IMPACT ⚠`). All other badges are yellow at most; a `⚠` in the text marks the stronger level.
+
 | Metric / Parameter | Value / Range | Visual Badge / State | Audio Biofeedback |
 | :--- | :--- | :--- | :--- |
 | **Heel zone — clean** | θ ≥ +6°, Jerk ≤ 100 g/s | `HEEL STRIKE ✓` (Green) | None |
@@ -332,22 +336,22 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Ball→Heel — optimal** | $\theta_c < -2°$, back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Green) | None |
 | **Ball→Heel — partial** | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Yellow) | None |
 | **Ball→Heel — heel-first** | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Yellow) | None |
-| **Ball→Heel — ball only** | none of the rows above | `BALL ONLY ⚠` (Red) | None |
+| **Ball→Heel — ball only** | none of the rows above | `BALL ONLY ⚠` (Yellow) | None |
 | **Heel→Ball — optimal** | $\theta_{hi} > 2°$, drop $\ge \max(3°, \theta_{hi}/2)$ | `HEEL→BALL ✓` (Green) | None |
 | **Heel→Ball — partial** | $\theta_{hi} > 2°$, drop $\ge \max(1°, \theta_{hi}/5)$ | `PARTIAL ROLL` (Yellow) | None |
-| **Heel→Ball — stuck** | $\theta_{hi} > 2°$, less drop | `HEEL STUCK ⚠` (Red) | None |
+| **Heel→Ball — stuck** | $\theta_{hi} > 2°$, less drop | `HEEL STUCK ⚠` (Yellow) | None |
 | **Toe→Heel — optimal (ball-lead)** | $\theta_{lo} < -2°$, rise $\ge \max(3°, \lvert\theta_{lo}\rvert/2)$ | `TOE→HEEL ✓` (Green) | None |
 | **Toe→Heel — partial (ball-lead)** | $\theta_{lo} < -2°$, rise $\ge \max(1°, \lvert\theta_{lo}\rvert/5)$ | `PARTIAL ROLL` (Yellow) | None |
 | **Heel→Ball — flat-foot** | none of the rows above | `FLAT-FOOT` (Yellow) | None |
 | **SDR — Shock Damping Ratio — absorbing** | SDR > 0.65 | `ABSORBING ✓` (Green) | None |
 | **SDR — Shock Damping Ratio — partial** | SDR 0.35–0.65 | `PARTIAL SDR` (Yellow) | None |
-| **SDR — Shock Damping Ratio — stiff** | SDR < 0.35 | `STIFF` (Red) | None |
+| **SDR — Shock Damping Ratio — stiff** | SDR < 0.35 | `STIFF` (Yellow) | None |
 | **SETTLE — Pelvis Settle Delay — healthy** | 10–32 % of step interval (at least 40 ms; upper limit kept within 120–180 ms) | `SETTLING ✓ Xms` (Green) | None |
 | **SETTLE — Pelvis Settle Delay — quick** | < 10 % of step interval (at least 40 ms) | `QUICK Xms` (Yellow) | None |
 | **SETTLE — Pelvis Settle Delay — slow** | above the upper limit (dip found later in the 160–220 ms search window) | `SLOW Xms` (Yellow) | None |
 | **GND Score — grounded** | GND ≥ 65 | Score + progress bar (Green) | None |
 | **GND Score — partial** | 35 ≤ GND < 65 | Score + progress bar (Yellow) | None |
-| **GND Score — stiff** | GND < 35 | Score + progress bar (Red) | None |
+| **GND Score — stiff** | GND < 35 | Score + progress bar (Yellow) | None |
 | **Per-Foot Lockout Window**| $180\text{–}320\text{ ms}$ (cadence-adaptive) + Alternation Guard | Suppresses same-foot re-trigger | None |
 
 ---
@@ -371,7 +375,7 @@ $$\text{back} = \theta_{\text{late}} - \theta_c \quad \text{(positive = the heel
 | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Yellow) | Foot arrived flat or heel-first — no initial ball contact |
 | $\theta_c < -2°$ AND back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Green) | Classic WCS landing: ball-first, then at least half of the angle came back as the heel lowered — controlled eccentric loading |
 | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Yellow) | Ball contact present, the heel lowered only part of the way within the window |
-| Otherwise | `BALL ONLY ⚠` (Red) | The foot stayed on the ball with hardly any heel lowering; typical of rushing or incomplete weight transfer |
+| Otherwise | `BALL ONLY ⚠` (Yellow) | The foot stayed on the ball with hardly any heel lowering; typical of rushing or incomplete weight transfer |
 
 **Minimum data:** The evaluation requires at least 120 ms of samples in the window. If a new step fires before the window closes, `anchorThetaActive` is reset and no badge is issued.
 
@@ -394,7 +398,7 @@ $$\text{rise} = \theta_{\text{late}} - \theta_{lo} \quad \text{(positive = θ ro
 | :---: | :---: | :--- |
 | **Heel-lead:** $\theta_{hi} > 2°$ AND drop $\ge \max(3°, \theta_{hi}/2)$ | `HEEL→BALL ✓` (Green) | Heel contacts first, ankle rolls forward as weight transfers — correct heel-lead WCS walk |
 | **Heel-lead:** $\theta_{hi} > 2°$ AND drop $\ge \max(1°, \theta_{hi}/5)$ | `PARTIAL ROLL` (Yellow) | Some forward roll but incomplete — weight transferred before ankle fully unrolled |
-| **Heel-lead:** $\theta_{hi} > 2°$, less drop | `HEEL STUCK ⚠` (Red) | Heel contacted but foot stayed dorsiflexed — ankle blocked, no roll-through |
+| **Heel-lead:** $\theta_{hi} > 2°$, less drop | `HEEL STUCK ⚠` (Yellow) | Heel contacted but foot stayed dorsiflexed — ankle blocked, no roll-through |
 | **Ball-lead:** $\theta_{lo} < -2°$ AND rise $\ge \max(3°, \lvert\theta_{lo}\rvert/2)$ | `TOE→HEEL ✓` (Green) | Ball/toe contacts first, heel lowers as weight settles — correct ball-lead (triple step, coaster, tap variation) |
 | **Ball-lead:** $\theta_{lo} < -2°$ AND rise $\ge \max(1°, \lvert\theta_{lo}\rvert/5)$ | `PARTIAL ROLL` (Yellow) | Ball contact present but heel lowering incomplete |
 | Otherwise | `FLAT-FOOT` (Yellow) | No clear contact pattern or roll — flat/ambiguous landing |
@@ -419,7 +423,7 @@ where $\Delta g_\text{pitch}$ is the change in pitch angular velocity over 20 ms
 | :---: | :---: | :--- |
 | rollVar < 130 | `CLEAN ROLL ✓` (Green) | Smooth, controlled forefoot lowering — tibialis anterior braking active |
 | 130 ≤ rollVar ≤ 300 | `MODERATE ROLL` (Yellow) | Some abrupt pitch changes — partial eccentric control |
-| rollVar > 300 | `SLAPPING` (Red) | Steep spike in pitch angular velocity — unbraked forefoot drop |
+| rollVar > 300 | `SLAPPING` (Yellow) | Steep spike in pitch angular velocity — unbraked forefoot drop |
 | No step yet | `— ROLL` (Grey) | Awaiting first step |
 
 **Biomechanical mechanism of SLAPPING:**
@@ -485,7 +489,7 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
 
 ## 6. Pelvis Metrics (Solo Dashboard)
 
-When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Hip-Foot Coupling, Vertical Bounce and Pelvic Tilt from INT; Anchor Settle at ADV. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
+When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Vertical Bounce and Pelvic Tilt from INT; Anchor Settle at ADV. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
 
 ### gYaw Curve in the Live Roll-off Dynamics Graph
 
@@ -495,24 +499,21 @@ A **dashed yellow line** in the Live Roll-off Dynamics graph shows the measured 
 
 ### Hip Activation
 
-Measures the peak rotational speed of the pelvis around the vertical axis — a proxy for active hip engagement during each step.
+Measures how far the pelvis turns around the vertical axis during one full stride (same stride as in the [symmetry index](#f-roll-off-symmetry-index-asi)).
 
 **Signal processing:**
-- Sliding buffer: `gYawAbsHistory` — the last 0.5 s of absolute `pYaw` values
-- Peak extraction: `gYawPeak = max(gYawAbsHistory)`
-- Exponential smoothing: `hipActSmoothed = hipActSmoothed × 0.9 + gYawPeak × 0.1` per 20 ms (τ ≈ 0.2 s)
-
-**Thresholds (tempo-adaptive):**
-
-$$\text{scaleFactor} = \frac{500}{\max(400,\  \text{stepDurationMs})}$$
+- Yaw angle over the stride: running sum of `pYaw` × 0.01 s
+- Drift removed: the straight line from the first to the last value is subtracted (gyro offset, turning with the figure)
+- Rotation of the stride = highest − lowest angle, in degrees
+- Display: mean of the last 8 values (4 full strides). A stride with more than 5 % missing pelvis data is skipped.
 
 | State | Threshold | Colour |
 | :--- | :--- | :--- |
-| ACTIVE | `hipActSmoothed ≥ round(60 × scaleFactor)` °/s | Green |
-| MODERATE | `hipActSmoothed ≥ round(25 × scaleFactor)` °/s | Yellow |
-| STIFF HIPS | below MODERATE threshold | Red |
+| ACTIVE | ≥ 4° | Green |
+| STIFF HIPS | < 4° | Yellow |
+| — HIP | no stride yet, or no step for 3 s | Grey |
 
-Reference values at 500 ms/step (scaleFactor = 1.0): ACTIVE ≥ 60 °/s, MODERATE ≥ 25 °/s. At slow tempo (700 ms/step, scaleFactor ≈ 0.71): ACTIVE ≥ 43 °/s, MODERATE ≥ 18 °/s. At fast tempo (400 ms/step, scaleFactor = 1.25): ACTIVE ≥ 75 °/s, MODERATE ≥ 31 °/s.
+The limit does not depend on the tempo: an angle per stride stays the same when the same movement is done faster, a rotation speed does not. In normal walking the pelvis turns about 4° to each side, 8° in total; 4° in total is half of that. The limit is a starting value.
 
 ### Lateral Stability
 
@@ -525,21 +526,7 @@ Monitors pelvis sway in the mediolateral (side-to-side) direction.
 | :--- | :--- | :--- |
 | STABLE | `aXVar < 0.004` | Green |
 | SLIGHT SWAY | `aXVar < 0.015` | Yellow |
-| LATERAL SWAY | `aXVar ≥ 0.015` | Red |
-
-### Hip-Foot Coupling
-
-Assesses whether the pelvis rotation initiates before foot contact (the WCS ideal) or lags behind.
-
-- Buffer: `gYawTimedBuf` — ring buffer of `{value, timestamp}` pairs for the last 600 ms
-- Trigger: at each confirmed step, find the timestamp of peak `pYaw` magnitude in the buffer
-- Lead time: `leadMs = stepTimestamp − peakTimestamp`
-
-| State | Condition | Colour |
-| :--- | :--- | :--- |
-| HIP LEADS | `leadMs > 100 ms` | Green |
-| IN SYNC | `leadMs > 40 ms` | Yellow |
-| HIP LAGS | `leadMs ≤ 40 ms` | Red |
+| LATERAL SWAY | `aXVar ≥ 0.015` | Yellow |
 
 ### Vertical Bounce
 
@@ -552,7 +539,7 @@ Detects excessive vertical oscillation of the pelvis — a sign of bouncy or hee
 | :--- | :--- | :--- |
 | GROUNDED | `aZVar < 0.006` | Green |
 | SLIGHT BOUNCE | `aZVar < 0.030` | Yellow |
-| BOUNCY | `aZVar ≥ 0.030` | Red |
+| BOUNCY | `aZVar ≥ 0.030` | Yellow |
 
 ### Pelvic Tilt
 
@@ -566,7 +553,7 @@ The offset is captured at `📐 ZERO` press (dancer stands in neutral dance posi
 | :--- | :--- | :--- | :--- |
 | ALIGNED | $\lvert\theta_{\text{pelvis}}\rvert \le 6°$ | Green | Neutral pelvis — lumbar spine protected, core engaged |
 | SLIGHT ARCH | $6° < \theta_{\text{pelvis}} \le 12°$ | Yellow | Mild anterior tilt — connection still functional but core tension reduced |
-| LORDOSIS ⚠ | $\theta_{\text{pelvis}} > 12°$ | Red | Significant hyperextension — partner connection disrupted, injury risk |
+| LORDOSIS ⚠ | $\theta_{\text{pelvis}} > 12°$ | Yellow | Significant hyperextension — partner connection disrupted, injury risk |
 | TUCKED | $\theta_{\text{pelvis}} < -6°$ | Yellow | Excessive posterior tilt — over-correction reduces hip mobility and swing |
 
 **Calibration note:** `📐 ZERO` must be pressed in neutral dance stance (upright, weight balanced). The pelvis offset is zeroed simultaneously with the foot offsets.
@@ -603,7 +590,7 @@ $$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35
 | :--- | :--- | :--- |
 | ANCHORED | score ≥ 50 | Green |
 | SETTLING | score 30–49 | Yellow |
-| UNSTABLE | score < 30 | Red |
+| UNSTABLE | score < 30 | Yellow |
 
 ![Pelvis card showing ANCHORED (81) after a backward anchor step](/Attachments/screenshots/solo_pelvis_anchored.jpg)
 
@@ -621,7 +608,7 @@ Evaluated at the end of the Anchor Settle window. Uses lateral pelvis accelerati
 | OVERSWING ⚠ | `earlyLatPeak > 0.30 g` | Yellow |
 | HIP SETTLE ✓ | `earlyLatPeak > 0.10 g` AND `lateLatVar < 0.015` | Green |
 | SLIGHT SETTLE | `earlyLatPeak > 0.05 g` | Yellow |
-| NO HIP SETTLE | `earlyLatPeak ≤ 0.05 g` | Red |
+| NO HIP SETTLE | `earlyLatPeak ≤ 0.05 g` | Yellow |
 
 Rows are checked top to bottom; the first matching row wins. A swing above 0.30 g is OVERSWING even if the hold after it is calm, because the settle should be subtle. The partner dashboard uses the same order.
 
@@ -643,7 +630,7 @@ where *foot jerk* is $J_\text{impact}$ (§2D) and *pelvis jerk* is the peak rate
 | :--- | :---: | :--- | :--- |
 | `ABSORBING ✓` | SDR > 0.65 | Green | Leg chain attenuates > 65% of shock — effective eccentric loading |
 | `PARTIAL SDR` | 0.35 ≤ SDR ≤ 0.65 | Yellow | Moderate attenuation — room for improvement |
-| `STIFF` | SDR < 0.35 | Red | Shock passes through largely unattenuated — stiff kinetic chain |
+| `STIFF` | SDR < 0.35 | Yellow | Shock passes through largely unattenuated — stiff kinetic chain |
 | `— SDR` | No pelvis sensor | Grey | Pelvis sensor required |
 
 #### SETTLE — Pelvis Impact Response (`phaseDelayBadge`)
@@ -665,7 +652,7 @@ A weighted composite score (0–100) summarising overall shock-absorption qualit
 
 $$\text{GND} = \text{SDR score} \times 0.60 + \text{SETTLE score} \times 0.40$$
 
-where each component counts 100 for a green badge, 50 for yellow and 0 for red.
+where each component counts 100 for a green badge, 50 for a yellow one and 0 for `STIFF`.
 
 | Component | Weight | Source |
 | :--- | :---: | :--- |
@@ -678,7 +665,7 @@ where each component counts 100 for a green badge, 50 for yellow and 0 for red.
 | :---: | :--- | :--- |
 | ≥ 65 | Green | Good shock absorption overall |
 | 35–64 | Yellow | Partial absorption — one or more components suboptimal |
-| < 35 | Red | Poor shock dissipation — stiff kinetic chain |
+| < 35 | Yellow | Poor shock dissipation — stiff kinetic chain |
 
 **Note:** The Grounding Card is shown at ADV level whenever the layout permits, regardless of the pelvis sensor. Without the pelvis sensor, SDR and SETTLE stay grey (unmeasured) and the GND Score stays empty. The score reflects only the components that are currently live.
 
@@ -701,9 +688,9 @@ When the thorax sensor is online, four rows appear in the top-left card (shared 
 | :--- | :--- | :--- |
 | `UPRIGHT ✓` | `|s| ≤ 7` | Green |
 | `SLIGHT LEAN` | `+7 < s ≤ +13` | Yellow |
-| `SLOUCHING ⚠` | `s > +13` | Red |
+| `SLOUCHING ⚠` | `s > +13` | Yellow |
 | `LEANING BACK` | `−13 ≤ s < −7` | Yellow |
-| `LEANING BACK ⚠` | `s < −13` | Red |
+| `LEANING BACK ⚠` | `s < −13` | Yellow |
 
 > **Symmetric, and why the ZERO stance matters:** the band is symmetric because `0` is your **dance-ready working posture**, not true vertical — you press `ZERO` in the same natural stance used to calibrate the feet and pelvis (one button zeroes all three). Deviations either way (collapsing further forward, or leaning back) are then real faults. Do **not** ZERO bolt-upright and then lean into dance posture — that would push both the thorax Poise and the (symmetric) pelvic-tilt baselines off, since both measure segment pitch in space relative to the ZERO stance.
 
@@ -717,7 +704,7 @@ When the thorax sensor is online, four rows appear in the top-left card (shared 
 | :--- | :--- | :--- |
 | `LEVEL ✓` | `|roll| ≤ 6°` | Green |
 | `SLIGHT TILT` | `6° < |roll| ≤ 11°` | Yellow |
-| `TILTED ⚠` | `|roll| > 11°` | Red |
+| `TILTED ⚠` | `|roll| > 11°` | Yellow |
 
 ### Top-Line Quiet
 
@@ -727,19 +714,19 @@ Horizontal magnitude `h = √(tAy² + tAx²)`, variance over `aHorizTHistory` (l
 | :--- | :--- | :--- |
 | `QUIET ✓` | `var(h) < 0.010 × tlScale` | Green |
 | `SOME MOTION` | `0.010 × tlScale ≤ var(h) < 0.035 × tlScale` | Yellow |
-| `RESTLESS ⚠` | `var(h) ≥ 0.035 × tlScale` | Red |
+| `RESTLESS ⚠` | `var(h) ≥ 0.035 × tlScale` | Yellow |
 
 ### Torso–Pelvis Stack (requires pelvis sensor)
 
-`flex = thoraxPitchSmoothed − pelvicPitchSmoothed` (both are deviations from their own ZERO neutral, so `flex` is the relative sagittal fold). Asymmetric: pike (forward fold) is caught slightly earlier than opening (extension).
+`flex = thoraxPitchSmoothed − pelvicPitchSmoothed` (both are deviations from their own ZERO neutral, so `flex` is the relative sagittal fold). The value is averaged with a time constant of 3 s, because the badge rates a posture and not the short forward movement within a step. Asymmetric: pike (forward fold) is caught slightly earlier than opening (extension).
 
 | State | Condition | Meaning | Colour |
 | :--- | :--- | :--- | :--- |
 | `STACKED ✓` | `−5 ≤ flex ≤ +7` | Torso and pelvis move as one column | Green |
 | `PIKING` | `+7 < flex ≤ +12` | Chest starting to fold forward vs. the pelvis | Yellow |
-| `PIKING ⚠` | `flex > +12` | Clear break at the waist (chest folds forward) | Red |
+| `PIKING ⚠` | `flex > +12` | Clear break at the waist (chest folds forward) | Yellow |
 | `OPENING` | `−10 ≤ flex < −5` | Chest opening back relative to the pelvis | Yellow |
-| `OPENING ⚠` | `flex < −10` | Excessive extension / arching back | Red |
+| `OPENING ⚠` | `flex < −10` | Excessive extension / arching back | Yellow |
 | `— needs pelvis` | pelvis offline | Not computable without both sensors | Grey |
 
 ### Level & sensor gating

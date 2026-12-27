@@ -56,10 +56,12 @@ The **`👤 BEG`** button in the top-right corner of the header cycles through t
 | Button | Level | What is visible |
 | :--- | :--- | :--- |
 | `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — the strike badge. [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) shows [Hip Activation](#hip-activation) if the pelvis sensor is online. |
-| `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Lateral Stability](#lateral-stability-int), [Hip-Foot Coupling](#hip-foot-coupling-int), [Vertical Bounce](#vertical-bounce-int), [Pelvic Tilt](#pelvic-tilt-int) and, with the torso sensor, [Poise](#torso--poise-optional-torso-sensor). |
+| `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Lateral Stability](#lateral-stability-int), [Vertical Bounce](#vertical-bounce-int), [Pelvic Tilt](#pelvic-tilt-int) and, with the torso sensor, [Poise](#torso--poise-optional-torso-sensor). |
 | `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Anchor Settle](#anchor-settle-adv) and the torso rows Level, Top-Line Quiet and Torso–Pelvis Stack. |
 
 Cards that are not relevant for your level are hidden, giving the camera maximum screen space.
+
+**What the colours mean:** green = good, yellow = something to work on (a `⚠` in the text marks the stronger level), grey = nothing measured at the moment. **Red only ever means a hard landing** (`HEEL SLAM ⚠`, `TOE JAM ⚠`, `HARD IMPACT ⚠`) — correct that first.
 
 > **Note:** These levels describe the **complexity of feedback shown on screen** — they have nothing to do with your WSDC competition division. A Champion-level dancer starting a new drill should use `👤 BEG` to focus on one thing at a time. An absolute newcomer drilling something specific may benefit from switching to `🏃 INT`. Choose the level that matches what you are currently working on, not your competition résumé.
 
@@ -163,7 +165,7 @@ One more badge follows your foot through the moments after the landing and check
 | `BALL→HEEL ✓` ✅ | Ball first, then the heel lowered — controlled landing | Maintain |
 | `PARTIAL ROLL` ⚠️ | Ball first, but the heel only came down a little | Let the heel arrive fully before you leave the foot |
 | `HEEL-FIRST` ⚠️ | The foot arrived flat or heel first | Send the toe out first on backward steps |
-| `BALL ONLY ⚠` ❌ | Ball first, and the heel never came down | You are rushing — finish the weight transfer before the next step |
+| `BALL ONLY ⚠` ⚠️ | Ball first, and the heel never came down | You are rushing — finish the weight transfer before the next step |
 
 **HEEL→BALL — after a forward step:** did the foot roll from the heel onto the ball (or, on a ball-first step, from the ball down onto the heel)?
 
@@ -172,7 +174,7 @@ One more badge follows your foot through the moments after the landing and check
 | `HEEL→BALL ✓` ✅ | Heel first, then the foot rolled onto the ball | Maintain |
 | `TOE→HEEL ✓` ✅ | Ball first, then the heel lowered — correct for ball-first steps (e.g. triple steps) | Maintain |
 | `PARTIAL ROLL` ⚠️ | The roll started but stopped early | Roll all the way through the foot |
-| `HEEL STUCK ⚠` ❌ | Heel first, but the foot stayed on the heel | Release the ankle so the foot can roll forward |
+| `HEEL STUCK ⚠` ⚠️ | Heel first, but the foot stayed on the heel | Release the ankle so the foot can roll forward |
 | `FLAT-FOOT` ⚠️ | No clear roll — the foot landed flat and stayed flat | Land on the heel (or the ball), then roll through |
 
 ---
@@ -221,6 +223,7 @@ Visible at **Advanced** level only.
 | **Side Symmetry (ASI)** | Difference between left and right foot roll-off | `SYMMETRIC` — both sides even |
 | **Smoothness** | Fluidity of ankle articulation across both feet | `SMOOTH` ✓ |
 
+- Side Symmetry is the average of your last four full strides (left + right). It appears after a few alternating steps; a single uneven step hardly changes it.
 - `ASYMMETRIC` at the Side Symmetry display usually means one ankle is stiffer, or one side is compensating for an old injury.
 - `ROUGH` Smoothness means your ankle movements are jerky. Slow the tempo and focus on rolling through the full foot rather than stepping flat.
 
@@ -236,7 +239,7 @@ Visible only at **Advanced** level. The Grounding Card appears to the **left of 
 | :--- | :--- | :--- |
 | **SDR badge** | Pelvis sensor | Shock attenuation through the leg chain — how well impact energy is absorbed from foot to hip |
 | **SETTLE badge** | Pelvis sensor | Pelvis response timing after foot contact — how quickly the pelvis settles |
-| **GND Score + bar** | Pelvis sensor | Combined grounding score (0–100) blending SDR + SETTLE; bar turns green / yellow / red |
+| **GND Score + bar** | Pelvis sensor | Combined grounding score (0–100) blending SDR + SETTLE; bar turns green or yellow |
 
 > Without the pelvis sensor, the SDR and SETTLE badges stay grey (`— SDR`, `— SETTLE`). The GND Score then stays empty.
 
@@ -248,7 +251,7 @@ SDR (Shock Damping Ratio) measures how much of the foot-impact force is attenuat
 | :--- | :--- | :--- |
 | `ABSORBING ✓` ✅ | Effective shock attenuation — the leg chain is absorbing impact energy | Good — maintain soft, unlocked joints at landing |
 | `PARTIAL SDR` ⚠️ | Some absorption, but impact is partially transmitted up the chain | Increase knee bend depth at heel contact; let the ankle give more on landing |
-| `STIFF` ❌ | Minimal absorption — impact travels directly to the pelvis | Land with a softer knee; consciously absorb through the ankle and knee before the hip reacts |
+| `STIFF` ⚠️ | Minimal absorption — impact travels directly to the pelvis | Land with a softer knee; consciously absorb through the ankle and knee before the hip reacts |
 
 ### SETTLE badge
 
@@ -267,7 +270,7 @@ A combined score from 0–100 blending both grounding signals:
 - **SDR** — shock attenuation quality (requires pelvis sensor)
 - **SETTLE** — pelvis response timing (requires pelvis sensor)
 
-The bar below the score turns **green**, **yellow**, or **red** depending on your score.
+The bar below the score turns **green** or **yellow** depending on your score.
 
 > Use the GND Score as a single at-a-glance indicator during intensive drilling sessions. When it drops, check which component badge changed colour first.
 
@@ -283,7 +286,7 @@ Clip the sensor to the **posterior waistband at the small of your back** (L5 / s
 
 ### Mounting verification
 
-Once the pelvis sensor is online, the pelvis card appears at the top-left. If the **Hip Activation** badge shows `🌀 ACTIVE` continuously while you are standing still (no movement), the sensor is probably mounted incorrectly or is rotating. Re-clip it upright on the waistband at the centre of the lower back (sacrum): long side vertical, display facing outward, USB port pointing down. The firmware maps its axes for exactly this orientation — upside down or sideways, all pelvis badges measure the wrong direction.
+Once the pelvis sensor is online, the pelvis card appears at the top-left. If **Pelvic Tilt** or **Lateral Stability** turn yellow while you are standing still right after `📐 ZERO`, the sensor is probably mounted incorrectly or is slipping. Re-clip it upright on the waistband at the centre of the lower back (sacrum): long side vertical, display facing outward, USB port pointing down. The firmware maps its axes for exactly this orientation — upside down or sideways, all pelvis badges measure the wrong direction.
 
 ### Badge overview
 
@@ -292,7 +295,6 @@ Once the pelvis sensor is online, the pelvis card appears at the top-left. If th
 | **Hip Activation** | BEG+ | How much the pelvis is rotating during movement (yaw) |
 | **Lateral Stability** | INT+ | Lateral sway of the pelvis during movement |
 | **Pelvic Tilt** | INT+ | Forward/backward pelvis pitch — posture check (`ALIGNED` / `SLIGHT ARCH` / `LORDOSIS ⚠` / `TUCKED`) |
-| **Hip-Foot Coupling** | INT+ | Whether hips initiate each step or follow the feet |
 | **Vertical Bounce** | INT+ | How much vertical movement the pelvis generates |
 | **Anchor Settle** | ADV | Quality of the pelvis settle shortly after each anchor step |
 | **Poise (upright)** | INT+ | Upper-body carriage — chest upright vs. leaning/slouching (needs the torso sensor) |
@@ -306,15 +308,14 @@ Once the pelvis sensor is online, the pelvis card appears at the top-left. If th
 
 ### Hip Activation
 
-Measures how fast your hips rotate, taking the strongest moment over the last half-second.
+Shows how far your pelvis turns during one full stride (left + right), in degrees — the average of the last four strides. The badge stays grey until you have taken a few alternating steps, and turns grey again when you stand still.
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
-| `🌀 ACTIVE` ✅ | Strong hip rotation contributing to the movement | Maintain |
-| `MODERATE` ⚠️ | Some rotation but hip contribution is limited | Wind the hip up before each step — rotation should start in the pelvis, not the ankle |
-| `STIFF HIPS` ❌ | Pelvis barely rotating — movement driven by legs only | Drill isolated hip rotations first, then add feet. "Lead with the hip, not the heel." |
+| `🌀 ACTIVE 8°` ✅ | Your pelvis turns along with the steps (4° or more) | Maintain |
+| `STIFF HIPS 3°` ⚠️ | Your pelvis hardly turns (less than 4°) — the legs do the work alone | Loosen the hips: let the pelvis swing along with each step instead of holding it still |
 
-> In WCS, hip rotation should accompany or precede each step. `STIFF HIPS` is one of the most common beginner patterns and is invisible to foot sensors alone.
+> In relaxed walking the pelvis turns about 8° in total, 4° to each side. More degrees are not automatically better — the badge only warns when the hips are held still.
 
 ---
 
@@ -326,19 +327,7 @@ Measures how much your hips sway side to side over one second.
 | :--- | :--- | :--- |
 | `STABLE` ✅ | Minimal lateral pelvis movement — good horizontal control | Good |
 | `SLIGHT SWAY` ⚠️ | Some lateral oscillation — common on turns or transitions | Check for hip hike on the stepping side; keep the pelvis level |
-| `LATERAL SWAY` ❌ | Significant side-to-side movement | Look for compensatory hip push on each step; practise walks with a conscious level pelvis |
-
----
-
-### Hip-Foot Coupling (INT+)
-
-Compares when peak hip rotation occurred relative to the moment of foot contact.
-
-| Badge | What it means | How to improve |
-| :--- | :--- | :--- |
-| `HIP LEADS` ✅ | Peak hip rotation occurred clearly before foot contact | Good initiation — hips are driving the step |
-| `IN SYNC` ⚠️ | Hip peak and foot contact almost at the same time | Acceptable — try amplifying the pre-step hip "launch" |
-| `HIP LAGS` ❌ | Hips rotating at or after foot contact | Legs are moving independently of the core. Slow down and practise initiating each walk from the hip, letting the foot follow |
+| `LATERAL SWAY` ⚠️ | Significant side-to-side movement | Look for compensatory hip push on each step; practise walks with a conscious level pelvis |
 
 ---
 
@@ -350,7 +339,7 @@ Measures how much your hips bounce up and down over one second.
 | :--- | :--- | :--- |
 | `GROUNDED` ✅ | Minimal vertical movement | Good |
 | `SLIGHT BOUNCE` ⚠️ | Some vertical oscillation | Maintain a light bend in the knees throughout; avoid extending to a straight leg during travel |
-| `BOUNCY` ❌ | Significant up-down movement | Stay in your knees. Think: "stay low, stay connected." |
+| `BOUNCY` ⚠️ | Significant up-down movement | Stay in your knees. Think: "stay low, stay connected." |
 
 ---
 
@@ -362,7 +351,7 @@ Measures whether your pelvis tips forward (hollow back) or tucks under, compared
 | :--- | :--- | :--- |
 | `ALIGNED` ✅ | Pelvis close to your neutral dance stance | Maintain |
 | `SLIGHT ARCH` ⚠️ | Pelvis tipping forward a little — the lower back starts to hollow | Lightly engage the lower abdomen; think "tailbone long towards the floor" |
-| `LORDOSIS ⚠` ❌ | Clear forward tip — hollow back | Reset: ribs over hips, abdomen engaged, knees soft. A hollow back weakens the connection and loads the lower back |
+| `LORDOSIS ⚠` ⚠️ | Clear forward tip — hollow back | Reset: ribs over hips, abdomen engaged, knees soft. A hollow back weakens the connection and loads the lower back |
 | `TUCKED` ⚠️ | Pelvis tucked under — over-correction | Release the tuck; neutral lies between hollow and tucked, not as far under as possible |
 
 > Press `📐 ZERO` in your natural dance stance, not bolt upright — the badge shows the deviation from *that* stance.
@@ -383,7 +372,7 @@ These three components are combined into a 0–100 score displayed in the badge.
 | :--- | :--- | :--- | :--- |
 | `ANCHORED (n)` ✅ | ≥ 50 | Strong braking + settling rotation + stable hold | Good — work on consistency across every anchor step |
 | `SETTLING (n)` ⚠️ | 30–49 | Partial settle — one or two components weak | Identify the weak component using the tips below |
-| `UNSTABLE (n)` ❌ | < 30 | Pelvis still moving or wobbling after the anchor | Focus on "sticking" the anchor — reach the end of the slot and hold |
+| `UNSTABLE (n)` ⚠️ | < 30 | Pelvis still moving or wobbling after the anchor | Focus on "sticking" the anchor — reach the end of the slot and hold |
 
 **Diagnosing a low score:**
 - **Low score despite clean foot technique** → the issue is pelvis, not foot angle. Work on the settle itself, not the step.
@@ -407,7 +396,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — how level your shoulders stay side to side. Persistent tilt usually means you drop one shoulder on turns or weight shifts.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — how still the upper body stays while your feet work. `RESTLESS` means fast footwork is leaking up into the shoulders instead of being absorbed in the core. Aim for a quiet top line over busy feet.
-- **`STACKED` / `OPENING` / `PIKING`** (needs the pelvis sensor too) — separates leaning as one piece from breaking at the waist. `PIKING` means your chest folds forward while your hips stay back — a common way to *look* connected while actually collapsing. Keep the torso and pelvis moving as one column.
+- **`STACKED` / `OPENING` / `PIKING`** (needs the pelvis sensor too) — separates leaning as one piece from breaking at the waist. `PIKING` means your chest folds forward while your hips stay back — a common way to *look* connected while actually collapsing. Keep the torso and pelvis moving as one column. The badge shows your posture averaged over a few seconds, so it reacts slowly on purpose.
 
 > **Poise is a refinement, not a beginner cue.** `Poise` appears from Intermediate; the other three torso rows are Advanced. If you only wear the torso sensor (no pelvis), the poise, level and top-line rows still work — only the Torso–Pelvis Stack needs both.
 >
@@ -426,7 +415,7 @@ These rows appear in the same top-left card as the pelvis rows.
 3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force. It also sounds when the first touch was soft but the foot then slapped down (the forefoot after the heel, the heel after the toes).
 4. Practise at a slow tempo until `HEEL STRIKE ✓` and `TOE-FIRST ✓` appear consistently. Only then increase speed.
 
-**With pelvis sensor:** Watch **Hip Activation** only. If `STIFF HIPS` appears consistently, your legs are moving without your core engaging.
+**With pelvis sensor:** Watch **Hip Activation** only. If `STIFF HIPS` appears consistently, you are holding your pelvis still — let it swing along with the steps.
 
 ### Intermediate — use `🏃 INT`
 
@@ -438,7 +427,7 @@ These rows appear in the same top-left card as the pelvis rows.
 4. Introduce the **Double Stance card**: watch how long both feet stay on the floor during triple steps, always at the same tempo.
 5. Watch the new **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 
-**With pelvis sensor:** Add **Lateral Stability**, **Hip-Foot Coupling**, **Vertical Bounce** and **Pelvic Tilt**. The single most valuable metric at this level is Hip-Foot Coupling — consistent `HIP LAGS` means you are walking with your feet, not your body.
+**With pelvis sensor:** Add **Lateral Stability**, **Vertical Bounce** and **Pelvic Tilt**. Work on one of them at a time.
 
 ### Advanced — use `⭐ ADV`
 
@@ -466,8 +455,7 @@ These rows appear in the same top-left card as the pelvis rows.
 | `— PUSH-OFF` (no badge) | Trailing leg passive | "Push the floor, don't just lift the foot." |
 | `QUICK` on anchor steps | No hover before weight commitment | "Step back, breathe, then settle." Cue a deliberate pause between foot contact and weight arrival. |
 | `LATE` on forward walks | Weight never fully arriving | Trust the transfer — commit fully before initiating the next step. |
-| `STIFF HIPS` constantly | Legs moving without core engagement | Start each step with a deliberate hip rotation impulse before the foot moves. |
+| `STIFF HIPS` constantly | Pelvis held still, only the legs work | Walk relaxed and let the pelvis swing along with each step, then keep that feeling in the pattern. |
 | `LATERAL SWAY` continuously | Hip hike or lateral pelvis push | Keep the pelvis level; check for asymmetric weight distribution. |
-| `HIP LAGS` on every step | Legs and core disconnected | Slow to very slow tempo. Initiate hip rotation, then let the foot follow. |
 | `BOUNCY` continuously | Knee extension during travel | Stay in a slight knee bend throughout. The height of your head should not change between steps. |
 | `UNSTABLE` anchor always | Pelvis still rotating after the anchor | Step back, plant both feet, and consciously stop all hip movement. Hold for two counts. |

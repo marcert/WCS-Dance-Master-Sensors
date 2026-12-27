@@ -181,7 +181,7 @@ Dieser Badge braucht **keinen Zusatzsensor** — er vergleicht den Führungs-Kra
 
 Alle sechs Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
 
-Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 9](dancer_guide_solo.md#9-die-becken---torso-karte-optionale-sensoren) zu finden.
+Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 9](dancer_guide_solo.md#9-die-becken---torso-karte-optionale-sensoren) zu finden. Die Partner-Ansicht hat eigene Grenzen für die Hüftaktivierung (Drehgeschwindigkeit statt Grad pro Doppelschritt) und zeigt zusätzlich Hüft-Fuß-Kopplung und Hip Settle; dafür gilt die Tabelle unten.
 
 ### Kurzübersicht
 

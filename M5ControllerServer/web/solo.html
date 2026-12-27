@@ -275,6 +275,9 @@
             }
         }
 
+        /* Red is reserved for hard landings (HEEL SLAM, TOE JAM, HARD IMPACT): the eye goes to red, so it must mean
+           one thing. Every other badge is yellow at most; "⚠" in the text marks the stronger level. */
+
         /* --- LEVEL-BASED VISIBILITY --- */
 
         /* BEGINNER: only strikeBadge visible; hide Double Stance, ASI, jerk, and the lower badges */
@@ -294,8 +297,9 @@
            badges' inline style.
            Not shown either, because the values do not separate good from bad: ROLL (its 350 ms window ends before
            a late forefoot slap; HEEL SLAM reports that), the Double Stance badge (the share is the same hurried or
-           calm; ms and % stay) and Hip Settle (its window ends before the hips swing). */
-        #dirBadge, #loadBadge, #rollBadge, #rollSmoothBadge, #stanceBadge, #hipSettleRow,
+           calm; ms and % stay), Hip Settle (its window ends before the hips swing) and Hip-Foot Coupling (the time of
+           the highest hip rate is random when the rate is flat). */
+        #dirBadge, #loadBadge, #rollBadge, #rollSmoothBadge, #stanceBadge, #hipSettleRow, #hipFootRow,
         .step-lower-badges:not(.back) #ballHeelBadge,
         .step-lower-badges.back #heelBallBadge { display: none !important; }
 
@@ -439,7 +443,7 @@
                         <span class="row-label">Lateral Stability</span>
                         <span id="slotBadge" class="badge" style="background:#1e272e;color:#8b949e;">— LATERAL</span>
                     </div>
-                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;" id="hipFootRow">
                         <span class="row-label">Hip-Foot Coupling</span>
                         <span id="hipFootBadge" class="badge" style="background:#1e272e;color:#8b949e;">— COUPLING</span>
                     </div>
@@ -509,8 +513,8 @@
                     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                         <div style="flex: 0 0 50%;">
                             <div><span class="row-label" style="font-size: 0.8rem;">Symmetry Index (ASI):</span></div>
-                            <div class="metric-value" id="asiVal">0 %</div>
-                            <span id="asiBadge" class="badge badge-green">SYMMETRIC</span>
+                            <div class="metric-value" id="asiVal">— %</div>
+                            <span id="asiBadge" class="badge" style="background:#1e272e;color:#8b949e;">— SYMMETRY</span>
                         </div>
                         <div style="flex: 0 0 50%; text-align: right;">
                             <div><span class="row-label" style="font-size: 0.8rem;">Roll-Smoothness (100 = smooth):</span></div>
@@ -724,6 +728,7 @@
                     thoraxRollOffset    = tiltRollDeg(lastThoraxVertT, lastThoraxSagT, lastThoraxLatT);
                     thoraxPitchSmoothed = 0;
                     thoraxRollSmoothed  = 0;
+                    stackAvg            = 0;
         
             let btn = document.getElementById('tareBtn');
             btn.innerText = "📐 ZEROED! ✓";
@@ -737,7 +742,65 @@
                 let smoothnessBuffer = [];
         let smoothnessAvg = 0;
         let airL = [], airR = [];  // per foot [lift-off, landing] of its recent swings (stance bar)
-        let asiSmoothed = 0;
+        // Hip rotation and left/right symmetry are rated per stride: from a landing to the next landing of the same
+        // foot. A stride holds one swing of each foot; a fixed time window would often hold two of one foot and one of
+        // the other and call that asymmetric.
+        const STRIDE_MAX_MS = 2600, STRIDE_PAUSE_MS = 3000;  // longer = a pause, no stride / forget the old strides
+        const STRIDE_KEEP = 8;       // one stride ends at every step, so 8 = the last 4 full strides
+        const STRIDE_MIN_ASI = 4;    // symmetry needs at least this many
+        const HIP_MIN_DEG = 4;       // hip rotation per stride; walking turns the pelvis about 8° (4° to each side)
+        let strideRing = [], strideSum = { yaw: 0, n: 0, l: 0, r: 0 };  // running sums per frame
+        let strideSteps = [], strideHip = [], strideAsi = [];
+        function strideFrame(t, yawRate, pelvisOk, gL, gR) {
+            if (pelvisOk) { strideSum.yaw += yawRate * FRAME_S; strideSum.n++; }
+            strideSum.l += Math.abs(gL); strideSum.r += Math.abs(gR);
+            strideRing.push({ t, ...strideSum });
+            while (strideRing.length && t - strideRing[0].t > STRIDE_MAX_MS + 500) strideRing.shift();
+            // standing: no hip rating
+            const last = strideSteps[strideSteps.length - 1];
+            if (strideHip.length && (!last || t - last.t > STRIDE_PAUSE_MS)) { strideHip = []; showHips(); }
+        }
+        function strideStep(foot, t, feetOk) {
+            const prev = strideSteps[strideSteps.length - 1];
+            if (prev && t - prev.t > STRIDE_PAUSE_MS) { strideSteps = []; strideHip = []; strideAsi = []; }
+            strideSteps.push({ foot, t });
+            if (strideSteps.length > 3) strideSteps.shift();
+            const [a, b, c] = strideSteps;
+            if (!c || a.foot === b.foot || b.foot === c.foot || c.t - a.t > STRIDE_MAX_MS) return;
+            const w = strideRing.filter(f => f.t >= a.t && f.t <= c.t);
+            if (w.length < 10) return;
+            const f0 = w[0], f1 = w[w.length - 1], n = w.length - 1;
+            const keep = (list, v) => { list.push(v); if (list.length > STRIDE_KEEP) list.shift(); };
+            if (f1.n - f0.n >= 0.95 * n) {
+                // yaw angle without its drift over the stride (gyro bias, turning with the figure): highest − lowest
+                const slope = (f1.yaw - f0.yaw) / n, d = w.map((f, i) => f.yaw - slope * i);
+                keep(strideHip, Math.max(...d) - Math.min(...d));
+                showHips();
+            }
+            const l = f1.l - f0.l, r = f1.r - f0.r;
+            if (feetOk && l + r > 0) { keep(strideAsi, 200 * (l - r) / (l + r)); showAsi(); }
+        }
+        const mean = list => list.reduce((x, y) => x + y, 0) / list.length;
+        function showHips() {
+            const el = document.getElementById('hipActBadge');
+            if (!strideHip.length) { el.className = 'badge'; el.style.cssText = 'background:#1e272e;color:#8b949e;'; el.innerText = '— HIP'; return; }
+            const deg = Math.round(mean(strideHip));  // rate what is shown
+            el.style.cssText = '';
+            el.className = 'badge ' + (deg >= HIP_MIN_DEG ? 'badge-green' : 'badge-yellow');
+            el.innerText = (deg >= HIP_MIN_DEG ? '🌀 ACTIVE ' : 'STIFF HIPS ') + deg + '°';
+        }
+        function showAsi() {
+            if (strideAsi.length < STRIDE_MIN_ASI) return;
+            // signed mean: a side that alternates cancels out, a lasting difference stays
+            const asi = Math.min(100, Math.round(Math.abs(mean(strideAsi)))), el = document.getElementById('asiBadge');
+            document.getElementById('asiVal').innerText = asi + ' %';
+            // Follower pattern is structurally more asymmetric (connection side, reactive timing).
+            // Leader: ≤15 % SYMMETRIC, ≤35 % MINOR | Follower: ≤25 % SYMMETRIC, ≤40 % MINOR
+            const sym = followerMode ? 25 : 15, minor = followerMode ? 40 : 35;
+            el.style.cssText = '';
+            el.className = 'badge ' + (asi <= sym ? 'badge-green' : 'badge-yellow');
+            el.innerText = asi <= sym ? 'SYMMETRIC' : asi <= minor ? 'MINOR ASYM' : 'ASYMMETRIC';
+        }
         let loadingSamples = []; let loadingActive = false; let loadingFoot = "";
         let rollSamples    = []; let rollActive    = false; let rollFoot    = "";
         let brushPending = false; let brushPendingTime = 0; let brushPendingFoot = "";
@@ -770,16 +833,15 @@
         let pushIntegralR = 0;
 
         // --- PELVIS METRICS STATE ---
-        let gYawAbsHistory = new Array(nFrames(500)).fill(0);   // rolling |gYawP| — 500 ms, for hip activation
         let aXPHistory     = new Array(nFrames(1000)).fill(0);  // rolling aXP — 1 s, for slot adherence
         let aZPDynHistory  = new Array(nFrames(1000)).fill(0);  // rolling (aZP−1) — 1 s, for vertical bounce
         let aHorizTHistory = new Array(nFrames(1000)).fill(0);  // rolling thorax horizontal accel magnitude — 1 s, for top-line quiet
         let gYawTimedBuf   = [];                      // {t, v} pairs — last 600ms, for hip-foot coupling
-        let hipActSmoothed = 0;                       // IIR-smoothed hip activation amplitude
         let pelvicPitchOffset   = 0;                  // zeroed at ZERO press, sagittal tilt reference
         let pelvicPitchSmoothed = 0;                  // IIR-smoothed pelvis pitch deviation
         let lastPelvicSagP  = 0, lastPelvicVertP = 1.0, lastPelvicLatP = 0; // last known accel values for tare
         let thoraxPitchOffset = 0, thoraxRollOffset = 0;      // zeroed at ZERO press (standing tall/upright)
+        let stackAvg = 0;                             // chest − pelvis pitch, averaged over about 3 s
         let thoraxPitchSmoothed = 0, thoraxRollSmoothed = 0;  // IIR-smoothed thorax pitch/roll deviation
         let lastThoraxSagT = 0, lastThoraxVertT = 1.0, lastThoraxLatT = 0; // last accel values for tare
 
@@ -1009,19 +1071,6 @@
                     // --- PELVIS METRICS (per frame) ---
                     if (pelvicOk) {
 
-                        // Hip Activation — rolling max of |gYawP| over 500ms, IIR-smoothed
-                        gYawAbsHistory.shift(); gYawAbsHistory.push(Math.abs(gYawP));
-                        let gYawPeak = Math.max(...gYawAbsHistory);
-                        hipActSmoothed += (gYawPeak - hipActSmoothed) * emaAlpha(0.1);
-                        let hipBadge = document.getElementById('hipActBadge');
-                        if (hipBadge) {
-                            let hipThrActive = Math.round(60 * 500 / Math.max(400, stepDurationMs));
-                            let hipThrMod    = Math.round(25 * 500 / Math.max(400, stepDurationMs));
-                            if      (hipActSmoothed >= hipThrActive) { hipBadge.className = 'badge badge-green';  hipBadge.style.cssText = ''; hipBadge.innerText = '🌀 ACTIVE'; }
-                            else if (hipActSmoothed >= hipThrMod)    { hipBadge.className = 'badge badge-yellow'; hipBadge.style.cssText = ''; hipBadge.innerText = 'MODERATE'; }
-                            else                                     { hipBadge.className = 'badge badge-red';    hipBadge.style.cssText = ''; hipBadge.innerText = 'STIFF HIPS'; }
-                        }
-
                         // Lateral Stability — variance of aXP over 1s
                         aXPHistory.shift(); aXPHistory.push(aLatP);
                         let aXMean = aXPHistory.reduce((a,b)=>a+b,0) / aXPHistory.length;
@@ -1030,7 +1079,7 @@
                         if (slotBadge) {
                             if      (aXVar < 0.004)  { slotBadge.className = 'badge badge-green';  slotBadge.style.cssText = ''; slotBadge.innerText = 'STABLE'; }
                             else if (aXVar < 0.015)  { slotBadge.className = 'badge badge-yellow'; slotBadge.style.cssText = ''; slotBadge.innerText = 'SLIGHT SWAY'; }
-                            else                     { slotBadge.className = 'badge badge-red';    slotBadge.style.cssText = ''; slotBadge.innerText = 'LATERAL SWAY'; }
+                            else                     { slotBadge.className = 'badge badge-yellow';    slotBadge.style.cssText = ''; slotBadge.innerText = 'LATERAL SWAY'; }
                         }
 
                         // Vertical Bounce — variance of dynamic aZP (gravity removed) over 1s
@@ -1041,7 +1090,7 @@
                         if (bounceBadge) {
                             if      (aZVar < 0.006)  { bounceBadge.className = 'badge badge-green';  bounceBadge.style.cssText = ''; bounceBadge.innerText = 'GROUNDED'; }
                             else if (aZVar < 0.030)  { bounceBadge.className = 'badge badge-yellow'; bounceBadge.style.cssText = ''; bounceBadge.innerText = 'SLIGHT BOUNCE'; }
-                            else                     { bounceBadge.className = 'badge badge-red';    bounceBadge.style.cssText = ''; bounceBadge.innerText = 'BOUNCY'; }
+                            else                     { bounceBadge.className = 'badge badge-yellow';    bounceBadge.style.cssText = ''; bounceBadge.innerText = 'BOUNCY'; }
                         }
 
                         // Pelvic Tilt — sagittal angle from accel, IIR-smoothed, zeroed at ZERO press
@@ -1055,7 +1104,7 @@
                             let t = pelvicPitchSmoothed;
                             if      (Math.abs(t) <= 6) { tiltBadge.className = 'badge badge-green';  tiltBadge.style.cssText = ''; tiltBadge.innerText = 'ALIGNED'; }
                             else if (t >  6 && t <= 12){ tiltBadge.className = 'badge badge-yellow'; tiltBadge.style.cssText = ''; tiltBadge.innerText = 'SLIGHT ARCH'; }
-                            else if (t > 12)           { tiltBadge.className = 'badge badge-red';    tiltBadge.style.cssText = ''; tiltBadge.innerText = 'LORDOSIS ⚠'; }
+                            else if (t > 12)           { tiltBadge.className = 'badge badge-yellow';    tiltBadge.style.cssText = ''; tiltBadge.innerText = 'LORDOSIS ⚠'; }
                             else                       { tiltBadge.className = 'badge badge-yellow'; tiltBadge.style.cssText = ''; tiltBadge.innerText = 'TUCKED'; }
                         }
 
@@ -1091,9 +1140,9 @@
                             let t = thoraxPitchSmoothed; // deviation from dance-ready neutral (+ forward)
                             if      (Math.abs(t) <= 7)   { poiseBadge.className = 'badge badge-green';  poiseBadge.style.cssText = ''; poiseBadge.innerText = 'UPRIGHT ✓'; }
                             else if (t > 7 && t <= 13)   { poiseBadge.className = 'badge badge-yellow'; poiseBadge.style.cssText = ''; poiseBadge.innerText = 'SLIGHT LEAN'; }
-                            else if (t > 13)             { poiseBadge.className = 'badge badge-red';    poiseBadge.style.cssText = ''; poiseBadge.innerText = 'SLOUCHING ⚠'; }
+                            else if (t > 13)             { poiseBadge.className = 'badge badge-yellow';    poiseBadge.style.cssText = ''; poiseBadge.innerText = 'SLOUCHING ⚠'; }
                             else if (t >= -13)           { poiseBadge.className = 'badge badge-yellow'; poiseBadge.style.cssText = ''; poiseBadge.innerText = 'LEANING BACK'; }
-                            else                         { poiseBadge.className = 'badge badge-red';    poiseBadge.style.cssText = ''; poiseBadge.innerText = 'LEANING BACK ⚠'; }
+                            else                         { poiseBadge.className = 'badge badge-yellow';    poiseBadge.style.cssText = ''; poiseBadge.innerText = 'LEANING BACK ⚠'; }
                         }
 
                         // Level — lateral tilt of the torso, zeroed at ZERO press
@@ -1104,7 +1153,7 @@
                             let r = Math.abs(thoraxRollSmoothed);
                             if      (r <= 6)  { rollBadge.className = 'badge badge-green';  rollBadge.style.cssText = ''; rollBadge.innerText = 'LEVEL ✓'; }
                             else if (r <= 11) { rollBadge.className = 'badge badge-yellow'; rollBadge.style.cssText = ''; rollBadge.innerText = 'SLIGHT TILT'; }
-                            else              { rollBadge.className = 'badge badge-red';    rollBadge.style.cssText = ''; rollBadge.innerText = 'TILTED ⚠'; }
+                            else              { rollBadge.className = 'badge badge-yellow';    rollBadge.style.cssText = ''; rollBadge.innerText = 'TILTED ⚠'; }
                         }
 
                         // Top-Line Quiet — variance of horizontal (dynamic) accel over 1s, tempo-adaptive
@@ -1120,19 +1169,21 @@
                             let tlSome  = 0.035 * tlScale;
                             if      (hVarT < tlQuiet) { quietBadge.className = 'badge badge-green';  quietBadge.style.cssText = ''; quietBadge.innerText = 'QUIET ✓'; }
                             else if (hVarT < tlSome)  { quietBadge.className = 'badge badge-yellow'; quietBadge.style.cssText = ''; quietBadge.innerText = 'SOME MOTION'; }
-                            else                      { quietBadge.className = 'badge badge-red';    quietBadge.style.cssText = ''; quietBadge.innerText = 'RESTLESS ⚠'; }
+                            else                      { quietBadge.className = 'badge badge-yellow';    quietBadge.style.cssText = ''; quietBadge.innerText = 'RESTLESS ⚠'; }
                         }
 
                         // Torso–Pelvis Stack — requires both sensors; separates whole-body lean from breaking at the waist
                         let flexBadge = document.getElementById('thoraxFlexBadge');
                         if (flexBadge) {
                             if (pelvicOk) {
-                                let flex = thoraxPitchSmoothed - pelvicPitchSmoothed; // >0 = chest folds forward relative to pelvis (pike)
+                                // >0 = chest folds forward relative to pelvis (pike). A posture, not a moment: time constant 3 s
+                                stackAvg += (thoraxPitchSmoothed - pelvicPitchSmoothed - stackAvg) * emaAlpha(0.0067);
+                                let flex = stackAvg;
                                 if      (flex >= -5 && flex <= 7) { flexBadge.className = 'badge badge-green';  flexBadge.style.cssText = ''; flexBadge.innerText = 'STACKED ✓'; }
                                 else if (flex > 7 && flex <= 12)  { flexBadge.className = 'badge badge-yellow'; flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING'; }
-                                else if (flex > 12)               { flexBadge.className = 'badge badge-red';    flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING ⚠'; }
+                                else if (flex > 12)               { flexBadge.className = 'badge badge-yellow';    flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING ⚠'; }
                                 else if (flex >= -10)             { flexBadge.className = 'badge badge-yellow'; flexBadge.style.cssText = ''; flexBadge.innerText = 'OPENING'; }
-                                else                              { flexBadge.className = 'badge badge-red';    flexBadge.style.cssText = ''; flexBadge.innerText = 'OPENING ⚠'; }
+                                else                              { flexBadge.className = 'badge badge-yellow';    flexBadge.style.cssText = ''; flexBadge.innerText = 'OPENING ⚠'; }
                             } else {
                                 flexBadge.className = 'badge'; flexBadge.style.cssText = 'background:#1e272e;color:#8b949e;'; flexBadge.innerText = '—';
                             }
@@ -1168,7 +1219,7 @@
                                 if (ab) {
                                     if      (anchorScore >= 50) { ab.className = 'badge badge-green';  ab.style.cssText = ''; ab.innerText = 'ANCHORED (' + anchorScore + ')'; }
                                     else if (anchorScore >= 30) { ab.className = 'badge badge-yellow'; ab.style.cssText = ''; ab.innerText = 'SETTLING (' + anchorScore + ')'; }
-                                    else                        { ab.className = 'badge badge-red';    ab.style.cssText = ''; ab.innerText = 'UNSTABLE (' + anchorScore + ')'; }
+                                    else                        { ab.className = 'badge badge-yellow';    ab.style.cssText = ''; ab.innerText = 'UNSTABLE (' + anchorScore + ')'; }
                                 }
                                 let earlyLat = anchorSettleSamples.aLatP.slice(0, half);
                                 let lateLat  = anchorSettleSamples.aLatP.slice(half);
@@ -1182,7 +1233,7 @@
                                     if      (earlyLatPeak > 0.30)                              { hse.className = 'badge badge-yellow'; hse.innerText = 'OVERSWING ⚠'; }
                                     else if (earlyLatPeak > 0.10 && lateLatVar < 0.015)        { hse.className = 'badge badge-green';  hse.innerText = 'HIP SETTLE ✓'; }
                                     else if (earlyLatPeak > 0.05)                              { hse.className = 'badge badge-yellow'; hse.innerText = 'SLIGHT SETTLE'; }
-                                    else                                                        { hse.className = 'badge badge-red';    hse.innerText = 'NO HIP SETTLE'; }
+                                    else                                                        { hse.className = 'badge badge-yellow';    hse.innerText = 'NO HIP SETTLE'; }
                                 }
                                 anchorSettleHoldUntil = now + 3000;
                             } else {
@@ -1424,7 +1475,7 @@
                             if (hfBadge) {
                                 if      (leadMs > 100) { hfBadge.className = 'badge badge-green';  hfBadge.style.cssText = ''; hfBadge.innerText = 'HIP LEADS'; }
                                 else if (leadMs > 40)  { hfBadge.className = 'badge badge-yellow'; hfBadge.style.cssText = ''; hfBadge.innerText = 'IN SYNC'; }
-                                else                   { hfBadge.className = 'badge badge-red';    hfBadge.style.cssText = ''; hfBadge.innerText = 'HIP LAGS'; }
+                                else                   { hfBadge.className = 'badge badge-yellow';    hfBadge.style.cssText = ''; hfBadge.innerText = 'HIP LAGS'; }
                             }
                         }
 
@@ -1556,6 +1607,8 @@
                             dsEpisodeActive = false;
                         }
                         dsEpisodeGated = false; // clear timeout gate — episode may start fresh after this step
+
+                        strideStep(activeFoot, stepAt, leftOk && rightOk);
 
                         // Max-hold: use peak DS reached in this step interval (prevents overwrite by later short episode).
                         let stanceRatio = Math.round((peakDsThisStep / stepDurationMs) * 100);
@@ -1710,7 +1763,7 @@
                                     if      (anchorThetaAtTrigger >= 0)                       { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'HEEL-FIRST'; }
                                     else if (contact < -2 && back >= Math.max(3, -contact / 2)) { bh.className = 'badge badge-green';  bh.style.cssText = ''; bh.innerText = 'BALL→HEEL ✓'; }
                                     else if (back >= Math.max(1, -contact / 5))               { bh.className = 'badge badge-yellow'; bh.style.cssText = ''; bh.innerText = 'PARTIAL ROLL'; }
-                                    else                                                      { bh.className = 'badge badge-red';    bh.style.cssText = ''; bh.innerText = 'BALL ONLY ⚠'; }
+                                    else                                                      { bh.className = 'badge badge-yellow';    bh.style.cssText = ''; bh.innerText = 'BALL ONLY ⚠'; }
                                 }
                             }
                         }
@@ -1740,7 +1793,7 @@
                                     // Heel-lead forward step
                                     if      (hi >  2 && drop >= Math.max(3,  hi / 2)) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'HEEL→BALL ✓'; }
                                     else if (hi >  2 && drop >= Math.max(1,  hi / 5)) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
-                                    else if (hi >  2)                                 { hb.className = 'badge badge-red';    hb.style.cssText = ''; hb.innerText = 'HEEL STUCK ⚠'; }
+                                    else if (hi >  2)                                 { hb.className = 'badge badge-yellow';    hb.style.cssText = ''; hb.innerText = 'HEEL STUCK ⚠'; }
                                     // Ball-lead forward step
                                     else if (lo < -2 && rise >= Math.max(3, -lo / 2)) { hb.className = 'badge badge-green';  hb.style.cssText = ''; hb.innerText = 'TOE→HEEL ✓'; }
                                     else if (lo < -2 && rise >= Math.max(1, -lo / 5)) { hb.className = 'badge badge-yellow'; hb.style.cssText = ''; hb.innerText = 'PARTIAL ROLL'; }
@@ -1826,28 +1879,8 @@
                     rightBarEl.style.left   = (parseFloat(leftPct) + parseFloat(doublePct)).toFixed(1) + "%";
                     rightBarEl.style.width  = rightPct + "%";
 
-                    // 4. ASI (Abroll-Symmetrie) & GEGLÄTTETE Roll-Smoothness
-                    // Only recalculate while either foot is actively moving — prevents noise accumulation during static standing
-                    if (Math.abs(gPitchL) > 15 || Math.abs(gPitchR) > 15) {
-                        let intL = pitchLeftHistory.reduce((a, b) => a + Math.abs(b), 0);
-                        let intR = pitchRightHistory.reduce((a, b) => a + Math.abs(b), 0);
-                        let intSum = intL + intR;
-                        let asiRaw = (intSum > 0) ? (2 * Math.abs(intL - intR) / intSum) * 100 : 0;
-                        // IIR smoothing (α=0.15 per 20 ms): suppresses single-swing asymmetry spikes while tracking real bilateral imbalance
-                        asiSmoothed += (Math.min(100, asiRaw) - asiSmoothed) * emaAlpha(0.15);
-                        let asiRounded = Math.round(asiSmoothed);
-                        document.getElementById('asiVal').innerText = asiRounded + " %";
-                        let asiBadge = document.getElementById('asiBadge');
-                        if (asiBadge) {
-                            // Follower pattern is structurally more asymmetric (connection side, reactive timing).
-                            // Leader: ≤15 % SYMMETRIC, ≤35 % MINOR | Follower: ≤25 % SYMMETRIC, ≤40 % MINOR
-                            let asiSymThr = followerMode ? 25 : 15;
-                            let asiMinThr = followerMode ? 40 : 35;
-                            if (asiRounded <= asiSymThr)      { asiBadge.className = "badge badge-green";  asiBadge.innerText = "SYMMETRIC"; }
-                            else if (asiRounded <= asiMinThr) { asiBadge.className = "badge badge-yellow"; asiBadge.innerText = "MINOR ASYM"; }
-                            else                              { asiBadge.className = "badge badge-red";    asiBadge.innerText = "ASYMMETRIC"; }
-                        }
-                    }
+                    // 4. Hip rotation and symmetry per stride, roll smoothness
+                    strideFrame(now, gYawP, pelvicOk, gPitchL, gPitchR);
 
                                         // Smoothness calculation with moving average buffer (over 0.5 s)
                     // Angular acceleration from the gyro change over 20 ms (LAG frames), as tuned at 50 Hz
@@ -1867,7 +1900,7 @@
                         // Previous thresholds (≥65/≥40) were unreachable; real dance motion always high-jerkiness.
                         if (smoothnessAvg >= 16)      { smoothBadge.className = "badge badge-green";  smoothBadge.innerText = "SMOOTH"; }
                         else if (smoothnessAvg >= 10) { smoothBadge.className = "badge badge-yellow"; smoothBadge.innerText = "MODERATE"; }
-                        else                          { smoothBadge.className = "badge badge-red";    smoothBadge.innerText = "ROUGH"; }
+                        else                          { smoothBadge.className = "badge badge-yellow";    smoothBadge.innerText = "ROUGH"; }
                     }
 
                     // === GROUNDING METRICS (per-frame evaluation) ===
@@ -1883,7 +1916,7 @@
                                     el.style.cssText = 'display:block;margin-top:3px;text-align:center;';
                                     if      (sdr > 0.65) { el.className='badge badge-green';  el.innerText='ABSORBING ✓'; }
                                     else if (sdr > 0.35) { el.className='badge badge-yellow'; el.innerText='PARTIAL SDR'; }
-                                    else                 { el.className='badge badge-red';    el.innerText='STIFF'; }
+                                    else                 { el.className='badge badge-yellow sdr-stiff'; el.innerText='STIFF'; }
                                 }
                             }
                         }
@@ -1927,7 +1960,7 @@
                                 el.style.cssText = '';   // drop the grey placeholder style from the markup, or it hides the colour
                                 if (rollVar < 130) { el.className='badge badge-green';  el.innerText='CLEAN ROLL ✓'; }
                                 else if (rollVar < 300) { el.className='badge badge-yellow'; el.innerText='MODERATE ROLL'; }
-                                else                    { el.className='badge badge-red';    el.innerText='SLAPPING'; }
+                                else                    { el.className='badge badge-yellow';    el.innerText='SLAPPING'; }
                             }
                         }
                     }
@@ -1943,16 +1976,16 @@
                             scores.forEach(s => {
                                 let el = document.getElementById(s.id);
                                 if (!el) return;
-                                let v = el.className.includes('badge-green') ? 1.0
+                                let v = el.className.includes('sdr-stiff')   ? 0.0
+                                      : el.className.includes('badge-green') ? 1.0
                                       : el.className.includes('badge-yellow') ? 0.5
-                                      : el.className.includes('badge-red')    ? 0.0
                                       : -1;
                                 if (v >= 0) { total += v * s.w; wSum += s.w; }
                             });
                             if (wSum > 0) {
                                 let score = Math.round((total / wSum) * 100);
                                 gs.innerText = score + ' GND';
-                                let gndColor = score >= 65 ? '#66bb6a' : score >= 35 ? '#ffa726' : '#ef5350';
+                                let gndColor = score >= 65 ? '#66bb6a' : '#ffa726';
                                 gs.style.color = gndColor;
                                 let gb = document.getElementById('groundingBar');
                                 if (gb) { gb.style.width = score + '%'; gb.style.background = gndColor; }

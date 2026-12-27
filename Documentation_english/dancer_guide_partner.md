@@ -181,7 +181,7 @@ This badge uses **no extra sensor** — it compares the lead-force impulse (how 
 
 All six pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
 
-For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dancer_guide_solo.md#9-the-pelvis--torso-card-optional-sensors).
+For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dancer_guide_solo.md#9-the-pelvis--torso-card-optional-sensors). The partner view has its own Hip Activation limits (rotation speed instead of degrees per stride) and also shows Hip-Foot Coupling and Hip Settle; for these the table below applies.
 
 ### Quick reference
 
