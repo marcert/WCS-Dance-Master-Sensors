@@ -137,6 +137,13 @@
             z-index: 9999; pointer-events: none; white-space: nowrap;
             animation: battBlink 0.8s infinite;
         }
+        /* A foot sensor sends nothing: sits above the battery warning (same as solo.html) */
+        #footWarnDiv {
+            display: none; position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+            background: rgba(190,100,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+        }
         @keyframes battBlink { 0%,100%{opacity:1} 50%{opacity:0.15} }
     </style>
 </head>
@@ -144,6 +151,7 @@
 
     <video id="camera-feed" autoplay playsinline></video>
     <div id="battWarnDiv">⚡ LOW BATTERY</div>
+    <div id="footWarnDiv">⚠ NO DATA</div>
 
     <div id="header-container">
         <div id="wert">0 g</div>
@@ -360,6 +368,11 @@
     let lastStepTimeLeft = 0, lastStepTimeRight = 0;
     let lastActiveFoot = "", stepDurationMs = 500, lastStepTimestamp = 0;
     let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
+    // After a pause the same foot may step again: the other foot just shifted without a detectable step.
+    const ALT_PAUSE_MS = 1500;
+    // Foot without data: since when (0 = sending). footWarnDiv after 1 s, so a short gap does not flash.
+    let leftOffSince = 0, rightOffSince = 0, prevLeftOk = true, prevRightOk = true, footWarnText = '';
+    const FOOT_OFF_WARN_MS = 1000;
     const cfWarmupUntil = Date.now() + 2000;
     // -- delay ramp monitor (tempo-normalised weight transfer timing) --
     let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
@@ -422,6 +435,40 @@
         gain.gain.exponentialRampToValueAtTime(0.01, audioCtxP.currentTime + dur);
         osc.connect(gain); gain.connect(audioCtxP.destination);
         osc.start(); osc.stop(audioCtxP.currentTime + dur);
+    }
+
+    // Foot sensor lost: two falling tones, 880 Hz → 440 Hz (same as solo.html), only with Audio ON
+    function playLostAlert() {
+        if (!audioEnabledP || !audioCtxP) return;
+        [880, 440].forEach((freq, i) => {
+            let osc = audioCtxP.createOscillator();
+            let gain = audioCtxP.createGain();
+            let t = audioCtxP.currentTime + i * 0.18;
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.25, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+            osc.connect(gain); gain.connect(audioCtxP.destination);
+            osc.start(t); osc.stop(t + 0.15);
+        });
+    }
+
+    // Tone when a foot sensor drops out, steady note while one sends nothing (offline or never connected)
+    function checkFeetOnline(now) {
+        if ((!targetLOk && prevLeftOk) || (!targetROk && prevRightOk)) playLostAlert();
+        prevLeftOk  = targetLOk;
+        prevRightOk = targetROk;
+        if (targetLOk) leftOffSince  = 0; else if (!leftOffSince)  leftOffSince  = now;
+        if (targetROk) rightOffSince = 0; else if (!rightOffSince) rightOffSince = now;
+        const off = [];
+        if (leftOffSince  && now - leftOffSince  >= FOOT_OFF_WARN_MS) off.push('LEFT');
+        if (rightOffSince && now - rightOffSince >= FOOT_OFF_WARN_MS) off.push('RIGHT');
+        const text = off.length ? '⚠ NO DATA: ' + off.join(' + ') + ' FOOT' + (off.length === 1 ? ' — steps from one foot only' : '') : '';
+        if (text === footWarnText) return;
+        footWarnText = text;
+        const fDiv = document.getElementById('footWarnDiv');
+        fDiv.innerText = text;
+        fDiv.style.display = text ? 'block' : 'none';
     }
 
     function playDescendingSweep() {
@@ -641,6 +688,7 @@
         // once confirmed; stepAt = time of the contact.
         const now = sampleNow;
         const dt  = stepS;
+        if (streamUp) checkFeetOnline(now);   // stream down = Wi-Fi lost, says nothing about the feet
         let gPitchL_s = targetLG, gPitchR_s = targetRG;   // + = toes up
         let landL = footL.update(targetLOk, now, dt, targetLG, targetLAx, targetLAy, targetLA);
         let landR = footR.update(targetROk, now, dt, targetRG, targetRAx, targetRAy, targetRA);
@@ -662,14 +710,17 @@
         let landing = detFoot === "L" ? landL : detFoot === "R" ? landR : null;
         let stepAt = landing ? landing.ms : now;
 
-        // Lockout + alternation guard (same as solo.html)
+        // Lockout + alternation guard: L→L without R in between is a settling jolt, not a step. Only while
+        // the other foot sends (else every step would be "same foot twice" and the badges would freeze
+        // after the first one), and not after a pause (ALT_PAUSE_MS). Same guard as solo.html, which
+        // also has a 130 ms lockout across both feet.
         let lockMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
         if (detFoot === "L") {
             if (stepAt - lastStepTimeLeft < lockMs) detFoot = null;
-            else { lastStepTimeLeft = stepAt; if (lastActiveFoot === "L") detFoot = null; }
+            else { lastStepTimeLeft = stepAt; if (lastActiveFoot === "L" && targetROk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) detFoot = null; }
         } else if (detFoot === "R") {
             if (stepAt - lastStepTimeRight < lockMs) detFoot = null;
-            else { lastStepTimeRight = stepAt; if (lastActiveFoot === "R") detFoot = null; }
+            else { lastStepTimeRight = stepAt; if (lastActiveFoot === "R" && targetLOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) detFoot = null; }
         }
 
         if (detFoot) {

@@ -220,7 +220,7 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 > **Transition-based alerts:** `LATERAL SWAY` and `BOUNCY` fire only when the badge first enters the red state — not on every frame. The alert re-arms once the badge returns to yellow or green.
 
-> **Low battery:** If a battery is at 20 % or less, a blinking bar at the top shows `⚡ LOW BATTERY` with the unit and its percentage.
+> **Warnings:** If a battery is at 20 % or less, a blinking bar at the bottom shows `⚡ LOW BATTERY` with the unit and its percentage. If a foot sensor drops out, the dashboard plays two falling tones (only with `🔊 Audio: ON`). If a foot sensor sends nothing for a second, an orange bar shows `⚠ NO DATA: LEFT FOOT` (or `RIGHT`) — the step badges then come from the other foot alone.
 
 ---
 

@@ -220,7 +220,7 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 
 > **Zustandsübergangsbasierte Alarme:** `LATERAL SWAY` und `BOUNCY` feuern nur einmal, wenn das Badge erstmals rot wird — nicht bei jedem Frame. Der Alarm wird zurückgesetzt, sobald das Badge wieder gelb oder grün wird.
 
-> **Akku schwach:** Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert.
+> **Warnungen:** Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken unten `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert. Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne (nur bei `🔊 Audio: ON`). Sendet ein Fußsensor eine Sekunde lang nichts, zeigt ein oranger Balken `⚠ NO DATA: LEFT FOOT` (bzw. `RIGHT`) — die Schritt-Badges kommen dann nur vom anderen Fuß.
 
 ---
 
