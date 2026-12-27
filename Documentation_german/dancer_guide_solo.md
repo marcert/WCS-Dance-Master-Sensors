@@ -18,14 +18,14 @@
 5. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
 6. **Ziehe deine Tanzschuhe an und klemm die Fußsensoren an:** je einen auf die Schnürung — `FOOT: LEFT` (blauer Bildschirm) an den linken Schuh, `FOOT: RIGHT` (roter Bildschirm) an den rechten — Display nach oben, Taste Richtung Zehen. Beide sitzen gleich herum.
 7. **Steh still in deiner natürlichen Tanzstellung** — Füße flach auf dem Boden. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
-8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis.
+8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis. Solange OFF angezeigt wird, färbt ein zu harter Schritt nur das Badge rot; eine Aufnahme vermerkt den Ton als `TONE(audio off)`.
 9. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.
 
 > **Kalibriere neu, wann immer du Schuhe oder Untergrund wechselst.** Die `📐 ZERO`-Kalibrierung ist schuhspezifisch.
 
 > **Die Sensor-Displays gehen nach 30 s aus**, um Akku zu sparen — der Sensor sendet weiter. Ein Druck auf die vordere Taste zeigt Kanal und Akku wieder an. Der Akku-Wert wird über etwa eine Minute gemittelt: Beim Tanzen sinkt er nur, nach oben springt er nur am Ladegerät.
 
-> **Warnungen:** Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne — sobald du den Ton einmal eingeschaltet hast, auch wenn du die Biofeedback-Töne wieder stumm schaltest. Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken oben `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert.
+> **Warnungen:** Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne — sobald du den Ton einmal eingeschaltet hast, auch wenn du die Biofeedback-Töne wieder stumm schaltest. Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken unten `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert. Sendet ein Fußsensor eine Sekunde lang nichts (ausgeschaltet, Akku leer oder nicht verbunden), zeigt ein oranger Balken darüber `⚠ NO DATA: LEFT FOOT` (bzw. `RIGHT`) — die Schritte kommen dann nur vom anderen Fuß.
 
 ---
 
@@ -111,7 +111,7 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 
 | Element | Was es dir sagt |
 | :--- | :--- |
-| **Richtungs-Badge** | ➡ FWD (Fußwinkel +6° oder mehr), ⬅ BWD (unter −6°), oder — wenn der Winkel in der unklaren Zone liegt |
+| **Richtungs-Badge** | ➡ FWD (Fußwinkel +6° oder mehr, oder ein Schritt auf den Ballen nach einem Abdruck), ⬅ BWD (unter −6°), oder — wenn der Winkel in der unklaren Zone liegt |
 | **Strike-Badge** (großes farbiges Label) | Klassifizierung dieser Landung — siehe Tabellen unten |
 | **ROLL-Badge** | Abrollqualität — wie der Vorfuß nach dem Fersenkontakt abgesenkt wird (alle Stufen) — [siehe Abschnitt unten](#roll-badge-alle-stufen) |
 | **PUSH-OFF-Badge** | Push-off-Kraft deines hinteren Fußes (Anfänger: ausgeblendet) |
@@ -131,6 +131,8 @@ Das System liest die Richtung aus der Neigung deines Fußes beim Aufsetzen ab (a
 | **⬅ BWD** | unter −6° (Zehen runter) | Ballen hatte klar zuerst Kontakt |
 
 Liegt der Fußwinkel zwischen −6° und +5°, kann das System die Richtung nicht zuverlässig bestimmen. Der Richtungs-Badge zeigt — (grau). Zur Richtungsprüfung die Kameraansicht nutzen.
+
+**Vorwärts auf den Ballen:** Drückst du vom Ballen ab (Ferse hoch), schwingst den Fuß nach vorn und landest auf dem Ballen, zeigen die Zehen beim Aufsetzen nach unten — der Badge zeigt trotzdem ➡ FWD, weil der Schritt mit dem Abdruck begann. Das Strike-Badge kommt weiter aus der TOE-Zone (`TOE-FIRST ✓` / `TOE JAM ⚠`).
 
 ### HEEL-Zone-Badges (➡ FWD, +6° oder mehr)
 
@@ -262,6 +264,8 @@ Sichtbar ab **Fortgeschritten**. Diese Karte zeigt, wie lange beide Füße währ
 | `SLUGGISH` ⚠️ | Zu langer Doppelkontakt — Zögern oder schwere Stellung (die Toleranz ist bei langsamer Musik automatisch größer) | Dein Gewicht früher verlagern |
 
 Beobachte diese Karte während **Tripleschritten und Gängen**. `HECTIC` bei einem Ankerschritt bedeutet oft, dass du den Anker verlässt, bevor du Verbindung aufgebaut hast.
+
+Der Balken unter den Zahlen zeigt die letzten zwei Sekunden (mit etwa einer halben Sekunde Verzögerung): Cyan = nur dein linker Fuß am Boden, Gelb = beide Füße, Pink = nur dein rechter Fuß. Gehst du langsam mit Pausen, ist der Balken überwiegend gelb — das stimmt so, denn jeder Fuß ist pro Schritt nur etwa eine halbe Sekunde in der Luft.
 
 ![Karte „Double Stance Overlap“: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
@@ -500,7 +504,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 1. Vorwärts gehen. Zeigt das Badge `HEEL STRIKE ✓`? Wenn nicht — die Ferse hebt sich vor dem Aufsetzen nicht genug an. Bewusst die Ferse zuerst aufkommen lassen.
 2. Rückwärts gehen. Zeigt das Badge `TOE-FIRST ✓`? Wenn nicht — zuerst den Ballen aufkommen lassen. Wenn bei Rückwärtsschritten der Richtungs-Badge — (grau) erscheint, setzt die Ferse vor dem Ballen auf.
-3. Wenn du den **500-Hz-Piep** hörst, anhalten und verlangsamen. Das ist `HEEL SLAM ⚠`, `TOE JAM ⚠` oder `HARD IMPACT ⚠` — zu viel Aufprallkraft.
+3. Wenn du den **500-Hz-Piep** hörst, anhalten und verlangsamen. Das ist `HEEL SLAM ⚠`, `TOE JAM ⚠` oder `HARD IMPACT ⚠` — zu viel Aufprallkraft. Er kommt auch, wenn der erste Kontakt weich war, der Fuß dann aber aufklatscht (der Vorfuß nach der Ferse, die Ferse nach den Zehen).
 4. Bei langsamem Tempo üben, bis `HEEL STRIKE ✓` und `TOE-FIRST ✓` konsistent erscheinen. Erst dann Tempo erhöhen.
 
 **Mit Beckensensor:** Nur **Hüftaktivierung** beobachten. Wenn `STIFF HIPS` konstant erscheint, bewegen sich deine Beine ohne Rumpfbeteiligung.

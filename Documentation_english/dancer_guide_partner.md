@@ -119,7 +119,7 @@ Updates on each detected foot landing (same landing detector as the solo view; t
 
 | Element | Meaning |
 | :--- | :--- |
-| **➡ FWD L / R** | Forward step (foot angle +8° or more), left or right foot |
+| **➡ FWD L / R** | Forward step (foot angle +8° or more, or a step onto the ball after pushing off), left or right foot |
 | **⬅ BACK L / R** | Backward step (foot angle below −8°), left or right foot |
 | **— L / R** | Ambiguous zone (−8° to +7°) — direction not clear from the angle alone |
 | **Foot angle** | Foot tilt just before landing (positive = toes up / heel first, negative = toes down / ball first) |

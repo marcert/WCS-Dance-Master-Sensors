@@ -18,14 +18,14 @@
 5. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
 6. **Put on your dance shoes and clip on the foot sensors:** one on the laces of each shoe — `FOOT: LEFT` (blue screen) on the left shoe, `FOOT: RIGHT` (red screen) on the right — display up, button toward the toes. Both sit the same way round.
 7. **Stand still in your natural dance stance** — feet flat on the floor. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
-8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert.
+8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert. While it shows OFF, a slam only turns the badge red; a recording logs the tone as `TONE(audio off)`.
 9. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.
 
 > **Re-tare whenever you change shoes or surfaces.** The `📐 ZERO` calibration is shoe-specific.
 
 > **Sensor displays go dark after 30 s** to save battery — the sensor keeps sending. Press the front button to see channel and battery again. The battery % is averaged over about a minute: it only goes down while you dance and jumps up only on the charger.
 
-> **Warnings:** If a foot sensor drops out, the dashboard plays two falling tones — once you have switched the audio on, even if you mute the beeps again. If a battery is at 20 % or less, a blinking bar at the top shows `⚡ LOW BATTERY` with the unit and its percentage.
+> **Warnings:** If a foot sensor drops out, the dashboard plays two falling tones — once you have switched the audio on, even if you mute the beeps again. If a battery is at 20 % or less, a blinking bar at the bottom shows `⚡ LOW BATTERY` with the unit and its percentage. If a foot sensor sends nothing for a second (switched off, flat battery or not connected), an orange bar above it shows `⚠ NO DATA: LEFT FOOT` (or `RIGHT`) — the steps then come from the other foot alone.
 
 ---
 
@@ -113,7 +113,7 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 
 | Element | What it tells you |
 | :--- | :--- |
-| **Direction badge** | ➡ FWD (foot angle +6° or more), ⬅ BWD (below −6°), or — when the angle is in the ambiguous zone |
+| **Direction badge** | ➡ FWD (foot angle +6° or more, or a step onto the ball after pushing off), ⬅ BWD (below −6°), or — when the angle is in the ambiguous zone |
 | **Strike badge** (large coloured label) | Classification of that landing — see tables below |
 | **ROLL badge** | Foot roll quality — how the forefoot lowers after heel contact (all levels) — [see section below](#roll-badge-all-levels) |
 | **PUSH-OFF badge** | Push-off power of your trailing foot (Beginner: hidden) |
@@ -133,6 +133,8 @@ The system reads the direction from the tilt of your foot as it lands (shown as 
 | **⬅ BWD** | below −6° (toes down) | Ball of the foot clearly touched first |
 
 When the foot angle is between −6° and +5°, the system cannot reliably determine direction. The direction badge shows — (grey). Use the camera view to check actual direction.
+
+**Forward onto the ball:** if you push off from the ball (heel high), swing the foot forward and land on the ball, the toes point down at the landing — but the badge shows ➡ FWD, because the step began with the push-off. The strike badge still comes from the TOE zone (`TOE-FIRST ✓` / `TOE JAM ⚠`).
 
 ### HEEL zone badges (➡ FWD, +6° or more)
 
@@ -262,6 +264,8 @@ Visible from **Intermediate** level. This card tells you how long both feet are 
 | `SLUGGISH` ⚠️ | Prolonged double contact — hesitation or heavy stance (threshold rises automatically with slower music) | Commit to the weight shift earlier |
 
 Watch this card during **triple steps and walks**. `HECTIC` on an anchor step often means you are rushing out of the anchor before building connection.
+
+The bar below the numbers shows the last two seconds (with a delay of about half a second): cyan = only your left foot on the floor, yellow = both feet, pink = only your right foot. When you walk slowly with pauses, the bar is mostly yellow — that is correct, because each foot is in the air for only about half a second per step.
 
 ![Double Stance Overlap card: 287 ms (27 %), OPTIMAL ROLL](/Attachments/screenshots/solo_double_stance.jpg)
 
@@ -498,7 +502,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 1. Walk forward. Does the badge say `HEEL STRIKE ✓`? If not — your heel is not contacting first. Lift the heel slightly more before the foot lands.
 2. Walk backward. Does the badge say `TOE-FIRST ✓`? If not — send your toe out first. If you see — (ambiguous) on backward steps, your heel is contacting the floor before the toe.
-3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force.
+3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force. It also sounds when the first touch was soft but the foot then slapped down (the forefoot after the heel, the heel after the toes).
 4. Practise at a slow tempo until `HEEL STRIKE ✓` and `TOE-FIRST ✓` appear consistently. Only then increase speed.
 
 **With pelvis sensor:** Watch **Hip Activation** only. If `STIFF HIPS` appears consistently, your legs are moving without your core engaging.

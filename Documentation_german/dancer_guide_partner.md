@@ -119,7 +119,7 @@ Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie i
 
 | Element | Bedeutung |
 | :--- | :--- |
-| **➡ FWD L / R** | Vorwärtsschritt (Fußwinkel +8° oder mehr), linker oder rechter Fuß |
+| **➡ FWD L / R** | Vorwärtsschritt (Fußwinkel +8° oder mehr, oder ein Schritt auf den Ballen nach einem Abdruck), linker oder rechter Fuß |
 | **⬅ BACK L / R** | Rückwärtsschritt (Fußwinkel unter −8°), linker oder rechter Fuß |
 | **— L / R** | Unklare Zone (−8° bis +7°) — Richtung aus dem Winkel allein nicht erkennbar |
 | **Fußwinkel** | Fußneigung kurz vor dem Aufsetzen (positiv = Zehen hoch / Ferse zuerst, negativ = Zehen runter / Ballen zuerst) |
