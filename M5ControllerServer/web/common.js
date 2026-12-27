@@ -206,7 +206,7 @@ FootSensor.TREND_OLD = 9 * LAG;           // … minus θ 180 ms before (forward
 // alternation guard. Measured on hardware 2026-12-11 (10 heel-first steps forward, 10 back) and
 // 2026-12-12 (5 calm heel-first steps forward, 5 slammed forward, slammed steps back, 5 forward onto the ball;
 // sugar pushes as leader at 70 bpm).
-// The pitch rate runs in lobes (one sign at a time). A SWING lobe turns the foot ≥ 25° at ≥ 80 °/s and
+// The pitch rate runs in lobes (one sign at a time). A SWING lobe turns the foot ≥ 22° at ≥ 80 °/s and
 // begins at a lift-off: it reverses the previous lobe (heel rise → swing forward; rocking onto the heel
 // → swing back) or starts with a jolt. It is not the settling roll right after a landing (heel lowering
 // to flat). The landing is the end of the swing: an impact once the rotation has slowed to 40 % of its
@@ -319,11 +319,14 @@ class FootLandingDetector {
     // A fast rotation right after a HARD contact, back toward flat, is the second contact: the forefoot
     // slapping down after the heel, or the heel dropping after the toes. A push-off into a swing turns the
     // same way (heel raised → swing forward) but its jolt comes later: at the candidate ≤ 60 g/s measured.
-    // On the heel side (θ ≥ HEEL_DEG) there is no push-off, so the slap's own jolt counts too.
+    // On the heel side (θ ≥ HEEL_DEG) there is no push-off, so the slap's own jolt counts too,
+    // and from HEEL_CLEAR_DEG on (a clear heel contact) the slap needs no jolt limit: in a hard heel step the
+    // forefoot turns down before the jolt reaches CONTACT_JERK.
     slapsFlat(p, w) {
         const C = FootLandingDetector;
         return p.sign !== 0 && Math.sign(w) === -p.sign &&
-               (p.jerk0 >= C.CONTACT_JERK || (p.theta >= C.HEEL_DEG && p.jerk >= C.CONTACT_JERK) ||
+               (p.jerk0 >= C.CONTACT_JERK || (p.sign > 0 && p.theta >= C.HEEL_CLEAR_DEG) ||
+                (p.theta >= C.HEEL_DEG && p.jerk >= C.CONTACT_JERK) ||
                 (p.down && p.jerk >= C.DOWN_JOLT));  // lowered onto the ball: the heel drops after the contact
     }
     // The foot came down: |a| below DOWN_G within DOWN_MS before, leaving out the last DOWN_SKIP_MS (contact jolt)
@@ -370,7 +373,8 @@ Object.assign(FootLandingDetector, {
     W_ON: 25,            // °/s: a lobe is the run of one sign beyond this …
     LOBE_GAP_MS: 150,    // … ended by the other sign, or by a pause longer than this
     LOBE_SIG_DEG: 10,    // a lobe turning the foot less than this does not count as "previous lobe"
-    SWING_PK: 80, SWING_DEG: 25,          // swing: peak rate (°/s) and rotation (°)
+    SWING_PK: 80, SWING_DEG: 22,          // swing: peak rate (°/s) and rotation (°). The small "&" steps of a sugar
+    // push turn 17–26°; at 20° the push-off of a first forward step is taken for a back step
     SWING_MAX_MS: 1000,  // liftMs only for swings up to this long (measured 190–650 ms, median ~450 ms)
     LIFT_JERK: 10, LIFT_BEFORE_MS: 250, LIFT_AFTER_MS: 100,  // lift-off jolt (g/s) around the lobe start
     DECEL: 0.4, JERK_MIN: 8,              // impact candidate: rate ≤ 40 % of the peak and a jolt ≥ 8 g/s
@@ -378,6 +382,7 @@ Object.assign(FootLandingDetector, {
     CONFIRM_MS: 100, CONFIRM_FLOOR: 100, CONFIRM_GROW: 40,   // drop if |rate| exceeds max(100, rate at candidate + 40)
     JERK_BEFORE_MS: 50,  // the landing's jerk = max from 50 ms before the candidate to the confirmation
     CONTACT_JERK: 100, HEEL_DEG: 6,       // slapsFlat: hard contact (g/s; push-off ≤ 60 at the candidate), heel side (°)
+    HEEL_CLEAR_DEG: 15,  // slapsFlat: clear heel contact (°), kept whatever the jolt
     FLAT_QUIET_MS: 300, FLAT_W: 60, FLAT_JERK: 20,            // flat step: jolt ≥ 20 g/s, |rate| < 60 for 300 ms before …
     FLAT_CONFIRM_W: 40,  // … and < 40 for the 100 ms after: a jolt followed by a rotation is a lift-off
     TOEOFF_DEG: -40,     // a heel rise reversing at θ ≤ this is a toe-off from the ball … (back steps land at −5 … −50°)
