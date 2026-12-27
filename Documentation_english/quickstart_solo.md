@@ -15,7 +15,7 @@
 4. Open **`http://192.168.4.1/solo`** in the browser.
 5. Clip a foot sensor onto the laces of each dance shoe — blue screen left, red screen right, display up, button toward the toes. Stand still in your dance shoes in your natural dance stance — feet flat on the floor — and tap **`📐 ZERO`**.
 6. **Leading or following?** The role button (top bar) shows **`👤 LEADER`** by default — tap it to **`💃 FOLLOWER`** if you dance the follower role.
-7. Tap **`🔊 Biofeedback: OFF`** to turn the beeps **ON**. The beep is your coach — you won't have to stare at the screen.
+7. Tap **`🔇 Biofeedback: OFF`** to turn the beeps **ON**. The beep is your coach — you won't have to stare at the screen.
 
 **Your only job:** land softly — **heel first going forward, toe first going back.**
 
@@ -25,7 +25,7 @@
 | :--- | :--- | :--- |
 | `HEEL STRIKE ✓` or `TOE-FIRST ✓` (green) | Clean landing | 👍 Keep going |
 | A **beep** + red badge (`HEEL SLAM` / `TOE JAM` / `HARD IMPACT`) | You landed too hard | Slow down. Bend the knee, land softer. |
-| `—` (grey) on a step you meant backward | Foot landed too flat | Send the toe out first, let the heel arrive last. |
+| `SOFT ✓` or `MODERATE` on a step you meant backward | Foot landed too flat | Send the toe out first, let the heel arrive last. |
 
 Walk forward and back to the music until the badge is green on almost every step. **Then speed up.**
 

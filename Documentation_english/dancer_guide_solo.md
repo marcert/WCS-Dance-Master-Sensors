@@ -18,7 +18,7 @@
 5. **Tap `📷 CAM`** to activate the camera overlay. Your live body appears behind the data cards.
 6. **Put on your dance shoes and clip on the foot sensors:** one on the laces of each shoe — `FOOT: LEFT` (blue screen) on the left shoe, `FOOT: RIGHT` (red screen) on the right — display up, button toward the toes. Both sit the same way round.
 7. **Stand still in your natural dance stance** — feet flat on the floor. Tap `📐 ZERO`. The system now knows what "flat foot on the floor" means for your shoes.
-8. **Tap `🔊 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert. While it shows OFF, a slam only turns the badge red; a recording logs the tone as `TONE(audio off)`.
+8. **Tap `🔇 Biofeedback: OFF`** to turn audio ON. The beeps fire faster than you can read the screen — they are your primary alert. While it shows OFF, a slam only turns the badge red; a recording logs the tone as `TONE(audio off)`.
 9. Start walking or dancing. Give yourself 10–15 steps to warm up before analysing anything.
 
 > **Re-tare whenever you change shoes or surfaces.** The `📐 ZERO` calibration is shoe-specific.
@@ -41,7 +41,7 @@ In landscape the screen has two halves. The **left half** is camera on top and t
 
 - **Pelvis & Torso card:** appears top-left in the right half as soon as the pelvis or torso sensor is on; otherwise that spot stays camera. At `⭐ ADV` with one of these sensors on, the layout changes: the Pelvis & Torso card runs down the left over two rows, Double Stance and Symmetry stack on the right, and the Last Step card spans the full width at the bottom.
 - **Last Step card:** your primary real-time feedback — visible at every level.
-- A card whose content does not fit is scaled down slightly instead of overlapping its neighbours.
+- On small screens all cards are scaled down slightly together so that nothing is cut off.
 
 <p align="center">
   <kbd><img src="../Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
@@ -95,7 +95,7 @@ Four metric cards plus the live graph: [Step Badge](#4-the-step-badge-card), [Do
 
 The **👤 LEADER** button (blue) in the top bar switches to **💃 FOLLOWER** mode (pink) and back. The setting is saved in the browser and persists across sessions.
 
-**When to use Follower mode:** Activate it when you are dancing the follower role. The system adjusts three metrics to account for the structural differences of reactive (follower) movement:
+**When to use Follower mode:** Activate it when you are dancing the follower role. The system adjusts two metrics to account for the structural differences of reactive (follower) movement:
 
 | What is adjusted | What changes in Follower mode |
 |---|---|
@@ -114,7 +114,7 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 
 | Element | What it tells you |
 | :--- | :--- |
-| **Strike badge** (large coloured label) | Classification of that landing — see tables below |
+| **Strike badge** (the first badge) | Classification of that landing — see tables below |
 | **PUSH-OFF badge** | Whether your trailing foot pushes off (Beginner: hidden) |
 | **DELAY badge** | How quickly weight committed relative to the beat tempo — [see section below](#delay-badge-int--adv) (Intermediate + Advanced) |
 | **BALL→HEEL / HEEL→BALL badge** | Whether the foot rolls through after a backward / forward step — [see section below](#roll-through-badges-int--adv) (Intermediate + Advanced) |
@@ -220,12 +220,13 @@ Visible at **Advanced** level only.
 
 | Display | What it tells you | Green target |
 | :--- | :--- | :--- |
-| **Side Symmetry (ASI)** | Difference between left and right foot roll-off | `SYMMETRIC` — both sides even |
-| **Smoothness** | Fluidity of ankle articulation across both feet | `SMOOTH` ✓ |
+| **Side Symmetry (ASI)** | Difference between left and right foot roll-off | `SYMMETRIC` — both sides even (else `MINOR ASYM` or `ASYMMETRIC`) |
+| **Smoothness** | Fluidity of ankle articulation across both feet | as high a number as possible |
 
 - Side Symmetry is the average of your last four full strides (left + right). It appears after a few alternating steps; a single uneven step hardly changes it.
 - `ASYMMETRIC` at the Side Symmetry display usually means one ankle is stiffer, or one side is compensating for an old injury.
-- `ROUGH` Smoothness means your ankle movements are jerky. Slow the tempo and focus on rolling through the full foot rather than stepping flat.
+- **Smoothness** goes up to 100, but you only reach that standing still; while dancing 50–90 is normal. Watch the number, not the badge: it nearly always shows `SMOOTH`.
+- If the number drops clearly at the same tempo, your ankle movements are getting jerky. Slow the tempo and focus on rolling through the full foot rather than stepping flat.
 
 ---
 
@@ -410,7 +411,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 **One focus: heel vs. toe contact.**
 
-1. Walk forward. Does the badge say `HEEL STRIKE ✓`? If not — your heel is not contacting first. Lift the heel slightly more before the foot lands.
+1. Walk forward. Does the badge say `HEEL STRIKE ✓`? If not — your heel is not contacting first. Lift the toes a little more before the foot lands.
 2. Walk backward. Does the badge say `TOE-FIRST ✓`? If not — send your toe out first. If you see `SOFT ✓` or `MODERATE` on backward steps, your foot is landing too flat.
 3. If you hear the **500 Hz beep**, stop and slow down. That is a `HEEL SLAM ⚠`, `TOE JAM ⚠`, or `HARD IMPACT ⚠` — too much landing force. It also sounds when the first touch was soft but the foot then slapped down (the forefoot after the heel, the heel after the toes).
 4. Practise at a slow tempo until `HEEL STRIKE ✓` and `TOE-FIRST ✓` appear consistently. Only then increase speed.
@@ -425,7 +426,7 @@ These rows appear in the same top-left card as the pelvis rows.
 2. Backward walks → aim for `TOE-FIRST ✓`. `SOFT ✓` or `MODERATE` on a backward step means the foot is landing too flat — the heel is dropping before the toe.
 3. Watch the **PUSH-OFF badge**: is your trailing leg passive?
 4. Introduce the **Double Stance card**: watch how long both feet stay on the floor during triple steps, always at the same tempo.
-5. Watch the new **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
+5. Watch the **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 
 **With pelvis sensor:** Add **Lateral Stability**, **Vertical Bounce** and **Pelvic Tilt**. Work on one of them at a time.
 
@@ -435,7 +436,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 1. Watch the **DELAY badge** on syncopated patterns too: `QUICK` means the weight dropped at contact, `LATE` that it never fully arrived.
 2. Compare **ASI** between left and right over a full practice session. A consistently worse side points to a compensation pattern.
-3. Film with `📷 CAM` and replay during pauses.
+3. With `📷 CAM` you see yourself live behind the cards. To watch it later, record the screen with your phone's own screen recorder; the solo page does not record video itself.
 4. Use the **Roll-off Dynamics graph** to compare how fast each foot rotates as it rolls.
 
 **With pelvis sensor:** Focus on **Anchor Settle** as your measure of anchor quality. Run a full 8-count basic and check the score after each anchor step. Use the **GND Score** on the Grounding Card as a single at-a-glance grounding indicator — when it drops, check which component badge (SDR or SETTLE) changed colour first.
@@ -452,7 +453,7 @@ These rows appear in the same top-left card as the pelvis rows.
 | `SOFT ✓` / `MODERATE` on backward steps | Heel contacting before toe | Send the toe first, keep the ankle relaxed until the foot settles. |
 | `TOE JAM ⚠` consistently | Hard toe impact on backward steps | Moderate the extension; absorb the landing through the ankle. |
 | `ASYMMETRIC` ASI | One foot stiffer or less articulated | Identify which foot and drill that foot in isolation. |
-| `— PUSH-OFF` (no badge) | Trailing leg passive | "Push the floor, don't just lift the foot." |
+| `— PUSH-OFF` (grey) | Trailing leg passive | "Push the floor, don't just lift the foot." |
 | `QUICK` on anchor steps | No hover before weight commitment | "Step back, breathe, then settle." Cue a deliberate pause between foot contact and weight arrival. |
 | `LATE` on forward walks | Weight never fully arriving | Trust the transfer — commit fully before initiating the next step. |
 | `STIFF HIPS` constantly | Pelvis held still, only the legs work | Walk relaxed and let the pelvis swing along with each step, then keep that feeling in the pattern. |

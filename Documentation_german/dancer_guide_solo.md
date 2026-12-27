@@ -18,7 +18,7 @@
 5. **Tippe auf `📷 CAM`**, um die Kameraüberlagerung zu aktivieren. Dein Live-Bild erscheint hinter den Datenkarten.
 6. **Ziehe deine Tanzschuhe an und klemm die Fußsensoren an:** je einen auf die Schnürung — `FOOT: LEFT` (blauer Bildschirm) an den linken Schuh, `FOOT: RIGHT` (roter Bildschirm) an den rechten — Display nach oben, Taste Richtung Zehen. Beide sitzen gleich herum.
 7. **Steh still in deiner natürlichen Tanzstellung** — Füße flach auf dem Boden. Tippe auf `📐 ZERO`. Das System kennt jetzt, was „flacher Fuß auf dem Boden" für deine Schuhe bedeutet.
-8. **Tippe auf `🔊 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis. Solange OFF angezeigt wird, färbt ein zu harter Schritt nur das Badge rot; eine Aufnahme vermerkt den Ton als `TONE(audio off)`.
+8. **Tippe auf `🔇 Biofeedback: OFF`**, um Audio einzuschalten. Die Pieptöne reagieren schneller als du den Bildschirm lesen kannst — sie sind dein primärer Hinweis. Solange OFF angezeigt wird, färbt ein zu harter Schritt nur das Badge rot; eine Aufnahme vermerkt den Ton als `TONE(audio off)`.
 9. Beginne zu gehen oder zu tanzen. Gönne dir 10–15 Schritte zum Aufwärmen, bevor du etwas analysierst.
 
 > **Kalibriere neu, wann immer du Schuhe oder Untergrund wechselst.** Die `📐 ZERO`-Kalibrierung ist schuhspezifisch.
@@ -41,7 +41,7 @@ Im Querformat hat der Bildschirm zwei Hälften. Die **linke Hälfte** zeigt oben
 
 - **Becken- & Torso-Karte:** erscheint oben links in der rechten Hälfte, sobald der Becken- oder Torso-Sensor eingeschaltet ist; sonst bleibt dort Kamera. In `⭐ ADV` mit einem dieser Sensoren ändert sich die Anordnung: Die Becken- & Torso-Karte läuft links über zwei Reihen, Doppelstand und Symmetrie stehen rechts übereinander, und die Letzter-Schritt-Karte nimmt unten die volle Breite ein.
 - **Letzter-Schritt-Karte:** dein primäres Echtzeit-Feedback — auf jedem Grad sichtbar.
-- Eine Karte, deren Inhalt nicht hineinpasst, wird etwas verkleinert, statt die Nachbarkarten zu überlappen.
+- Auf kleinen Bildschirmen werden alle Karten gemeinsam etwas verkleinert, damit nichts abgeschnitten wird.
 
 <p align="center">
   <kbd><img src="../Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
@@ -93,7 +93,7 @@ Vier Metrikkarten plus das Live-Diagramm: [Schritt-Badge](#4-die-schritt-badge-k
 
 Der **👤 LEADER**-Button (blau) in der oberen Leiste schaltet auf **💃 FOLLOWER**-Modus (pink) um und zurück. Die Einstellung wird im Browser gespeichert und bleibt über Sessions hinweg erhalten.
 
-**Wann Follower-Modus aktivieren:** Wenn du die Follower-Rolle tanzt. Das System passt drei Bewertungen an, weil reaktive (Follower-)Bewegung strukturell anders ist:
+**Wann Follower-Modus aktivieren:** Wenn du die Follower-Rolle tanzt. Das System passt zwei Bewertungen an, weil reaktive (Follower-)Bewegung strukturell anders ist:
 
 | Was angepasst wird | Was im Follower-Modus anders ist |
 |---|---|
@@ -112,7 +112,7 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 
 | Element | Was es dir sagt |
 | :--- | :--- |
-| **Strike-Badge** (großes farbiges Label) | Klassifizierung dieser Landung — siehe Tabellen unten |
+| **Strike-Badge** (das erste Badge) | Klassifizierung dieser Landung — siehe Tabellen unten |
 | **PUSH-OFF-Badge** | Push-off-Kraft deines hinteren Fußes (Anfänger: ausgeblendet) |
 | **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-delay-int--adv) (Fortgeschritten + Experte) |
 | **BALL→HEEL- / HEEL→BALL-Badge** | Ob der Fuß nach einem Rückwärts- bzw. Vorwärtsschritt durchrollt — [siehe Abschnitt unten](#abroll-badges-int--adv) (Fortgeschritten + Experte) |
@@ -220,12 +220,13 @@ Nur auf **Experten**-Stufe sichtbar. Diese Karte vergleicht deine beiden Füße 
 
 | Anzeige | Was es dir sagt | Grünes Ziel |
 | :--- | :--- | :--- |
-| **Seiten-Symmetrie** (ASI) | Wie ähnlich dein linker und rechter Fuß abrollen | `SYMMETRIC` — beide Seiten gleichwertig |
-| **Gleichmäßigkeit** | Wie flüssig deine Sprunggelenke arbeiten | `SMOOTH` |
+| **Seiten-Symmetrie** (ASI) | Wie ähnlich dein linker und rechter Fuß abrollen | `SYMMETRIC` — beide Seiten gleichwertig (sonst `MINOR ASYM` oder `ASYMMETRIC`) |
+| **Gleichmäßigkeit** | Wie flüssig deine Sprunggelenke arbeiten | eine möglichst hohe Zahl |
 
 - Die Seiten-Symmetrie ist der Durchschnitt deiner letzten vier Doppelschritte (links + rechts). Sie erscheint nach einigen abwechselnden Schritten; ein einzelner ungleicher Schritt ändert sie kaum.
 - `ASYMMETRIC` bei der Seiten-Symmetrie bedeutet meist, dass ein Sprunggelenk steifer ist oder eine Seite eine alte Verletzung kompensiert.
-- Niedrige **Gleichmäßigkeit** (`ROUGH`) bedeutet, dass deine Sprunggelenksbewegungen ruckartig sind. Verlangsame das Tempo und konzentriere dich darauf, durch den ganzen Fuß zu rollen statt flach aufzusetzen.
+- Die **Gleichmäßigkeit** geht bis 100, das erreichst du aber nur im Stand; beim Tanzen sind 50–90 normal. Achte auf die Zahl, nicht auf das Badge: Es zeigt fast immer `SMOOTH`.
+- Fällt die Zahl beim gleichen Tempo deutlich ab, heißt das, dass deine Sprunggelenksbewegungen ruckartig sind. Verlangsame das Tempo und konzentriere dich darauf, durch den ganzen Fuß zu rollen statt flach aufzusetzen.
 
 ---
 
@@ -271,8 +272,6 @@ Ein Gesamtwert von 0–100, der beide Grounding-Signale zusammenfasst:
 - **Becken-Reaktion** (Beckensensor erforderlich)
 
 Der Balken unterhalb des Werts wird **grün** oder **gelb**. Nutze ihn als schnellen Gesamtüberblick — fällt er ab, prüfe, welches der beiden Signale zuerst die Farbe gewechselt hat.
-
-> Den GND-Score als schnellen Überblick während intensiver Übungseinheiten nutzen. Wenn er abfällt, prüfen, welches Komponenten-Badge zuerst die Farbe gewechselt hat.
 
 ---
 
@@ -366,8 +365,6 @@ Nach jedem Rückwärts-(Anker-)Schritt öffnet das System ein **tempo-adaptives 
 2. **Rotation lässt nach** — hat deine Hüftrotation nach dem Schritt nachgelassen?
 3. **Ruhe** — wie ruhig waren deine Hüften in der zweiten Hälfte des Fensters?
 
-> **Was gemessen wird:** Der Anchor-Settle-Score wertet Abstopp-Bewegung (vorwärts-rückwärts), Rotationsdämpfung und Stabilität aus. Das „In-die-Hüfte-Setzen" (leichte seitliche Beckenneigung beim Anker) wird separat vom **Hip-Settle**-Badge erfasst (siehe unten) — es fließt nicht in den Anchor-Settle-Score ein.
-
 Diese drei Komponenten werden zu einem Wert von 0–100 zusammengefasst, der im Badge angezeigt wird.
 
 | Badge | Wert | Was es bedeutet | Wie man es verbessert |
@@ -412,7 +409,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 **Ein Fokus: Fersen- vs. Zehenkontakt.**
 
-1. Vorwärts gehen. Zeigt das Badge `HEEL STRIKE ✓`? Wenn nicht — die Ferse hebt sich vor dem Aufsetzen nicht genug an. Bewusst die Ferse zuerst aufkommen lassen.
+1. Vorwärts gehen. Zeigt das Badge `HEEL STRIKE ✓`? Wenn nicht — der Fuß landet zu flach. Vor dem Aufsetzen die Zehen etwas mehr anheben und bewusst die Ferse zuerst aufkommen lassen.
 2. Rückwärts gehen. Zeigt das Badge `TOE-FIRST ✓`? Wenn nicht — zuerst den Ballen aufkommen lassen. Wenn bei Rückwärtsschritten `SOFT ✓` oder `MODERATE` erscheint, landet der Fuß zu flach.
 3. Wenn du den **500-Hz-Piep** hörst, anhalten und verlangsamen. Das ist `HEEL SLAM ⚠`, `TOE JAM ⚠` oder `HARD IMPACT ⚠` — zu viel Aufprallkraft. Er kommt auch, wenn der erste Kontakt weich war, der Fuß dann aber aufklatscht (der Vorfuß nach der Ferse, die Ferse nach den Zehen).
 4. Bei langsamem Tempo üben, bis `HEEL STRIKE ✓` und `TOE-FIRST ✓` konsistent erscheinen. Erst dann Tempo erhöhen.
@@ -427,7 +424,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 2. Rückwärtsgänge → auf `TOE-FIRST ✓` achten. `SOFT ✓` oder `MODERATE` bei einem Rückwärtsschritt bedeutet, dass der Fuß zu flach landet — die Ferse setzt vor dem Ballen auf.
 3. Das **PUSH-OFF-Badge** beobachten: ist dein hinteres Bein passiv?
 4. Die **Doppelstand-Karte** einführen: bei Tripleschritten beobachten, wie lange beide Füße am Boden sind, immer beim gleichen Tempo.
-5. Das neue **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
+5. Das **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 
 **Mit Beckensensor:** **Laterale Stabilität**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Immer nur an einer davon arbeiten.
 
@@ -437,7 +434,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 1. Das **DELAY-Badge** auch bei synkopierten Mustern beobachten: `QUICK` heißt, das Gewicht kam sofort beim Kontakt an, `LATE`, dass es nie ganz ankam.
 2. **ASI** zwischen links und rechts über eine vollständige Trainingssitzung vergleichen. Eine konstant schlechtere Seite weist auf ein Kompensationsmuster hin.
-3. Mit `📷 CAM` aufnehmen und während der Pausen abspielen.
+3. Mit `📷 CAM` siehst du dich live hinter den Karten. Zum späteren Anschauen den Bildschirm mit der Aufnahmefunktion deines Handys aufzeichnen; die Solo-Seite nimmt selbst kein Video auf.
 4. Das **Roll-off-Dynamik-Diagramm** verwenden, um zu vergleichen, wie schnell sich jeder Fuß beim Abrollen dreht.
 
 **Mit Beckensensor:** **Anchor Settle** als Maß für die Anker-Qualität verwenden. Grundfiguren wie Sugar Push, Left Side Pass oder Underarm Turn tanzen und den Wert nach jedem Ankerschritt prüfen. Den **GND-Score** auf der Grounding-Kachel als Gesamt-Grounding-Indikator nutzen — fällt er ab, prüfen, welches Komponenten-Badge (SDR oder SETTLE) zuerst die Farbe gewechselt hat.
@@ -453,7 +450,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 | `SOFT ✓` / `MODERATE` bei Rückwärtsschritten | Ferse setzt vor dem Ballen auf | Zuerst den Ballen aufkommen lassen, Sprunggelenk entspannt halten, bis der Fuß vollständig steht. |
 | `TOE JAM ⚠` konstant | Harter Ballenaufprall bei Rückwärtsschritten | Streckung mäßigen; Landung durch das Sprunggelenk abfedern. |
 | `ASYMMETRIC`-ASI | Ein Fuß steifer oder weniger artikuliert | Betroffenen Fuß identifizieren und isoliert üben. |
-| `— PUSH-OFF` (kein Badge) | Hinterbein passiv | „Boden drücken, nicht nur Fuß heben." |
+| `— PUSH-OFF` (grau) | Hinterbein passiv | „Boden drücken, nicht nur Fuß heben." |
 | `QUICK` bei Ankerschritten | Kein Schweben vor dem Gewichtstransfer | „Zurücktreten, atmen, dann setzen." Bewusste Pause zwischen Fußkontakt und Gewichtsübernahme einplanen. |
 | `LATE` bei Vorwärtsgängen | Gewicht kommt nie vollständig an | Der Verlagerung vertrauen — vollständig übertragen, bevor der nächste Schritt eingeleitet wird. |
 | `STIFF HIPS` konstant | Becken wird festgehalten, nur die Beine arbeiten | Entspannt gehen und das Becken bei jedem Schritt mitschwingen lassen, dann dieses Gefühl in die Figur mitnehmen. |

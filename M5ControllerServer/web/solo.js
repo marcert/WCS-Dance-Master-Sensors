@@ -1569,21 +1569,22 @@
         updateLogBtn();
     }
 
-    // Landscape packs the cards into fixed grid cells. When a card's content is taller than its cell
+    // Landscape packs the cards into fixed grid cells. When the content of a card is taller than its cell
     // (ADV with pelvis + thorax on a short phone screen, a taller header with the dev buttons, the
-    // debug rows), shrink that card's content just enough to fit instead of clipping its bottom rows.
-    // Cards that grow with their content (portrait) never overflow and stay at full size.
+    // debug rows), shrink the content of ALL cards alike, just enough that nothing is clipped: the text
+    // keeps one size across the cards. Portrait cards grow with their content and stay at full size.
     function fitDashboardCards() {
-        document.querySelectorAll('.dashboard-grid > .card').forEach(card => {
-            const kids = Array.from(card.children);
-            kids.forEach(k => { k.style.zoom = ''; });
-            if (card.offsetParent === null) return;  // hidden
-            let z = 1;
-            for (let i = 0; i < 6 && z > 0.6 && card.scrollHeight > card.clientHeight + 1; i++) {
-                z = Math.max(0.6, z * Math.min(0.98, card.clientHeight / card.scrollHeight));
-                kids.forEach(k => { k.style.zoom = z.toFixed(3); });
-            }
-        });
+        const layout = document.getElementById('main-layout');
+        const cards = Array.from(layout.querySelectorAll('.dashboard-grid > .card')).filter(c => c.offsetParent !== null);
+        const stepBadges = Array.from(document.getElementById('stepLowerBadges').children).filter(b => b.offsetParent !== null);
+        const fits = z => {
+            layout.style.setProperty('--card-zoom', z);
+            return [...cards, ...stepBadges].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+        };
+        if (fits(1)) return;
+        let lo = 0.6, hi = 1;
+        for (let i = 0; i < 5; i++) { const z = (lo + hi) / 2; if (fits(z)) lo = z; else hi = z; }
+        fits(lo);
     }
     window.addEventListener('resize', fitDashboardCards);
     setInterval(fitDashboardCards, 500);  // also catches rows/badges appearing as sensors come online

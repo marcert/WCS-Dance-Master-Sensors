@@ -15,7 +15,7 @@
 4. Öffne **`http://192.168.4.1/solo`** im Browser.
 5. Je einen Fußsensor auf die Schnürung der Tanzschuhe klemmen — blauer Bildschirm links, roter rechts, Display nach oben, Taste Richtung Zehen. In Tanzschuhen still in deiner natürlichen Tanzstellung stehen — Füße flach auf dem Boden — und **`📐 ZERO`** tippen.
 6. **Führst du oder folgst du?** Der Rollen-Button (obere Leiste) zeigt standardmäßig **`👤 LEADER`** — tippe ihn auf **`💃 FOLLOWER`**, wenn du die Follower-Rolle tanzt.
-7. Tippe auf **`🔊 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
+7. Tippe auf **`🔇 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
 
 **Deine einzige Aufgabe:** weich landen — **vorwärts mit der Ferse zuerst, rückwärts mit dem Ballen zuerst.**
 
@@ -25,7 +25,7 @@
 | :--- | :--- | :--- |
 | `HEEL STRIKE ✓` oder `TOE-FIRST ✓` (grün) | Saubere Landung | 👍 Weiter so |
 | Ein **Piep** + rotes Badge (`HEEL SLAM` / `TOE JAM` / `HARD IMPACT`) | Zu hart gelandet | Langsamer werden. Knie beugen, weicher aufsetzen. |
-| `—` (grau) bei einem gemeinten Rückwärtsschritt | Fuß zu flach gelandet | Ballen zuerst herausschicken, Ferse zuletzt aufsetzen. |
+| `SOFT ✓` oder `MODERATE` bei einem gemeinten Rückwärtsschritt | Fuß zu flach gelandet | Ballen zuerst herausschicken, Ferse zuletzt aufsetzen. |
 
 Geh zur Musik vor und zurück, bis das Badge fast bei jedem Schritt grün ist. **Dann Tempo erhöhen.**
 
