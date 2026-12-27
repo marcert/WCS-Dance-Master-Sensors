@@ -96,10 +96,9 @@ Der **👤 LEADER**-Button (blau) in der oberen Leiste schaltet auf **💃 FOLLO
 | Was angepasst wird | Was im Follower-Modus anders ist |
 |---|---|
 | **Gewichtsübergabe-Timing** (DELAY) | Der erwartete Zeitpunkt ist früher — Follower reagieren auf die Führung, ihre Gewichtsübergabe ist von Natur aus schneller |
-| **Abdruck** (Push-Off) | Es wird ein etwas kompakterer Abdruck erwartet als beim Leader |
 | **Seiten-Symmetrie** (ASI, links vs. rechts) | Größere Toleranz — durch die Verbindungsseite sind Follower strukturell etwas asymmetrischer |
 
-**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Richtungs-Badge zusätzlich den gemessenen Fußwinkel an (z. B. `⬅ BWD −4°`) und der Abdruck-Badge einen Stärke-Wert (z. B. `↗ PUSH 148°/s`). Diese Zusatzwerte sind im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
+**Kalibrierungsanzeige:** Im Follower-Modus zeigt der Richtungs-Badge zusätzlich den gemessenen Fußwinkel an (z. B. `⬅ BWD −4°`) und der Abdruck-Badge die Drehgeschwindigkeit des Fußes (z. B. `↗ PUSH 148°/s`). Diese Zusatzwerte sind im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
 
 ---
 
@@ -210,12 +209,11 @@ Diese Badges erscheinen in der unteren Badge-Reihe der Schritt-Karte und werden 
 
 ### Abdruck-Badge (Push-Off, INT + ADV)
 
-Zeigt, wie kräftig du dich mit dem hinteren Fuß vom Boden abdrückst.
+Zeigt, ob du dich mit dem hinteren Fuß vom Boden abdrückst.
 
 | Badge | Was es bedeutet | Wie man es verbessert |
 | :--- | :--- | :--- |
-| `🚀 POWER PUSH` ✅ | Kräftiger Abdruck vom hinteren Fuß — gut sowohl für Vorwärtsantrieb als auch für die Anker-Umverteilung | Beibehalten — das System erwartet automatisch mehr Abdruck bei Vorwärtsgängen und weniger bei Ankern und Rückwärtsschritten |
-| `↗ PUSH` ⚠️ | Abdruck erkannt, aber schwächer als gewünscht | Aktiver durch den Ballen des hinteren Fußes drücken; denke „Boden wegschieben" |
+| `↗ PUSH` ✅ | Abdruck vom hinteren Fuß erkannt (ja/nein, nicht wie stark) | Beibehalten — weiter aktiv durch den Ballen des hinteren Fußes drücken; denke „Boden wegschieben" |
 | `— PUSH-OFF` | Kein nennenswerter Abdruck erkannt | Hinterbein ist passiv. Am Ende jedes Ganges aktiv das Sprunggelenk strecken |
 
 ### Lade-Badge (nur ADV)
@@ -515,7 +513,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 1. Vorwärtsgänge → auf konstantes `HEEL STRIKE ✓` achten. ROLL-Badge prüfen: `CLEAN ROLL ✓` bedeutet, dass du den vorderen Teil des Fußes kontrolliert absetzt.
 2. Rückwärtsgänge → auf `TOE-FIRST ✓` achten. Ein — Richtungs-Badge bei einem Rückwärtsschritt bedeutet, dass der Fuß zu flach landet — die Ferse setzt vor dem Ballen auf.
-3. Das **POWER PUSH-Badge** beobachten: ist dein hinteres Bein passiv?
+3. Das **PUSH-OFF-Badge** beobachten: ist dein hinteres Bein passiv?
 4. Die **Doppelstand-Karte** einführen: bei Tripleschritten auf `OPTIMAL ROLL` hinarbeiten.
 5. Das neue **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 

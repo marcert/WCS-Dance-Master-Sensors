@@ -92,7 +92,7 @@
         /* METRICS & GAUGES */
         .metric-value { font-size: 2rem; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
         .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; line-height: 1.2; }
-        /* Fixed line-height: with "normal", a colour emoji in the text (➡ FWD, 🚀 POWER PUSH on Android) makes
+        /* Fixed line-height: with "normal", a colour emoji in the text (➡ FWD on Android) makes
            the badge taller than its "—" placeholder, so the step card and the cards above it jumped. */
         .badge-green { background: var(--ok-color); color: #fff; }
         .badge-yellow { background: var(--warn-color); color: #000; }
@@ -297,7 +297,7 @@
         /* BEGINNER: push sole visible card to bottom-right */
         main.level-beginner #stepCard { grid-column: 2; grid-row: 2; }
 
-        /* INTERMEDIATE: step card full (with jerk + power push); Double Stance visible; hide ASI, load/roll badges */
+        /* INTERMEDIATE: step card full (with jerk + push-off); Double Stance visible; hide ASI, load/roll badges */
         main.level-intermediate #asiCard,
         main.level-intermediate #loadBadge,
         main.level-intermediate #rollBadge { display: none !important; }
@@ -657,7 +657,7 @@
                 let lastActiveFoot = "";
                 let leftWasOnGround = false, rightWasOnGround = false;
                 let leftLandedAt = 0, rightLandedAt = 0;
-                let lastPowerPushTime = 0;
+                let lastPushTime = 0;
 
                 let doubleStanceMs = 0;
         let currentStepOverlap = 0;
@@ -747,6 +747,9 @@
         let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
         // After a pause the same foot may step again: the other foot just shifted without a detectable step.
         const ALT_PAUSE_MS = 1500;
+        // A clear contact (impact, foot tilted) of the same foot is a real step: the step of the other foot in
+        // between was missed (a short swing, e.g. the "&" of a triple step). Settling jolts are flat.
+        const ALT_REAL_DEG = 15, ALT_REAL_MS = 600;
 
         // CF filter warmup — suppress step detection for 2 s after page load
         // while the complementary filter converges to the physical mount angle.
@@ -756,12 +759,6 @@
         let lastDirVal  = null;   // most recent direction decision value shown in debug row
         let lastDirSrc  = "θ";
         let debugMode   = false;
-
-        // Last confirmed step direction per foot — used to set directional push-off threshold.
-        // A foot that last stepped BACKWARD is now trailing in a forward walk → needs higher push threshold.
-        // A foot that last stepped FORWARD is trailing in backward walk / anchor → lower threshold applies.
-        let lastDirectionL = "FORWARD";
-        let lastDirectionR = "FORWARD";
 
         // Push-off energy integrals — accumulated each frame while the heel is up (aYf < −0.15 g), reset
         // when that foot lands. Captures total angular impulse during push-off (°), complementing
@@ -1238,13 +1235,15 @@
                                                                                 // Only while BOTH feet send: with one foot offline every step of the other
                                                                                 // foot would be "same foot twice" and the badges would freeze after the first
                                                                                 // step (footWarnDiv shows the missing foot).
+                                                                                let clearContact = !!activeLanding && activeLanding.kind === "impact" && Math.abs(activeLanding.theta) >= ALT_REAL_DEG &&
+                                                                                                   stepAt - lastStepTimestamp >= ALT_REAL_MS;
                                                                                 let lockoutMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
                                                                                 if (detectedFoot === "L") {
                                                                                     if (stepAt - lastStepTimeLeft < lockoutMs) {
                                                                                         detectedFoot = null; // hard lockout: too soon after last L event
                                                                                     } else {
                                                                                         lastStepTimeLeft = stepAt;
-                                                                                        if (lastActiveFoot === "L" && rightOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) {
+                                                                                        if (lastActiveFoot === "L" && rightOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS && !clearContact) {
                                                                                             detectedFoot = null; // alternation guard: L→L without R in between
                                                                                         }
                                                                                     }
@@ -1253,7 +1252,7 @@
                                                                                         detectedFoot = null; // hard lockout: too soon after last R event
                                                                                     } else {
                                                                                         lastStepTimeRight = stepAt;
-                                                                                        if (lastActiveFoot === "R" && leftOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) {
+                                                                                        if (lastActiveFoot === "R" && leftOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS && !clearContact) {
                                                                                             detectedFoot = null; // alternation guard: R→R without L in between
                                                                                         }
                                                                                     }
@@ -1269,8 +1268,8 @@
                                                                                     activeJerk = activeLanding.jerk * 4; // internal scale: |Δa| over 20 ms ÷ 0.005 s = 4 × g/s
                                                                                     // a forward step onto the ball points the toes down too: toeOff = it began with a toe-off
                                                                                     activeDirection = activeLanding.theta < 0 && !activeLanding.toeOff ? "BACKWARD" : "FORWARD";
-                                                                                    if (detectedFoot === "L") { lastDirectionL = activeDirection; pushIntegralL = 0; }
-                                                                                    else                      { lastDirectionR = activeDirection; pushIntegralR = 0; }
+                                                                                    if (detectedFoot === "L") pushIntegralL = 0;
+                                                                                    else                      pushIntegralR = 0;
                                                                                 }
 
                                         // --- Grounding: open measurement windows (from the contact, back-filled) ---
@@ -1292,48 +1291,23 @@
                                             for (const v of gp) { let d = v - rsmPrevGPitch.shift(); rsmSum += d * d; rsmCount++; rsmPrevGPitch.push(v); }
                                         }
 
-                                        // 4. TERMINAL STANCE / POWER PUSH DETECTION (Windlass Push-off from Trailing Foot)
-                                        // Directional thresholds: a foot that last stepped BACKWARD is trailing in a forward walk
-                                        // → needs more drive (≥200°/s). A foot that last stepped FORWARD is trailing in a
-                                        // backward walk / anchor redistribution → subtler push sufficient (≥160°/s).
+                                        // 4. TERMINAL STANCE / PUSH-OFF DETECTION (Windlass Push-off from Trailing Foot)
                                         // Detection gate: heel up (foot-flat aY < −0.15 g, ≈ 9° toes down) while plantarflexing.
-                                        // Two complementary signals: instantaneous peak (catches short explosive pushes) and
-                                        // energy integral accumulated since last landing (catches sustained lower-amplitude drives).
-                                        let   sfPush            = 500 / Math.max(400, stepDurationMs);
-                                        const PUSH_DETECT       = Math.round(120 * sfPush);
-                                        // Follower push-off is more compact — lower POWER threshold.
-                                        // bwd→fwd (BACKWARD last step): 200→160°/s | fwd→bwd (FORWARD last step): 160→130°/s
-                                        const PUSH_OPT_FWD      = Math.round((followerMode ? 160 : 200) * sfPush);
-                                        const PUSH_OPT_BWD      = Math.round((followerMode ? 130 : 160) * sfPush);
-                                        const PUSH_INT_DETECT   = 12;
-                                        const PUSH_INT_OPT_FWD  = followerMode ? 16 : 20;
-                                        const PUSH_INT_OPT_BWD  = followerMode ? 13 : 16;
+                                        // Two complementary signals: instantaneous peak (catches short explosive pushes) and the
+                                        // rotation integral accumulated since the last landing (catches sustained slower drives).
+                                        // One level only: the pitch rate of the foot follows the walking tempo, not the strength of the push.
+                                        let   sfPush          = 500 / Math.max(400, stepDurationMs);
+                                        const PUSH_DETECT     = Math.round(120 * sfPush);  // °/s
+                                        const PUSH_INT_DETECT = 12;                        // °
                                         let pushPeakL = aYL < -0.15 ? -gPitchL : 0;
                                         let pushPeakR = aYR < -0.15 ? -gPitchR : 0;
-                                        let pushOptL    = (lastDirectionL === "BACKWARD") ? PUSH_OPT_FWD : PUSH_OPT_BWD;
-                                        let pushOptR    = (lastDirectionR === "BACKWARD") ? PUSH_OPT_FWD : PUSH_OPT_BWD;
-                                        let pushIntOptL = (lastDirectionL === "BACKWARD") ? PUSH_INT_OPT_FWD : PUSH_INT_OPT_BWD;
-                                        let pushIntOptR = (lastDirectionR === "BACKWARD") ? PUSH_INT_OPT_FWD : PUSH_INT_OPT_BWD;
-                                        let pushLevelPeakL = (pushPeakL >= pushOptL)        ? 2 : (pushPeakL >= PUSH_DETECT)     ? 1 : 0;
-                                        let pushLevelPeakR = (pushPeakR >= pushOptR)        ? 2 : (pushPeakR >= PUSH_DETECT)     ? 1 : 0;
-                                        let pushLevelIntL  = (pushIntegralL >= pushIntOptL) ? 2 : (pushIntegralL >= PUSH_INT_DETECT) ? 1 : 0;
-                                        let pushLevelIntR  = (pushIntegralR >= pushIntOptR) ? 2 : (pushIntegralR >= PUSH_INT_DETECT) ? 1 : 0;
-                                        let pushLevelL = Math.max(pushLevelPeakL, pushLevelIntL);
-                                        let pushLevelR = Math.max(pushLevelPeakR, pushLevelIntR);
-                                        let pushLevel  = Math.max(pushLevelL, pushLevelR);
-                                        if (pushLevel > 0) lastPowerPushTime = now;
+                                        if (Math.max(pushPeakL, pushPeakR) >= PUSH_DETECT || Math.max(pushIntegralL, pushIntegralR) >= PUSH_INT_DETECT) lastPushTime = now;
                                         let powerBadge = document.getElementById('powerBadge');
                                         if (powerBadge) {
-                                            if (now - lastPowerPushTime < 400) {
-                                                if (pushLevel === 2) {
-                                                    powerBadge.className = "badge badge-green";
-                                                    powerBadge.style.cssText = "";
-                                                    powerBadge.innerText = followerMode ? "🚀 POWER PUSH " + Math.round(Math.max(pushPeakL, pushPeakR)) + "°/s" : "🚀 POWER PUSH";
-                                                } else {
-                                                    powerBadge.className = "badge badge-yellow";
-                                                    powerBadge.style.cssText = "";
-                                                    powerBadge.innerText = followerMode ? "↗ PUSH " + Math.round(Math.max(pushPeakL, pushPeakR)) + "°/s" : "↗ PUSH";
-                                                }
+                                            if (now - lastPushTime < 400) {
+                                                powerBadge.className = "badge badge-green";
+                                                powerBadge.style.cssText = "";
+                                                powerBadge.innerText = followerMode ? "↗ PUSH " + Math.round(Math.max(pushPeakL, pushPeakR)) + "°/s" : "↗ PUSH";
                                             } else {
                                                 powerBadge.className = "badge";
                                                 powerBadge.style.cssText = "background:#1e272e; color:#8b949e;";
@@ -1403,22 +1377,24 @@
                                                 }
 
                                                 // Strike badge: landing quality, direction-agnostic
+                                                // (heel first reaches less g/s than toes first / flat for the same force: own limit)
+                                                const hardGs = activeTheta >= 6 ? IMPACT_HARD_GS : IMPACT_HARD_TOE_GS;
                                                 badge.style.cssText = "";
                                                 if (activeTheta >= 6) {
-                                                    if (activeJerk > IMPACT_HARD_GS * 4) {
+                                                    if (activeJerk > hardGs * 4) {
                                                         badge.className = "badge badge-red";    badge.innerText = "HEEL SLAM ⚠";
                                                     } else {
                                                         badge.className = "badge badge-green";  badge.innerText = "HEEL STRIKE ✓";
                                                     }
                                                 } else if (activeTheta < -6) {
-                                                    if (activeJerk > IMPACT_HARD_GS * 4) {
+                                                    if (activeJerk > hardGs * 4) {
                                                         badge.className = "badge badge-red";    badge.innerText = "TOE JAM ⚠";
                                                     } else {
                                                         badge.className = "badge badge-green";  badge.innerText = "TOE-FIRST ✓";
                                                     }
                                                 } else {
                                                     // Ambiguous zone: quality only (flat steps). Internal values are 4× g/s (see IMPACT_HARD_GS)
-                                                    if (activeJerk > IMPACT_HARD_GS * 4) {
+                                                    if (activeJerk > hardGs * 4) {
                                                         badge.className = "badge badge-red";    badge.innerText = "HARD IMPACT ⚠";
                                                     } else if (activeJerk > IMPACT_MODERATE_GS * 4) {
                                                         badge.className = "badge badge-yellow"; badge.innerText = "MODERATE";
@@ -1544,7 +1520,7 @@
 
 
                         logNote('STEP ' + activeFoot + ' θ=' + activeTheta + '° ' + Math.round(activeJerk / 4) + 'g/s (' + activeLanding.kind + ')');
-                        if (activeJerk > IMPACT_HARD_GS * 4) {  // the one hard-landing tone (SLAM / JAM / HARD IMPACT)
+                        if (activeJerk > hardGs * 4) {  // the one hard-landing tone (SLAM / JAM / HARD IMPACT)
                             playImpactClick(500);
                             logNote(audioEnabled && audioCtx ? 'TONE' : 'TONE(audio off)');
                             lateHard = null;
@@ -1691,7 +1667,7 @@
                     if (lateHard) {
                         const jLate = lateHard.foot === "L" ? footL.jerk : footR.jerk;  // g/s
                         if (now > lateHard.until) lateHard = null;
-                        else if (jLate > IMPACT_HARD_GS) {
+                        else if (jLate > (lateHard.theta >= 6 ? IMPACT_HARD_GS : IMPACT_HARD_TOE_GS)) {
                             const badge = document.getElementById('strikeBadge');
                             if (badge) {
                                 badge.className = "badge badge-red"; badge.style.cssText = "";

@@ -712,8 +712,8 @@
 
         // Lockout + alternation guard: L→L without R in between is a settling jolt, not a step. Only while
         // the other foot sends (else every step would be "same foot twice" and the badges would freeze
-        // after the first one), and not after a pause (ALT_PAUSE_MS). Same guard as solo.html, which
-        // also has a 130 ms lockout across both feet.
+        // after the first one), and not after a pause (ALT_PAUSE_MS). solo.html also has a 130 ms
+        // lockout across both feet and lets a clear contact of the same foot pass (ALT_REAL_DEG).
         let lockMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
         if (detFoot === "L") {
             if (stepAt - lastStepTimeLeft < lockMs) detFoot = null;
@@ -790,7 +790,7 @@
                 let hse0 = document.getElementById('p-hipSettleBadge');
                 if (hse0) { hse0.className='p-badge'; hse0.style.cssText='background:#1e272e;color:#8b949e;'; hse0.innerText='MEASURING...'; }
             }
-            // Landing jerk, same scale and thresholds as solo.html (internal = 4 × g/s, see IMPACT_HARD_GS)
+            // Landing jerk, same scale as solo.html (internal = 4 × g/s, see IMPACT_HARD_GS); one hard limit for all zones
             let activeJerk_p = landing.jerk * 4;
             const jerkThr    = IMPACT_HARD_GS * 4;
             const jerkThrMod = IMPACT_MODERATE_GS * 4;

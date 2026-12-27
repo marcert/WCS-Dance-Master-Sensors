@@ -130,7 +130,7 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 
 | Badge | Gate condition | Behaviour when gated |
 | :--- | :--- | :--- |
-| **Step jerk** (SLAM/JAM/HARD) | — (off for now) | No gate. The partner view uses the solo thresholds (400 internal = 100 g/s). The earlier gate (threshold ×1.8 above 2 kg, base 34 g/s) can come back if hardware tests show force-induced false alarms. |
+| **Step jerk** (SLAM/JAM/HARD) | — (off for now) | No gate. The partner view uses one limit of 100 g/s (400 internal) for all landings; the solo view allows 140 g/s for toes-first and flat landings. The earlier gate (threshold ×1.8 above 2 kg, base 34 g/s) can come back if hardware tests show force-induced false alarms. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (red) downgraded to `SLIGHT SWAY` (yellow) |
 | **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Forced to `DELAYED ✓` regardless of the measured ratio |
 

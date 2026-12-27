@@ -393,8 +393,11 @@ Object.assign(FootLandingDetector, {
 
 // Landing jerk (g/s, the landing's FootSensor jerk) for the strike badges and the one hard-landing tone.
 // Normal landings measured 2026-12-11: heel first 10–30 g/s, toes first 10–40 g/s; the push-off jolt (no
-// longer taken for a landing) up to 66 g/s. HARD is a first estimate for a deliberate slam — calibrate
-// with the g/s value the solo page shows after a slam. Slams measured 2026-12-12: heel first 109–152 g/s
-// at the contact (or 138 g/s at the forefoot slap after a soft heel contact), slammed back steps 133–346 g/s.
-const IMPACT_HARD_GS     = 100;  // HEEL SLAM / TOE JAM / HARD IMPACT + 500 Hz tone
+// longer taken for a landing) up to 66 g/s. Highest jolt up to 400 ms after the contact, measured 2026-12-27:
+// heel first normal 11–78, slammed 84–221 g/s; back steps normal 13–114, slammed 202–433 g/s; steps forward onto
+// the ball 40–134 g/s. So toes-first and flat steps get their own, higher limit (solo page).
+// Slams measured 2026-12-12: heel first 109–152 g/s at the contact (or 138 g/s at the forefoot slap after a soft
+// heel contact), slammed back steps 133–346 g/s.
+const IMPACT_HARD_GS     = 100;  // HEEL SLAM + 500 Hz tone; on the partner page also TOE JAM / HARD IMPACT
+const IMPACT_HARD_TOE_GS = 140;  // solo page: TOE JAM / HARD IMPACT + 500 Hz tone
 const IMPACT_MODERATE_GS = 55;   // flat step: MODERATE

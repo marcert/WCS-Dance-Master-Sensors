@@ -120,31 +120,32 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
    The strike badge evaluates *how* the foot landed, independent of direction. This is useful for both forward and backward steps: `SOFT ✓` at θ ≈ 0° indicates a controlled backward flat step; `HARD IMPACT ⚠` at θ ≈ 0° means the dancer fell onto the foot.
 
    Jerk thresholds (same scaling as the Impact Jerk display value ÷ 4):
-   - **HARD:** J > 100 g/s (internal > 400)
-   - **MODERATE:** 55 g/s < J ≤ 100 g/s (internal 220–400)
-   - **SOFT:** J ≤ 55 g/s (internal ≤ 220)
+   - **HARD, heel first** (θ ≥ +6°): J > 100 g/s (internal > 400)
+   - **HARD, toes first or flat** (θ < +6°): J > 140 g/s (internal > 560)
+   - **MODERATE** (flat only): 55 g/s < J ≤ 140 g/s (internal 220–560)
+   - **SOFT** (flat only): J ≤ 55 g/s (internal ≤ 220)
 
-   The constants are `IMPACT_HARD_GS` and `IMPACT_MODERATE_GS` in `common.js`. **100 g/s is a provisional value** for a deliberate slam — calibrate against your own recordings.
+   The constants are `IMPACT_HARD_GS`, `IMPACT_HARD_TOE_GS` and `IMPACT_MODERATE_GS` in `common.js`. Toes-first and flat landings have a higher limit because they reach higher values than heel landings even when danced normally (the ball lands first, then the heel drops). **Both limits are provisional** — calibrate against your own recordings.
 
    | θ zone | Jerk | Badge | Meaning |
    | :---: | :---: | :--- | :--- |
    | ≥ +6° (heel) | ≤ 100 g/s | `HEEL STRIKE ✓` (Green) | Clean heel-first landing — correct forward technique |
    | ≥ +6° (heel) | > 100 g/s | `HEEL SLAM ⚠` (Red) | Heel contact but impact too abrupt — absorb with knee/ankle |
-   | < −6° (toe) | ≤ 100 g/s | `TOE-FIRST ✓` (Green) | Controlled toe-first landing — correct for deep backward steps or ball-steps |
-   | < −6° (toe) | > 100 g/s | `TOE JAM ⚠` (Red) | Toe contact too hard |
+   | < −6° (toe) | ≤ 140 g/s | `TOE-FIRST ✓` (Green) | Controlled toe-first landing — correct for deep backward steps or ball-steps |
+   | < −6° (toe) | > 140 g/s | `TOE JAM ⚠` (Red) | Toe contact too hard |
    | −6° to +5° (ambiguous) | ≤ 55 g/s | `SOFT ✓` (Green) | Controlled landing — good quality regardless of direction |
-   | −6° to +5° (ambiguous) | 55–100 g/s | `MODERATE` (Yellow) | Acceptable; reduce impact |
-   | −6° to +5° (ambiguous) | > 100 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 500 Hz click |
+   | −6° to +5° (ambiguous) | 55–140 g/s | `MODERATE` (Yellow) | Acceptable; reduce impact |
+   | −6° to +5° (ambiguous) | > 140 g/s | `HARD IMPACT ⚠` (Red) | Fell onto foot — triggers 500 Hz click |
 
    * **BRUSH+HEEL reclassification (200 ms window):** if a landing in the ambiguous zone is followed within 200 ms by a second aZ > 1.05 g peak with accelAngle > 8° on the same foot, the badge upgrades to `BRUSH+HEEL` (green) and the direction badge shows ➡ FWD.
-   * **Late hard contact (400 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds 100 g/s within 400 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once.
+   * **Late hard contact (400 ms window):** a soft first contact can be followed by a hard second one — the forefoot slapping down after the heel, or the heel dropping after the toes. That jolt often comes after the step was confirmed. If the landed foot's jerk exceeds the hard limit of the step's θ zone (heel 100 g/s, toes or flat 140 g/s) within 400 ms after the contact, the badge upgrades to `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (by the step's θ zone), the jerk value shows the late jolt and the 500 Hz click plays once.
 
 ---
 
-### C. Terminal Stance & Power Push Propulsion
-West Coast Swing propulsion requires an active toe push-off (*Windlass Mechanism*) from the trailing leg at the end of the stance phase. The optimal plantarflexion angular velocity depends on movement direction — forward propulsion demands more drive than the subtler redistribution at an anchor or backward walk.
+### C. Terminal Stance & Push-Off
+West Coast Swing propulsion requires an active toe push-off (*Windlass Mechanism*) from the trailing leg at the end of the stance phase. The badge shows whether the trailing foot pushes off at all, not how strongly.
 
-> **The Windlass Mechanism** (Hicks, 1954): As the toes dorsiflex at push-off, the plantar fascia — which wraps under the metatarsal heads — tightens like a rope on a windlass drum. This elevates the medial arch and stiffens the foot into a rigid lever, converting it from a flexible shock absorber into an efficient propulsive structure. In WCS, a `🚀 POWER PUSH` badge confirms the mechanism has loaded: sufficient $-\omega_\text{pitch}$ angular velocity indicates the forefoot rocker has completed and toe-off has generated real propulsive force.
+> **The Windlass Mechanism** (Hicks, 1954): As the toes dorsiflex at push-off, the plantar fascia — which wraps under the metatarsal heads — tightens like a rope on a windlass drum. This elevates the medial arch and stiffens the foot into a rigid lever, converting it from a flexible shock absorber into an efficient propulsive structure. In WCS, a `↗ PUSH` badge shows that the heel rises and the foot rolls over the forefoot, the movement that loads this mechanism. It does not measure the propulsive force.
 >
 > **Reference:** Hicks, J.H. (1954). The mechanics of the foot. *Journal of Anatomy*, 87(4), 345–357. Free overview: [Wikipedia — Windlass mechanism of the foot](https://en.wikipedia.org/wiki/Windlass_mechanism_of_the_foot).
 
@@ -152,20 +153,20 @@ West Coast Swing propulsion requires an active toe push-off (*Windlass Mechanism
   * **Instantaneous peak:** $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ AND $aY < -0.15g$ — catches short explosive pushes.
   * **Energy integral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\ dt$ while $aY < -0.15g$, accumulated since last landing, reset at each step trigger — catches sustained lower-amplitude drives that the peak detector alone would miss.
   
-  $aY$ is in the foot-flat frame (§2B, + = toward the toes). $aY < -0.15g$ means the foot is pitched about 9° or more toes-down, i.e. the heel is raised: the gate counts rotation only while the heel is up (heel rise and push-off), not while the foot is flat. The final push level is the maximum of both signals — either a high peak *or* a sufficient integral qualifies as POWER PUSH.
+  $aY$ is in the foot-flat frame (§2B, + = toward the toes). $aY < -0.15g$ means the foot is pitched about 9° or more toes-down, i.e. the heel is raised: the gate counts rotation only while the heel is up (heel rise and push-off), not while the foot is flat. Either signal is enough for `↗ PUSH`.
 
-* **Graded Feedback (holds 400 ms) — direction-dependent optimal thresholds:**
+* **Feedback (holds 400 ms):**
 
-| Trailing foot last step | Peak $-\omega_{\text{pitch}}$ | Integral $\Phi_{\text{push}}$ | Badge | Meaning |
-| :---: | :---: | :---: | :---: | :--- |
-| BACKWARD (→ forward walk) | $\ge 200^\circ/\text{s}$ | $\ge 20°$ | `🚀 POWER PUSH` (Green) | Strong forward propulsion — target for walks and passes |
-| FORWARD (→ anchor / backward walk) | $\ge 160^\circ/\text{s}$ | $\ge 16°$ | `🚀 POWER PUSH` (Green) | Sufficient redistribution — lower drive expected at anchor |
-| Either direction | peak $120\text{–}199^\circ/\text{s}$ OR integral $\ge 12°$ | | `↗ PUSH` (Yellow) | Push-off detected but below directional optimum |
-| Either direction | peak $< 120^\circ/\text{s}$ AND integral $< 12°$ | | `— PUSH-OFF` (Grey) | No significant push-off detected |
+| Peak $-\omega_{\text{pitch}}$ | Integral $\Phi_{\text{push}}$ | Badge | Meaning |
+| :---: | :---: | :---: | :--- |
+| $\ge 120^\circ/\text{s}$ | or $\ge 12°$ | `↗ PUSH` (Green) | Push-off detected |
+| $< 120^\circ/\text{s}$ | and $< 12°$ | `— PUSH-OFF` (Grey) | No significant push-off detected |
 
-> **Tempo-adaptive scaling:** All peak thresholds (120/160/200 °/s at reference tempo) scale with step interval: `scaleFactor = 500 / max(400, stepDurationMs)`. At slow tempo (700 ms/step, scaleFactor ≈ 0.71) the thresholds drop to ≈86/114/142 °/s; at fast tempo (400 ms/step, scaleFactor = 1.25) they rise to ≈150/200/250 °/s. The integral thresholds (12°/16°/20°) represent total angular displacement and are tempo-independent.
+> **Tempo-adaptive scaling:** The peak threshold (120 °/s at reference tempo) scales with step interval: `scaleFactor = 500 / max(400, stepDurationMs)`. At slow tempo (700 ms/step, scaleFactor ≈ 0.71) it drops to ≈86 °/s; at fast tempo (400 ms/step, scaleFactor = 1.25) it rises to 150 °/s. The integral threshold (12°) is a total rotation and does not depend on tempo.
 
-> **Note:** The $-\omega_{\text{pitch}}$ values are foot-segment angular velocities, not anatomical ankle-joint velocities. Literature values (~250°/s) are for barefoot/athletic gait; 200°/s and 160°/s are performance thresholds calibrated for dance shoes on studio floors. The integral thresholds (12°/16°/20°) approximate 100 ms of sustained push at the corresponding peak velocities.
+> **Why only one level:** Earlier versions had a second level, `POWER PUSH`, above 160–200 °/s. The pitch rate of the foot mainly follows the walking tempo, not the strength of the push, so a threshold on it cannot tell a strong push-off from a normal one. The level can come back with a better signal.
+
+> **Note:** The $-\omega_{\text{pitch}}$ values are foot-segment angular velocities, not anatomical ankle-joint velocities.
 
 ---
 
@@ -179,8 +180,8 @@ $J_{\text{impact}}$ is the largest $J$ from 50 ms before the landing to its conf
 > **Unit note:** This $J$ is in $g/\text{s}$, not in $N/\text{s}$ or $\text{BW/s}$ as used in ground-reaction-force literature. The thresholds below are device- and algorithm-specific heuristics, not direct equivalents of GRF loading rate studies.
 
 * **Soft Cushioning ($\le 55\text{ g/s}$):** Good joint absorption (`SOFT ✓`).
-* **Moderate Impact ($55\text{ to }100\text{ g/s}$):** Elevated but normal step impact (`MODERATE`).
-* **Harsh Stomping ($> 100\text{ g/s}$):** Excessive shock transmitted to joints (`HARD IMPACT ⚠`); triggers a 500 Hz low-frequency impact click. (Internal scale: badge boundaries are 220 and 400 raw units = 55 and 100 g/s displayed after the ÷4 scaling.)
+* **Moderate Impact ($55\text{ to }140\text{ g/s}$):** Elevated but normal impact of a flat step (`MODERATE`).
+* **Harsh Stomping (heel first $> 100\text{ g/s}$, toes first or flat $> 140\text{ g/s}$):** Excessive shock transmitted to joints (`HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠`); triggers a 500 Hz low-frequency impact click. (Internal scale: badge boundaries are 220, 400 and 560 raw units = 55, 100 and 140 g/s displayed after the ÷4 scaling.)
 
 ---
 
@@ -237,18 +238,16 @@ The **👤 LEADER / 💃 FOLLOWER** toggle (persisted in localStorage) adjusts t
 |---|---|---|
 | DELAY RAMP forward — DELAYED ✓ | 12–38 % | 6–30 % |
 | DELAY RAMP backward — DELAYED ✓ | 18–50 % | 10–40 % |
-| Push-Off forward (POWER PUSH) | ≥ 200 °/s peak OR ≥ 20° integral | ≥ 160 °/s peak OR ≥ 16° integral |
-| Push-Off backward (POWER PUSH) | ≥ 160 °/s peak OR ≥ 16° integral | ≥ 130 °/s peak OR ≥ 13° integral |
 | ASI — SYMMETRIC | ≤ 15 % | ≤ 25 % |
 | ASI — MINOR ASYM | ≤ 35 % | ≤ 40 % |
 
 **Calibration display (Follower mode only):**
 In Follower mode, two additional raw values become visible to support algorithm validation:
 - **Direction badge:** appends the measured foot angle θ at impact (e.g. `⬅ BWD −4°`, `— +2°`). This enables validation of whether the ±6° zone boundary needs adjustment for follower backward steps.
-- **Push-Off badge:** appends the peak angular velocity of the pushing foot (e.g. `↗ PUSH 148 °/s`). This enables validation of the 160 °/s / 130 °/s follower push thresholds.
+- **Push-Off badge:** appends the peak angular velocity of the pushing foot (e.g. `↗ PUSH 148 °/s`). The detection threshold is the same as in Leader mode.
 Both values are hidden in Leader mode to keep the UI clean during normal training use.
 
-**Status:** DELAY RAMP and ASI thresholds validated (Gemini video analysis, Sep 2026). Push-Off °/s thresholds and θ zone boundaries for follower backward steps are pending validation with dedicated follower video material.
+**Status:** DELAY RAMP and ASI thresholds validated (Gemini video analysis, Sep 2026). θ zone boundaries for follower backward steps are pending validation with dedicated follower video material.
 
 ---
 
@@ -311,16 +310,14 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | :--- | :--- | :--- | :--- |
 | **Heel zone — clean** | θ ≥ +6°, Jerk ≤ 100 g/s | `HEEL STRIKE ✓` (Green) | None |
 | **Heel zone — slam** | θ ≥ +6°, Jerk > 100 g/s | `HEEL SLAM ⚠` (Red) | 500 Hz Click |
-| **Toe zone — clean** | θ < −6°, Jerk ≤ 100 g/s | `TOE-FIRST ✓` (Green) | None |
-| **Toe zone — jam** | θ < −6°, Jerk > 100 g/s | `TOE JAM ⚠` (Red) | 500 Hz Click |
+| **Toe zone — clean** | θ < −6°, Jerk ≤ 140 g/s | `TOE-FIRST ✓` (Green) | None |
+| **Toe zone — jam** | θ < −6°, Jerk > 140 g/s | `TOE JAM ⚠` (Red) | 500 Hz Click |
 | **Ambiguous zone — soft** | −6° ≤ θ < +6°, Jerk ≤ 55 g/s | `SOFT ✓` (Green) | None |
-| **Ambiguous zone — moderate** | −6° ≤ θ < +6°, 55 < Jerk ≤ 100 g/s | `MODERATE` (Yellow) | None |
-| **Ambiguous zone — hard** | −6° ≤ θ < +6°, Jerk > 100 g/s | `HARD IMPACT ⚠` (Red) | 500 Hz Click |
+| **Ambiguous zone — moderate** | −6° ≤ θ < +6°, 55 < Jerk ≤ 140 g/s | `MODERATE` (Yellow) | None |
+| **Ambiguous zone — hard** | −6° ≤ θ < +6°, Jerk > 140 g/s | `HARD IMPACT ⚠` (Red) | 500 Hz Click |
 | **Brush+Heel reclassification** | Ambiguous landing + second aZ > 1.05g, accelAngle > 8° within 200 ms | `BRUSH+HEEL` (Green) — upgrades from any ambiguous badge | None |
-| **Trailing Foot Push-off (forward, optimal)**| BACKWARD last step + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ AND $aY < -0.15g$ | `🚀 POWER PUSH` (Green) — real-time, holds 400 ms | None |
-| **Trailing Foot Push-off (backward/anchor, optimal)**| FORWARD last step + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ AND $aY < -0.15g$ | `🚀 POWER PUSH` (Green) — real-time, holds 400 ms | None |
-| **Trailing Foot Push-off (weak)** | Either direction, $120\text{–}159/199^\circ/\text{s}$ AND $aY < -0.15g$ | `↗ PUSH` (Yellow) — real-time, holds 400 ms | None |
-| **Impact Jerk ($J_{\text{impact}}$)** | $> 100\text{ g/s}$ | Flash Card Boundary | 500 Hz Low Impact Click (80 ms) |
+| **Trailing Foot Push-off** | $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ (scaled by tempo) or rotation $\ge 12°$, while $aY < -0.15g$ | `↗ PUSH` (Green) — real-time, holds 400 ms | None |
+| **Impact Jerk ($J_{\text{impact}}$)** | heel $> 100\text{ g/s}$, toes or flat $> 140\text{ g/s}$ | Flash Card Boundary | 500 Hz Low Impact Click (80 ms) |
 | **Double Stance Ratio** | 15 % to sluggishThr | `OPTIMAL ROLL` (Green) | None |
 | **Double Stance Hectic** | < 15% | `HECTIC` (Yellow) | None |
 | **Double Stance Sluggish**| $> \text{sluggishThr}$ (60–80 %, tempo-adaptive) | `SLUGGISH` (Yellow) | None |
@@ -469,7 +466,7 @@ To prevent false secondary step triggers caused by micro-taps, foot unweighting,
 2. **Per-Foot Cadence-Adaptive Lockout & Alternation Guard:**
    * **The Lockout Concept:** The system maintains independent last-step timestamps for each leg (`lastStepTimeLeft` and `lastStepTimeRight`). Whenever a landing is reported for a leg, the state machine checks if the time elapsed since the previous step *on that specific leg* is less than the dynamic lockout window. All these times are landing times, not the times the landings were reported.
    * **Cadence-Adaptive Window:** The lockout scales with the current step period: $t_{\text{lockout}} = \text{clamp}(t_{\text{step}} \times 0.55,\ 180\text{ ms},\ 320\text{ ms})$. At 120 BPM ($t_{\text{step}} = 500\text{ ms}$) this yields 275 ms; at 160 BPM (375 ms) → 206 ms; at 200 BPM (300 ms) → 180 ms (floor). This prevents both ghost triggers at slow tempos and missed steps at high tempos.
-   * **Alternation Guard:** Steps must alternate (`Left -> Right -> Left`). If the same foot fires twice without the opposite foot making contact in between, it is discarded as a liftoff re-detection or vibration ghost. This applies only while **both** feet send data: with one foot offline, every landing of the other foot would count as "same foot twice" and the badges would freeze after the first step. After a pause of at least 1.5 s since the last step the same foot may step again: the other foot only shifted its weight without a step that could be detected (e.g. standing, then stepping back with the foot that closed last). The page then counts each landing of the foot that is still connected and shows `⚠ NO DATA: LEFT FOOT — steps from one foot only` (or `RIGHT`) at the bottom once a foot has sent nothing for 1 s.
+   * **Alternation Guard:** Steps must alternate (`Left -> Right -> Left`). If the same foot fires twice without the opposite foot making contact in between, it is discarded as a liftoff re-detection or vibration ghost. This applies only while **both** feet send data: with one foot offline, every landing of the other foot would count as "same foot twice" and the badges would freeze after the first step. After a pause of at least 1.5 s since the last step the same foot may step again: the other foot only shifted its weight without a step that could be detected (e.g. a weight shift while standing, or a tap without weight followed by a step with the same foot). Within the pause, a clear contact of the same foot also counts: an impact with the foot tilted by at least 15°, at least 600 ms after the last step. Then the step of the other foot in between was real but too small to be detected (e.g. the "&" of a triple step), while settling jolts come with a flat foot. The partner view does not have this second exception yet. The page then counts each landing of the foot that is still connected and shows `⚠ NO DATA: LEFT FOOT — steps from one foot only` (or `RIGHT`) at the bottom once a foot has sent nothing for 1 s.
    * **Global 130 ms Cross-Foot Lockout:** Any step trigger — regardless of which foot — is rejected if it arrives within 130 ms of the last confirmed step. This cross-foot guard catches a false landing on the other foot right after a real step (e.g. the jolt of the real landing felt by the standing foot): the per-foot lockout on the opposite foot is stale (its last-step time is old) and would not block it. `lastStepTimestamp` is updated on every confirmed step and shared across both feet.
 
 ---

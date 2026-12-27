@@ -98,10 +98,9 @@ The **👤 LEADER** button (blue) in the top bar switches to **💃 FOLLOWER** m
 | What is adjusted | What changes in Follower mode |
 |---|---|
 | **Weight transfer timing** (DELAY) | The expected window shifts earlier — followers react to the lead, so weight transfer is naturally faster |
-| **Push-Off** | A more compact push-off is expected than for the leader role |
 | **Side symmetry** (ASI, left vs. right) | More tolerance — the connection side makes followers structurally slightly more asymmetric |
 
-**Calibration display:** In Follower mode, the Direction badge shows the measured foot angle (e.g. `⬅ BWD −4°`) and the Push-Off badge shows a strength value (e.g. `↗ PUSH 148°/s`). These values are hidden in Leader mode to keep the UI clean.
+**Calibration display:** In Follower mode, the Direction badge shows the measured foot angle (e.g. `⬅ BWD −4°`) and the Push-Off badge shows how fast the foot turns (e.g. `↗ PUSH 148°/s`). These values are hidden in Leader mode to keep the UI clean.
 
 ---
 
@@ -116,7 +115,7 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 | **Direction badge** | ➡ FWD (foot angle +6° or more, or a step onto the ball after pushing off), ⬅ BWD (below −6°), or — when the angle is in the ambiguous zone |
 | **Strike badge** (large coloured label) | Classification of that landing — see tables below |
 | **ROLL badge** | Foot roll quality — how the forefoot lowers after heel contact (all levels) — [see section below](#roll-badge-all-levels) |
-| **PUSH-OFF badge** | Push-off power of your trailing foot (Beginner: hidden) |
+| **PUSH-OFF badge** | Whether your trailing foot pushes off (Beginner: hidden) |
 | **LOADING badge** | How smoothly (gradient) weight loaded onto the landing foot — [see section below](#loading-badge-adv-only) (Advanced only) |
 | **DELAY badge** | How quickly weight committed relative to the beat tempo — [see section below](#delay-badge-int--adv) (Intermediate + Advanced) |
 | **ANKLE ROLL badge** | Ankle shock absorption at landing (Advanced only) |
@@ -214,8 +213,7 @@ These badges appear in the lower badge row of the Step Card and update after eac
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
-| `🚀 POWER PUSH` ✅ | Strong push-off from the trailing foot — optimal for both forward propulsion and anchor redistribution | Maintain — the system adjusts its target automatically: higher threshold for forward walks, lower for anchors and backward steps |
-| `↗ PUSH` ⚠️ | Push-off detected but below the directional target | Drive more actively through the ball of the trailing foot; think "push the floor away" |
+| `↗ PUSH` ✅ | Push-off from the trailing foot detected (yes/no, not how strong) | Maintain — keep driving through the ball of the trailing foot; think "push the floor away" |
 | `— PUSH-OFF` | No significant push-off detected | Trailing leg is passive. Actively extend the ankle at the end of each walk |
 
 ### Loading badge (ADV only)
@@ -513,7 +511,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 1. Forward walks → aim for consistent `HEEL STRIKE ✓`. Check the ROLL badge: `CLEAN ROLL ✓` means you are controlling the front of your foot all the way down.
 2. Backward walks → aim for `TOE-FIRST ✓`. A — direction badge on a backward step means the foot is landing too flat — the heel is dropping before the toe.
-3. Watch the **POWER PUSH badge**: is your trailing leg passive?
+3. Watch the **PUSH-OFF badge**: is your trailing leg passive?
 4. Introduce the **Double Stance card**: work toward `OPTIMAL ROLL` during triple steps.
 5. Watch the new **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 

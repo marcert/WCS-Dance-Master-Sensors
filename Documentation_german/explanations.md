@@ -130,7 +130,7 @@ Das Partner-Dashboard liest die Live-Verbindungskraft (`currentW`, Gramm) im Mom
 
 | Badge | Gate-Bedingung | Verhalten bei aktivem Gate |
 | :--- | :--- | :--- |
-| **Schritt-Jerk** (SLAM/JAM/HARD) | — (vorerst aus) | Kein Gate. Die Partner-Ansicht nutzt die Solo-Schwellen (400 intern = 100 g/s). Das frühere Gate (Schwelle ×1,8 über 2 kg, Basis 34 g/s) kann zurückkommen, falls Hardware-Tests kraftbedingte Falschalarme zeigen. |
+| **Schritt-Jerk** (SLAM/JAM/HARD) | — (vorerst aus) | Kein Gate. Die Partner-Ansicht nutzt eine Grenze von 100 g/s (400 intern) für alle Landungen; die Solo-Ansicht erlaubt bei Zehen- und flachen Landungen 140 g/s. Das frühere Gate (Schwelle ×1,8 über 2 kg, Basis 34 g/s) kann zurückkommen, falls Hardware-Tests kraftbedingte Falschalarme zeigen. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (rot) herabgestuft auf `SLIGHT SWAY` (gelb) |
 | **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Unabhängig vom gemessenen Verhältnis auf `DELAYED ✓` gesetzt |
 

@@ -121,32 +121,33 @@ Im WCS sind bei **Vorwärtsschritten** alle drei Rocker vorhanden: Fersenaufsatz
    Das Strike-Badge bewertet *wie* der Fuß gelandet ist, unabhängig von der Richtung. Dies ist für Vorwärts- und Rückwärtsschritte gleichermaßen nützlich: `SOFT ✓` bei θ ≈ 0° zeigt einen kontrollierten Rückwärtsschritt an; `HARD IMPACT ⚠` bei θ ≈ 0° bedeutet, dass der Tänzer auf den Fuß gefallen ist.
 
    Jerk-Schwellenwerte:
-   - **HART:** J > 100 g/s (intern > 400)
-   - **MODERAT:** 55 g/s < J ≤ 100 g/s (intern 220–400)
-   - **WEICH:** J ≤ 55 g/s (intern ≤ 220)
+   - **HART, Ferse zuerst** (θ ≥ +6°): J > 100 g/s (intern > 400)
+   - **HART, Zehen zuerst oder flach** (θ < +6°): J > 140 g/s (intern > 560)
+   - **MODERAT** (nur flach): 55 g/s < J ≤ 140 g/s (intern 220–560)
+   - **WEICH** (nur flach): J ≤ 55 g/s (intern ≤ 220)
 
-   Die Konstanten heißen `IMPACT_HARD_GS` und `IMPACT_MODERATE_GS` (in `common.js`). **100 g/s ist ein vorläufiger Wert** für einen bewussten Slam — anhand eigener Aufnahmen kalibrieren.
+   Die Konstanten heißen `IMPACT_HARD_GS`, `IMPACT_HARD_TOE_GS` und `IMPACT_MODERATE_GS` (in `common.js`). Für Landungen auf Zehen oder flachem Fuß gilt eine höhere Grenze, weil sie auch normal getanzt höhere Werte erreichen als Fersenlandungen (erst landet der Ballen, dann fällt die Ferse). **Beide Grenzen sind vorläufig** — anhand eigener Aufnahmen kalibrieren.
 
    | θ-Zone | Jerk | Badge | Bedeutung |
    | :---: | :---: | :--- | :--- |
    | ≥ +6° (Ferse) | ≤ 100 g/s | `HEEL STRIKE ✓` (Grün) | Saubere Fersenlandung — korrekte Vorwärtstechnik |
    | ≥ +6° (Ferse) | > 100 g/s | `HEEL SLAM ⚠` (Rot) | Fersenkontakt, aber zu abrupt — mit Knie/Knöchel abfedern |
-   | < −6° (Zehe) | ≤ 100 g/s | `TOE-FIRST ✓` (Grün) | Kontrollierter Zehenerstkontakt — korrekt für tiefe Rückwärtsschritte oder Ball-Steps |
-   | < −6° (Zehe) | > 100 g/s | `TOE JAM ⚠` (Rot) | Zehenkontakt zu hart |
+   | < −6° (Zehe) | ≤ 140 g/s | `TOE-FIRST ✓` (Grün) | Kontrollierter Zehenerstkontakt — korrekt für tiefe Rückwärtsschritte oder Ball-Steps |
+   | < −6° (Zehe) | > 140 g/s | `TOE JAM ⚠` (Rot) | Zehenkontakt zu hart |
    | −6° bis +5° (mehrdeutig) | ≤ 55 g/s | `SOFT ✓` (Grün) | Kontrollierte Landung — gute Qualität unabhängig von der Richtung |
-   | −6° bis +5° (mehrdeutig) | 55–100 g/s | `MODERATE` (Gelb) | Akzeptabel; Aufprall reduzieren |
-   | −6° bis +5° (mehrdeutig) | > 100 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 500-Hz-Klick aus |
+   | −6° bis +5° (mehrdeutig) | 55–140 g/s | `MODERATE` (Gelb) | Akzeptabel; Aufprall reduzieren |
+   | −6° bis +5° (mehrdeutig) | > 140 g/s | `HARD IMPACT ⚠` (Rot) | Auf den Fuß gefallen — löst 500-Hz-Klick aus |
 
    * **BRUSH+HEEL-Neuklassifikation (200-ms-Fenster):** Wenn eine Landung in der mehrdeutigen Zone innerhalb von 200 ms von einem zweiten aZ > 1,05 g-Peak mit accelAngle > 8° am gleichen Fuß gefolgt wird, wird das Badge zu `BRUSH+HEEL` (grün) aufgewertet und das Richtungs-Badge zeigt ➡ FWD.
-   * **Später harter Kontakt (400-ms-Fenster):** Auf einen weichen ersten Kontakt kann ein harter zweiter folgen — der Vorfuß klatscht nach der Ferse auf, oder die Ferse fällt nach den Zehen. Dieser Stoß kommt oft erst, nachdem der Schritt bestätigt ist. Übersteigt der Jerk des gelandeten Fußes innerhalb von 400 ms nach dem Kontakt 100 g/s, wird das Badge zu `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (nach der θ-Zone des Schritts) hochgestuft, der Jerk-Wert zeigt den späten Stoß und der 500-Hz-Klick ertönt einmal.
+   * **Später harter Kontakt (400-ms-Fenster):** Auf einen weichen ersten Kontakt kann ein harter zweiter folgen — der Vorfuß klatscht nach der Ferse auf, oder die Ferse fällt nach den Zehen. Dieser Stoß kommt oft erst, nachdem der Schritt bestätigt ist. Übersteigt der Jerk des gelandeten Fußes innerhalb von 400 ms nach dem Kontakt die Hart-Grenze der θ-Zone des Schritts (Ferse 100 g/s, Zehen oder flach 140 g/s), wird das Badge zu `HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠` (nach der θ-Zone des Schritts) hochgestuft, der Jerk-Wert zeigt den späten Stoß und der 500-Hz-Klick ertönt einmal.
 
 ---
 
-### C. Terminale Standphase & Power Push-Antrieb
+### C. Terminale Standphase & Abdruck
 
-WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom Standbein am Ende der Standphase. Die optimale Plantarflexions-Winkelgeschwindigkeit hängt von der Bewegungsrichtung ab — Vorwärtsantrieb erfordert mehr Kraft als die subtilere Umverteilung bei einem Anker oder Rückwärtslauf.
+WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom Standbein am Ende der Standphase. Das Badge zeigt, ob sich der hintere Fuß überhaupt abdrückt, nicht wie stark.
 
-> **Der Windlass-Mechanismus** (Hicks, 1954): Beim Zehenabdrücken dorsalflexieren die Zehen, wodurch die Plantarfaszie — die unter den Metatarsalköpfen verläuft — sich wie ein Seil auf einer Winde (engl. *windlass*) strafft. Das hebt das mediale Längsgewölbe an und verwandelt den Fuß von einer flexiblen Stoßdämpferstruktur in einen steifen Hebel für den Vorwärtsantrieb. Im WCS bestätigt ein `🚀 POWER PUSH`-Badge, dass der Mechanismus ausgelöst wurde: die ausreichende $-\omega_\text{pitch}$-Winkelgeschwindigkeit zeigt, dass der Vorfußrocker vollständig abgeschlossen und der Zehenabdruck propulsiv war.
+> **Der Windlass-Mechanismus** (Hicks, 1954): Beim Zehenabdrücken dorsalflexieren die Zehen, wodurch die Plantarfaszie — die unter den Metatarsalköpfen verläuft — sich wie ein Seil auf einer Winde (engl. *windlass*) strafft. Das hebt das mediale Längsgewölbe an und verwandelt den Fuß von einer flexiblen Stoßdämpferstruktur in einen steifen Hebel für den Vorwärtsantrieb. Im WCS zeigt ein `↗ PUSH`-Badge, dass sich die Ferse hebt und der Fuß über den Vorfuß abrollt, also die Bewegung, die diesen Mechanismus spannt. Die Antriebskraft misst es nicht.
 >
 > **Referenz:** Hicks, J.H. (1954). The mechanics of the foot. *Journal of Anatomy*, 87(4), 345–357. Freier Überblick (englisch): [Wikipedia — Windlass mechanism of the foot](https://en.wikipedia.org/wiki/Windlass_mechanism_of_the_foot).
 
@@ -154,20 +155,20 @@ WCS-Antrieb erfordert ein aktives Zehenabdrücken (*Windlass-Mechanismus*) vom S
   * **Momentaner Spitzenwert:** $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ UND $aY < -0.15g$ — erfasst kurze explosive Abstoßbewegungen.
   * **Energieintegral:** $\Phi_{\text{push}} = \int -\omega_{\text{pitch}}\ dt$ während $aY < -0.15g$, akkumuliert seit der letzten Landung, zurückgesetzt bei jedem Schrittauslöser — erfasst anhaltende Antriebe mit geringerer Amplitude, die der Spitzendetektor allein übersehen würde.
 
-  $aY$ ist im Fuß-flach-System (§2B, + = Richtung Zehen). $aY < -0.15g$ heißt, der Fuß ist um etwa 9° oder mehr Zehen-nach-unten geneigt, die Ferse also angehoben: Das Gate zählt Rotation nur, solange die Ferse oben ist (Fersenheben und Abdruck), nicht bei flachem Fuß. Der endgültige Push-Level ist das Maximum beider Signale — entweder ein hoher Spitzenwert *oder* ein ausreichendes Integral qualifiziert als POWER PUSH.
+  $aY$ ist im Fuß-flach-System (§2B, + = Richtung Zehen). $aY < -0.15g$ heißt, der Fuß ist um etwa 9° oder mehr Zehen-nach-unten geneigt, die Ferse also angehoben: Das Gate zählt Rotation nur, solange die Ferse oben ist (Fersenheben und Abdruck), nicht bei flachem Fuß. Eines der beiden Signale genügt für `↗ PUSH`.
 
-* **Abgestufte Rückmeldung (hält 400 ms) — richtungsabhängige optimale Schwellenwerte:**
+* **Rückmeldung (hält 400 ms):**
 
-| Letzter Schritt Standbein | Spitzenwert $-\omega_{\text{pitch}}$ | Integral $\Phi_{\text{push}}$ | Badge | Bedeutung |
-| :---: | :---: | :---: | :---: | :--- |
-| BACKWARD (→ Vorwärtslauf) | $\ge 200^\circ/\text{s}$ | $\ge 20°$ | `🚀 POWER PUSH` (Grün) | Starker Vorwärtsantrieb — Ziel für Läufe und Passes |
-| FORWARD (→ Anker / Rückwärtslauf) | $\ge 160^\circ/\text{s}$ | $\ge 16°$ | `🚀 POWER PUSH` (Grün) | Ausreichende Umverteilung — geringerer Antrieb am Anker erwartet |
-| Beide Richtungen | Spitze $120\text{–}199^\circ/\text{s}$ ODER Integral $\ge 12°$ | | `↗ PUSH` (Gelb) | Abstoß erkannt, aber unter dem Richtungsoptimum |
-| Beide Richtungen | Spitze $< 120^\circ/\text{s}$ UND Integral $< 12°$ | | `— PUSH-OFF` (Grau) | Kein signifikanter Abstoß erkannt |
+| Spitzenwert $-\omega_{\text{pitch}}$ | Integral $\Phi_{\text{push}}$ | Badge | Bedeutung |
+| :---: | :---: | :---: | :--- |
+| $\ge 120^\circ/\text{s}$ | oder $\ge 12°$ | `↗ PUSH` (Grün) | Abdruck erkannt |
+| $< 120^\circ/\text{s}$ | und $< 12°$ | `— PUSH-OFF` (Grau) | Kein nennenswerter Abdruck erkannt |
 
-> **Tempoabhängige Skalierung:** Alle Peak-Schwellenwerte (120/160/200 °/s bei Referenztempo) skalieren mit dem Schrittintervall: `scaleFactor = 500 / max(400, stepDurationMs)`. Bei langsamem Tempo (700 ms/Schritt, scaleFactor ≈ 0,71) fallen die Schwellenwerte auf ≈86/114/142 °/s; bei schnellem Tempo (400 ms/Schritt, scaleFactor = 1,25) steigen sie auf ≈150/200/250 °/s. Die Integralschwellenwerte (12°/16°/20°) messen die gesamte Winkelverschiebung und sind temponeutral.
+> **Tempoabhängige Skalierung:** Der Spitzen-Schwellenwert (120 °/s bei Referenztempo) skaliert mit dem Schrittintervall: `scaleFactor = 500 / max(400, stepDurationMs)`. Bei langsamem Tempo (700 ms/Schritt, scaleFactor ≈ 0,71) fällt er auf ≈86 °/s; bei schnellem Tempo (400 ms/Schritt, scaleFactor = 1,25) steigt er auf 150 °/s. Der Integral-Schwellenwert (12°) ist eine Gesamtdrehung und hängt nicht vom Tempo ab.
 
-> **Hinweis:** Die $-\omega_{\text{pitch}}$-Werte sind Fußsegment-Winkelgeschwindigkeiten, keine anatomischen Sprunggelenk-Winkelgeschwindigkeiten. Literaturwerte (~250°/s) gelten für Barfuß-/Sportgang; 200°/s und 160°/s sind Leistungsschwellenwerte, kalibriert für Tanzschuhe auf Studioparkettböden. Die Integralschwellenwerte (12°/16°/20°) approximieren 100 ms anhaltenden Abstoß bei den entsprechenden Spitzengeschwindigkeiten.
+> **Warum nur eine Stufe:** Frühere Versionen hatten über 160–200 °/s eine zweite Stufe, `POWER PUSH`. Die Drehgeschwindigkeit des Fußes folgt aber vor allem dem Schritttempo, nicht der Stärke des Abdrucks. Eine Schwelle darauf kann einen starken Abdruck nicht von einem normalen unterscheiden. Die Stufe kann mit einem besseren Signal zurückkommen.
+
+> **Hinweis:** Die $-\omega_{\text{pitch}}$-Werte sind Fußsegment-Winkelgeschwindigkeiten, keine anatomischen Sprunggelenk-Winkelgeschwindigkeiten.
 
 ---
 
@@ -182,8 +183,8 @@ $J_{\text{impact}}$ ist das größte $J$ von 50 ms vor der Landung bis zu ihrer 
 > **Einheitenhinweis:** Dieses $J$ ist in $g/\text{s}$, nicht in $N/\text{s}$ oder $\text{BW/s}$ wie in der Bodenreaktionskraft-Literatur. Die folgenden Schwellenwerte sind geräte- und algorithmusspezifische Heuristiken, keine direkten Äquivalente zu GRF-Belastungsratenstudien.
 
 * **Weiche Dämpfung ($\le 55\text{ g/s}$):** Gute Gelenkabsorption (`SOFT ✓`).
-* **Moderater Aufprall ($55\text{ bis }100\text{ g/s}$):** Erhöhter, aber normaler Schrittaufprall (`MODERATE`).
-* **Hartes Stampfen ($> 100\text{ g/s}$):** Übermäßiger Schock auf die Gelenke (`HARD IMPACT ⚠`); löst einen niederfrequenten 500-Hz-Aufprallklick aus. (Interne Skala: Badge-Grenzen bei 220 und 400 Roheinheiten = 55 und 100 g/s angezeigt nach ÷4-Skalierung.)
+* **Moderater Aufprall ($55\text{ bis }140\text{ g/s}$):** Erhöhter, aber normaler Aufprall eines flachen Schritts (`MODERATE`).
+* **Hartes Stampfen (Ferse zuerst $> 100\text{ g/s}$, Zehen zuerst oder flach $> 140\text{ g/s}$):** Übermäßiger Schock auf die Gelenke (`HEEL SLAM ⚠` / `TOE JAM ⚠` / `HARD IMPACT ⚠`); löst einen niederfrequenten 500-Hz-Aufprallklick aus. (Interne Skala: Badge-Grenzen bei 220, 400 und 560 Roheinheiten = 55, 100 und 140 g/s angezeigt nach ÷4-Skalierung.)
 
 ---
 
@@ -241,18 +242,16 @@ Der **👤 LEADER / 💃 FOLLOWER**-Schalter (in localStorage gespeichert) passt
 |---|---|---|
 | DELAY RAMP vorwärts — DELAYED ✓ | 12–38 % | 6–30 % |
 | DELAY RAMP rückwärts — DELAYED ✓ | 18–50 % | 10–40 % |
-| Push-Off vorwärts (POWER PUSH) | ≥ 200 °/s Peak ODER ≥ 20° Integral | ≥ 160 °/s Peak ODER ≥ 16° Integral |
-| Push-Off rückwärts (POWER PUSH) | ≥ 160 °/s Peak ODER ≥ 16° Integral | ≥ 130 °/s Peak ODER ≥ 13° Integral |
 | ASI — SYMMETRISCH | ≤ 15 % | ≤ 25 % |
 | ASI — GERINGE ASYM. | ≤ 35 % | ≤ 40 % |
 
 **Kalibrierungsanzeige (nur Follower-Modus):**
 Im Follower-Modus werden zwei zusätzliche Rohwerte zur Algorithmus-Validierung angezeigt:
 - **Richtungs-Badge:** Zeigt den gemessenen Fußwinkel θ beim Aufprall (z. B. `⬅ BWD −4°`, `— +2°`). Ermöglicht die Validierung der ±6°-Zonengrenze für Follower-Rückwärtsschritte.
-- **Push-Off-Badge:** Zeigt die Spitzen-Winkelgeschwindigkeit des abstoßenden Fußes (z. B. `↗ PUSH 148 °/s`). Ermöglicht die Validierung der 160 °/s / 130 °/s Follower-Push-Schwellen.
+- **Push-Off-Badge:** Zeigt die Spitzen-Winkelgeschwindigkeit des abstoßenden Fußes (z. B. `↗ PUSH 148 °/s`). Die Erkennungsschwelle ist dieselbe wie im Leader-Modus.
 Beide Werte sind im Leader-Modus ausgeblendet.
 
-**Status:** DELAY RAMP- und ASI-Schwellen validiert (Gemini-Videoanalyse, Sep 2026). Push-Off-°/s-Schwellen und θ-Zonengrenzen für Follower-Rückwärtsschritte warten auf Validierung mit dediziertem Follower-Videomaterial.
+**Status:** DELAY RAMP- und ASI-Schwellen validiert (Gemini-Videoanalyse, Sep 2026). θ-Zonengrenzen für Follower-Rückwärtsschritte warten auf Validierung mit dediziertem Follower-Videomaterial.
 
 ---
 
@@ -316,16 +315,14 @@ $$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
 | :--- | :--- | :--- | :--- |
 | **Fersenzone — kontrolliert** | $\theta \ge +6°$, Jerk $\le 100$ g/s | `HEEL STRIKE ✓` (Grün) | Kein |
 | **Fersenzone — abrupt** | $\theta \ge +6°$, Jerk $> 100$ g/s | `HEEL SLAM ⚠` (Rot) | 500-Hz-Klick |
-| **Zehenzone — kontrolliert** | $\theta < -6°$, Jerk $\le 100$ g/s | `TOE-FIRST ✓` (Grün) | Kein |
-| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 100$ g/s | `TOE JAM ⚠` (Rot) | 500-Hz-Klick |
+| **Zehenzone — kontrolliert** | $\theta < -6°$, Jerk $\le 140$ g/s | `TOE-FIRST ✓` (Grün) | Kein |
+| **Zehenzone — abrupt** | $\theta < -6°$, Jerk $> 140$ g/s | `TOE JAM ⚠` (Rot) | 500-Hz-Klick |
 | **Mehrdeutig — weich** | $-6° \le \theta < +6°$, Jerk $\le 55$ g/s | `SOFT ✓` (Grün) | Kein |
-| **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}100$ g/s | `MODERATE` (Gelb) | Kein |
-| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 100$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
+| **Mehrdeutig — moderat** | $-6° \le \theta < +6°$, Jerk $55\text{–}140$ g/s | `MODERATE` (Gelb) | Kein |
+| **Mehrdeutig — hart** | $-6° \le \theta < +6°$, Jerk $> 140$ g/s | `HARD IMPACT ⚠` (Rot) | 500-Hz-Klick |
 | **BRUSH+HEEL-Neuklassifikation** | mehrdeutig → zweites aZ $> 1{,}05\ g$ + accelAngle $> 8°$ innerhalb 200 ms | `BRUSH+HEEL` (Grün) → ➡ FWD | Kein |
-| **Standbein-Abstoß (vorwärts, optimal)** | BACKWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 200^\circ/\text{s}$ UND $aY < -0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
-| **Standbein-Abstoß (rückwärts/Anker, optimal)** | FORWARD letzter Schritt + $-\omega_{\text{pitch}} \ge 160^\circ/\text{s}$ UND $aY < -0.15g$ | `🚀 POWER PUSH` (Grün) — hält 400 ms | Kein |
-| **Standbein-Abstoß (schwach)** | Beide Richtungen, $120\text{–}159/199^\circ/\text{s}$ UND $aY < -0.15g$ | `↗ PUSH` (Gelb) — hält 400 ms | Kein |
-| **Aufprall-Jerk ($J_{\text{impact}}$)** | $> 100\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
+| **Standbein-Abstoß** | $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ (tempoabhängig) oder Drehung $\ge 12°$, solange $aY < -0.15g$ | `↗ PUSH` (Grün) — hält 400 ms | Kein |
+| **Aufprall-Jerk ($J_{\text{impact}}$)** | Ferse $> 100\text{ g/s}$, Zehen oder flach $> 140\text{ g/s}$ | Karten-Rand blinkt | 500-Hz-Aufprallklick (80 ms) |
 | **Doppelstandphase — Optimal** | 15 % bis sluggishThr | `OPTIMAL ROLL` (Grün) | Kein |
 | **Doppelstandphase — Hetzen** | < 15 % | `HECTIC` (Gelb) | Kein |
 | **Doppelstandphase — Träge** | $> \text{sluggishThr}$ (60–80 %, tempoadaptiv) | `SLUGGISH` (Gelb) | Kein |
@@ -539,7 +536,7 @@ Um falsche sekundäre Schrittauslöser durch Mikrotipps, Fußentlastungen oder B
 2. **Pro-Fuß Kadenz-Adaptives Sperrzeitfenster & Alternierungswächter:**
    * **Sperrzeitkonzept:** Das System verwaltet unabhängige Letztschritt-Zeitstempel für jedes Bein (`lastStepTimeLeft` und `lastStepTimeRight`). Wenn eine Landung gemeldet wird, prüft die Zustandsmaschine, ob die seit dem letzten Schritt *an diesem spezifischen Bein* verstrichene Zeit kleiner als das dynamische Sperrzeitfenster ist. Alle diese Zeiten sind Landezeiten, nicht die Zeitpunkte, zu denen die Landungen gemeldet wurden.
    * **Kadenz-Adaptives Fenster:** $t_{\text{lockout}} = \text{clamp}(t_{\text{step}} \times 0.55,\ 180\text{ ms},\ 320\text{ ms})$. Bei 120 BPM → 275 ms; bei 160 BPM → 206 ms; bei 200 BPM → 180 ms (Untergrenze).
-   * **Alternierungswächter:** Schritte müssen alternieren (`Links → Rechts → Links`). Gleicher Fuß zweimal ohne Gegenfuß-Kontakt dazwischen wird als Artefakt verworfen. Das gilt nur, solange **beide** Füße Daten senden: Fehlt ein Fuß, wäre jede Landung des anderen „gleicher Fuß zweimal“, und die Badges blieben nach dem ersten Schritt stehen. Nach einer Pause von mindestens 1,5 s seit dem letzten Schritt darf derselbe Fuß wieder treten: Der andere Fuß hat dann nur das Gewicht verlagert, ohne erkennbaren Schritt (z. B. stehen, dann mit dem Fuß zurücktreten, der zuletzt geschlossen hat). Die Seite zählt dann jede Landung des noch verbundenen Fußes und zeigt unten `⚠ NO DATA: LEFT FOOT — steps from one foot only` (bzw. `RIGHT`), sobald ein Fuß 1 s lang nichts gesendet hat.
+   * **Alternierungswächter:** Schritte müssen alternieren (`Links → Rechts → Links`). Gleicher Fuß zweimal ohne Gegenfuß-Kontakt dazwischen wird als Artefakt verworfen. Das gilt nur, solange **beide** Füße Daten senden: Fehlt ein Fuß, wäre jede Landung des anderen „gleicher Fuß zweimal“, und die Badges blieben nach dem ersten Schritt stehen. Nach einer Pause von mindestens 1,5 s seit dem letzten Schritt darf derselbe Fuß wieder treten: Der andere Fuß hat dann nur das Gewicht verlagert, ohne erkennbaren Schritt (z. B. eine Gewichtsverlagerung im Stehen oder ein Tap ohne Gewicht, dem ein Schritt mit demselben Fuß folgt). Innerhalb der Pause zählt auch ein klarer Kontakt desselben Fußes: ein Aufprall mit mindestens 15° geneigtem Fuß, frühestens 600 ms nach dem letzten Schritt. Dann war der Schritt des anderen Fußes dazwischen echt, aber zu klein für die Erkennung (z. B. das „&“ eines Triple Steps); Nachschwing-Stöße kommen dagegen bei flachem Fuß. Die Partner-Ansicht hat diese zweite Ausnahme noch nicht. Die Seite zählt dann jede Landung des noch verbundenen Fußes und zeigt unten `⚠ NO DATA: LEFT FOOT — steps from one foot only` (bzw. `RIGHT`), sobald ein Fuß 1 s lang nichts gesendet hat.
    * **Globaler Cross-Fuß-Lockout (130 ms):** Jeder Schrittauslöser — unabhängig vom Fuß — wird verworfen, wenn er innerhalb von 130 ms nach dem letzten bestätigten Schritt eintrifft. Dieser übergreifende Lockout fängt eine falsche Landung am anderen Fuß kurz nach einem echten Schritt ab (z. B. den Stoß der echten Landung, den der Standfuß mitbekommt): Das per-Fuß-Sperrzeitfenster des Gegenfußes ist veraltet und würde ihn nicht blockieren. `lastStepTimestamp` wird bei jedem bestätigten Schritt aktualisiert und gilt für beide Füße.
 
 ---

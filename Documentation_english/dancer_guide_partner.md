@@ -115,7 +115,7 @@ Error markers fire when a foot lands hard (sharp impact) without rolling through
 
 ## 5. Step Badges (Status Bar)
 
-Updates on each detected foot landing (same landing detector as the solo view; the badges appear about 100 ms after the landing). There is no level selection on the partner view. **Note:** the landing limits are the same as on the solo view (hard above 100 g/s, moderate above 55 g/s). Only the direction zone is wider: ±8° instead of ±6°.
+Updates on each detected foot landing (same landing detector as the solo view; the badges appear about 100 ms after the landing). There is no level selection on the partner view. **Note:** a landing counts as hard above 100 g/s and as moderate above 55 g/s. The solo view allows more for toes-first and flat landings (hard above 140 g/s). The direction zone is wider than on the solo view: ±8° instead of ±6°.
 
 | Element | Meaning |
 | :--- | :--- |

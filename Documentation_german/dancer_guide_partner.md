@@ -115,7 +115,7 @@ Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Auf
 
 ## 5. Schritt-Badges (Statusleiste)
 
-Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie in der Solo-Ansicht; die Badges erscheinen etwa 100 ms nach der Landung). Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Die Landegrenzen sind dieselben wie in der Solo-Ansicht (hart über 100 g/s, mittel über 55 g/s). Nur die Richtungszone ist breiter: ±8° statt ±6°.
+Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie in der Solo-Ansicht; die Badges erscheinen etwa 100 ms nach der Landung). Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Eine Landung gilt über 100 g/s als hart und über 55 g/s als mittel. Die Solo-Ansicht erlaubt bei Landungen auf Zehen oder flachem Fuß mehr (hart erst über 140 g/s). Die Richtungszone ist breiter als in der Solo-Ansicht: ±8° statt ±6°.
 
 | Element | Bedeutung |
 | :--- | :--- |
