@@ -1,5 +1,5 @@
 // Shared by both dashboards (partner "/" and solo "/solo"). Each page loads this file right before
-// its own <script>, so everything here is global and the page's elements already exist.
+// its own script (index.js, solo.js), so everything here is global and the page's elements already exist.
 // Served gzipped by the master like the pages (see embed_web.py).
 
 // --- FULLSCREEN (button id "fullBtn"; its own label is restored when leaving fullscreen) ---

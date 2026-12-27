@@ -12,7 +12,7 @@
   #define STAMMI_PASS "12345678"
 #endif
 
-// Dashboards (web/index.html, web/solo.html, web/common.js), gzipped at build time by embed_web.py
+// Dashboards (web/: index.html + index.js, solo.html + solo.js, common.js), gzipped at build time by embed_web.py
 #include "web_assets.h"
 
 // Sensor radio protocol v2 (packet layouts, IDs, handshake) — shared with every sensor firmware
@@ -185,7 +185,7 @@ void addEspNowPeer(const uint8_t *mac) {
 }
 
 // Serve a gzipped asset from flash (web_assets.h). "no-cache": the browser revalidates, so after a
-// flash the pages and common.js always come from the same build.
+// flash the pages and their scripts always come from the same build.
 void sendGzipped(AsyncWebServerRequest *r, const char *type, const uint8_t *gz, size_t len) {
   AsyncWebServerResponse *resp = r->beginResponse(200, type, gz, len);
   resp->addHeader("Content-Encoding", "gzip");
@@ -676,6 +676,12 @@ void setup() {
     });
     server.on("/common.js", HTTP_GET, [](AsyncWebServerRequest *r) {
       sendGzipped(r, "application/javascript", WEB_COMMON_JS_GZ, WEB_COMMON_JS_GZ_LEN);
+    });
+    server.on("/index.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_INDEX_JS_GZ, WEB_INDEX_JS_GZ_LEN);
+    });
+    server.on("/solo.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_SOLO_JS_GZ, WEB_SOLO_JS_GZ_LEN);
     });
     server.on("/data", HTTP_GET, handleData);
     server.on("/tare", HTTP_GET, handleTare);

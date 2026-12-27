@@ -117,7 +117,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics
                            |  /solo  Solo dashboard  |
                            |  /ws    100 Hz frames   |
                            |  /data  JSON snapshot   |
-                           |  /common.js  shared JS  |
+                           |  /*.js   page scripts   |
                            +-------------------------+
 ```
 
@@ -173,7 +173,7 @@ Each unit is its own PlatformIO project. The sensor firmwares and the Master sha
      ```
    - Without `secrets.h` the Master runs as a standalone access point (`192.168.4.1`).
    - Flash `M5ControllerServer/`.
-   - The dashboards are plain web files in [`M5ControllerServer/web/`](M5ControllerServer/web/): `index.html` (partner, `/`), `solo.html` (`/solo`) and `common.js` (code both pages share: camera, fullscreen, data stream, frame timing). On every build, `embed_web.py` gzips them into `src/web_assets.h` (generated, not in git); the Master serves them compressed (≈ 48 KB instead of ≈ 210 KB). **After changing a dashboard, build and flash the Master again.**
+   - The dashboards are plain web files in [`M5ControllerServer/web/`](M5ControllerServer/web/): `index.html` + `index.js` (partner, `/`), `solo.html` + `solo.js` (`/solo`) and `common.js` (code both pages share: camera, fullscreen, data stream, frame timing). On every build, `embed_web.py` gzips them into `src/web_assets.h` (generated, not in git); the Master serves them compressed (≈ 60 KB instead of ≈ 240 KB). **After changing a dashboard, build and flash the Master again.**
 
 2. **Foot Sensors**
    - Flash `M5Left/` — sensor ID 1 (Left foot, physically mounted with aY axis inverted; the dashboards correct it).

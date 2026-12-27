@@ -16,6 +16,8 @@ ASSETS = [
     ("index.html", "WEB_INDEX_HTML"),
     ("solo.html", "WEB_SOLO_HTML"),
     ("common.js", "WEB_COMMON_JS"),
+    ("index.js", "WEB_INDEX_JS"),
+    ("solo.js", "WEB_SOLO_JS"),
 ]
 
 
