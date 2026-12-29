@@ -9,11 +9,13 @@
 
 **Einmal einrichten:**
 
-1. **Halte dein Smartphone in der Hand** vor dir (**Querformat**), sodass du die Badges zwischen den Schritten ablesen kannst.
-2. Öffne **`http://192.168.4.1/solo`** im Browser.
-3. Still in Tanzschuhen stehen — Füße flach, Gewicht gleichmäßig — und **`📐 ZERO`** tippen.
-4. **Führst du oder folgst du?** Der Rollen-Button (obere Leiste) zeigt standardmäßig **`👤 LEADER`** — tippe ihn auf **`💃 FOLLOWER`**, wenn du die Follower-Rolle tanzt.
-5. Tippe auf **`🔊 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
+1. **Schalte zuerst den Master ein, dann die Fußsensoren** — sie finden den Master von selbst.
+2. **Verbinde dein Smartphone** mit dem WLAN `M5-Dance-Master` (Passwort `12345678`). Im Heimnetz nimmst du statt 192.168.4.1 die IP, die der Master auf seinem Display zeigt.
+3. **Halte dein Smartphone in der Hand** vor dir (**Querformat**), sodass du die Badges zwischen den Schritten ablesen kannst.
+4. Öffne **`http://192.168.4.1/solo`** im Browser.
+5. Je einen Fußsensor auf die Schnürung der Tanzschuhe klemmen — blauer Bildschirm links, roter rechts, Display nach oben, Taste Richtung Zehen. In Tanzschuhen still in deiner natürlichen Tanzstellung stehen — Füße flach auf dem Boden — und **`📐 ZERO`** tippen.
+6. **Führst du oder folgst du?** Der Rollen-Button (obere Leiste) zeigt standardmäßig **`👤 LEADER`** — tippe ihn auf **`💃 FOLLOWER`**, wenn du die Follower-Rolle tanzt.
+7. Tippe auf **`🔇 Biofeedback: OFF`**, um die Pieptöne **einzuschalten**. Der Piep ist dein Coach — du musst nicht auf den Bildschirm starren.
 
 **Deine einzige Aufgabe:** weich landen — **vorwärts mit der Ferse zuerst, rückwärts mit dem Ballen zuerst.**
 
@@ -23,7 +25,7 @@
 | :--- | :--- | :--- |
 | `HEEL STRIKE ✓` oder `TOE-FIRST ✓` (grün) | Saubere Landung | 👍 Weiter so |
 | Ein **Piep** + rotes Badge (`HEEL SLAM` / `TOE JAM` / `HARD IMPACT`) | Zu hart gelandet | Langsamer werden. Knie beugen, weicher aufsetzen. |
-| `—` (grau) bei einem gemeinten Rückwärtsschritt | Fuß zu flach gelandet | Ballen zuerst herausschicken, Ferse zuletzt aufsetzen. |
+| `SOFT ✓` oder `MODERATE` bei einem gemeinten Rückwärtsschritt | Fuß zu flach gelandet | Ballen zuerst herausschicken, Ferse zuletzt aufsetzen. |
 
 Geh zur Musik vor und zurück, bis das Badge fast bei jedem Schritt grün ist. **Dann Tempo erhöhen.**
 
@@ -35,9 +37,9 @@ Geh zur Musik vor und zurück, bis das Badge fast bei jedem Schritt grün ist. *
 
 Wenn Grün bei deinem normalen Tempo leicht fällt, tippe einmal auf **`👤 BEG`**, um auf **`🏃 INT`** zu wechseln. Drei neue Ziele:
 
-- **ROLL-Badge** → `CLEAN ROLL ✓`: den vorderen Teil des Fußes kontrolliert absenken — nicht aufklatschen lassen.
-- **Doppelstand-Karte** → `OPTIMAL ROLL`: durch den Fuß abrollen; nicht einen Fuß heben, bevor der andere steht.
-- **DELAY-Badge** (bei Ankerschritten) → `DELAYED ✓`: dein Gewicht soll einen Hauch *nach* dem Fußkontakt ankommen, nicht gleichzeitig.
+- **Vorfuß** → bei `HEEL STRIKE ✓` bleiben: den vorderen Teil des Fußes kontrolliert absenken — klatscht er auf, wechselt das Badge auf `HEEL SLAM ⚠`.
+- **Abroll-Badge** → `HEEL→BALL ✓` vorwärts, `BALL→HEEL ✓` rückwärts: durch den ganzen Fuß abrollen.
+- **Push-Off-Badge** → `↗ PUSH`: mit dem hinteren Fuß den Boden wegschieben, statt ihn nur anzuheben.
 
 Diese drei im Griff — dann bist du dem Quickstart entwachsen.
 

@@ -10,6 +10,7 @@
 // =============================================================================================
 #include <M5Unified.h>
 #include "wcs_sensor_link.h"
+#include "wcs_battery.h"
 
 using WcsImuData = m5::IMU_Class::imu_data_t;  // accel in g, gyro in °/s (IMU frame)
 
@@ -23,25 +24,15 @@ struct WcsImuNodeConfig {
 
 namespace wcs_imu_node {
   static const uint32_t DISPLAY_TIMEOUT_MS    = 30000;  // display stays on 30 s after start / button A
-  static const uint32_t BATT_DISPLAY_EVERY_MS = 2000;   // battery redraw while the display is on
-  static const uint32_t BATT_READ_EVERY_MS    = 30000;  // battery read for the packets otherwise
 
   static const WcsImuNodeConfig *cfg = nullptr;
   static bool     displayOn = true;
   static bool     shownConnected = false;
   static uint32_t displayOnSince = 0;
-  static uint32_t lastBattDisplay = 0;
-  static uint32_t lastBattRead = 0;
-  static uint8_t  battery = 0;
+  static WcsBattery battery;             // smoothed %, read once per second (wcs_battery.h)
   static WcsImuPacket pkt;
   static uint8_t  nSamples = 0;
   static TickType_t lastWake = 0;
-
-  static void readBattery() {
-    int level = M5.Power.getBatteryLevel();
-    if (level > 0 && level <= 100) battery = (uint8_t)level;
-    lastBattRead = millis();
-  }
 
   static void drawTitle() {
     M5.Display.setTextSize(2);
@@ -67,13 +58,11 @@ namespace wcs_imu_node {
   }
 
   static void drawBattery() {
-    readBattery();
     M5.Display.setTextSize(2);
     M5.Display.setTextColor(WHITE, cfg->bgColour);
     char buf[16];
-    snprintf(buf, sizeof(buf), "BATT: %d%% ", (int)battery);
+    snprintf(buf, sizeof(buf), " BATT: %d%% ", (int)battery.level());
     M5.Display.drawString(buf, M5.Display.width() / 2, 95);
-    lastBattDisplay = millis();
   }
 
   static void scan() {
@@ -94,6 +83,7 @@ inline void wcsImuNodeSetup(const WcsImuNodeConfig &config) {
 
   auto m5cfg = M5.config();
   m5cfg.internal_imu = true;
+  m5cfg.output_power = false;  // 5 V boost for the Grove/Hat port off: nothing is attached, saves battery
   M5.begin(m5cfg);
 
   M5.Display.setRotation(1);               // landscape
@@ -101,6 +91,7 @@ inline void wcsImuNodeSetup(const WcsImuNodeConfig &config) {
   M5.Display.setBrightness(64);            // ~25 %: readable, saves battery
   M5.Display.fillScreen(cfg->bgColour);
   drawTitle();
+  battery.update();                        // first reading
   drawBattery();
   displayOnSince = millis();
 
@@ -130,6 +121,10 @@ inline void wcsImuNodeLoop() {
 
   // --- Button A (front): display on for 30 s ---
   if (M5.BtnA.wasPressed()) {
+    if (!displayOn) {
+      M5.Display.wakeup();                 // panel out of sleep mode
+      delay(10);                           // LCD controller needs ~5 ms after leaving sleep
+    }
     displayOn = true;
     displayOnSince = millis();
     M5.Display.setBrightness(128);
@@ -139,6 +134,7 @@ inline void wcsImuNodeLoop() {
 
   // --- Button B (side), long press: power off ---
   if (M5.BtnB.wasHold()) {
+    if (!displayOn) { M5.Display.wakeup(); delay(10); }
     M5.Display.setBrightness(128);
     M5.Display.fillScreen(BLACK);
     M5.Display.setTextColor(WHITE, BLACK);
@@ -148,15 +144,14 @@ inline void wcsImuNodeLoop() {
     M5.Power.powerOff();
   }
 
-  // --- Display timeout ---
+  // --- Display timeout: backlight off and the LCD controller into sleep mode ---
   if (displayOn && millis() - displayOnSince > DISPLAY_TIMEOUT_MS) {
     displayOn = false;
-    M5.Display.setBrightness(0);
+    M5.Display.sleep();
   }
 
-  // --- Battery: redraw every 2 s while the display is on, otherwise read every 30 s ---
-  if (displayOn && millis() - lastBattDisplay > BATT_DISPLAY_EVERY_MS) drawBattery();
-  else if (millis() - lastBattRead > BATT_READ_EVERY_MS) readBattery();
+  // --- Battery: one voltage reading per second, smoothed; redraw only when the % changes ---
+  if (battery.update() && displayOn) drawBattery();
 
   // --- Link state changes (connected ↔ lost) ---
   bool connected = wcsMasterConnected();
@@ -174,7 +169,7 @@ inline void wcsImuNodeLoop() {
   M5.Imu.getImuData(&imu);
   cfg->mapAxes(imu, pkt.s[nSamples++]);
   if (nSamples >= WCS_IMU_SAMPLES_PER_PACKET) {
-    pkt.battery = battery;
+    pkt.battery = battery.level();
     pkt.n = nSamples;
     pkt.seq = wcsNextSeq();
     pkt.t_ms = millis();

@@ -12,11 +12,13 @@
   #define STAMMI_PASS "12345678"
 #endif
 
-#include "index.h"
-#include "solo.h"
+// Dashboards (web/: index.html + index.js, solo.html + solo.js, common.js), gzipped at build time by embed_web.py
+#include "web_assets.h"
 
 // Sensor radio protocol v2 (packet layouts, IDs, handshake) — shared with every sensor firmware
 #include "wcs_protocol.h"
+// Smoothed battery percentage (one reading per second, averaged) — same helper as the sensors
+#include "wcs_battery.h"
 
 // --- THRESHOLDS FOR ERROR ALARM (FEET) ---
 const float GYRO_MIN  = 80.0f;   // Degrees/second (minimum roll-off)
@@ -53,9 +55,18 @@ uint32_t lastSeenPelvic = 0;
 uint32_t lastSeenThorax = 0;
 const uint32_t SENSOR_TIMEOUT_MS = 3500;
 
-// Helper variables for Jerk calculation on M5
+// Hand jerk (lead smoothness), computed per unit of time from consecutive hand packets.
+// The hand unit sends only with a new HX711 value (10 SPS) and only when a value moved, so a change
+// after a quiet spell happened within the last HX711 period: the interval is capped at that period.
 float prevHandWeight = 0;
 float prevHandAx = 0, prevHandAy = 0, prevHandAz = 1.0;
+uint32_t prevHandTms = 0;                    // sensor millis() of the previous hand packet
+const uint32_t HAND_JERK_DT_MIN_MS = 10;
+const uint32_t HAND_JERK_DT_MAX_MS = 100;    // one HX711 sample at 10 SPS
+// Alarm when forceRate/HAND_FORCE_RATE_FULL + motionRate/HAND_MOTION_RATE_FULL > 1. Keep both values
+// equal to the ones in web/index.js: the top of the yellow graph line is this alarm limit.
+const float HAND_FORCE_RATE_FULL  = 8000.0f; // grams per second
+const float HAND_MOTION_RATE_FULL = 8.0f;    // g per second
 volatile bool isJerkAlert = false;
 volatile uint32_t jerkAlertTime = 0;
 
@@ -171,6 +182,15 @@ void addEspNowPeer(const uint8_t *mac) {
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   esp_now_add_peer(&peer);
+}
+
+// Serve a gzipped asset from flash (web_assets.h). "no-cache": the browser revalidates, so after a
+// flash the pages and their scripts always come from the same build.
+void sendGzipped(AsyncWebServerRequest *r, const char *type, const uint8_t *gz, size_t len) {
+  AsyncWebServerResponse *resp = r->beginResponse(200, type, gz, len);
+  resp->addHeader("Content-Encoding", "gzip");
+  resp->addHeader("Cache-Control", "no-cache");
+  r->send(resp);
 }
 
 // Web server Endpoint: Trigger hardware tare on scale sensor
@@ -467,10 +487,20 @@ void handleHandPacket(const uint8_t *mac, const uint8_t *data, int len) {
   prevHandAz = handAz;
 
   float accelJerk = sqrtf(dAx*dAx + dAy*dAy + dAz*dAz);
-  float fuehrungshaerteRaw = (dWeight / 50.0f) + (accelJerk * 15.0f);
+
+  // Rates per second over the time since the previous packet (sensor clock; a reboot of the hand
+  // unit or a long gap falls under the cap). Independent of how often the hand unit sends.
+  uint32_t dtMs = p.t_ms - prevHandTms;
+  prevHandTms = p.t_ms;
+  if (dtMs > HAND_JERK_DT_MAX_MS) dtMs = HAND_JERK_DT_MAX_MS;
+  if (dtMs < HAND_JERK_DT_MIN_MS) dtMs = HAND_JERK_DT_MIN_MS;
+  const float dtS        = dtMs / 1000.0f;
+  const float forceRate  = dWeight / dtS;    // g (grams) per second
+  const float motionRate = accelJerk / dtS;  // g (acceleration) per second
+  const float handJerk   = forceRate / HAND_FORCE_RATE_FULL + motionRate / HAND_MOTION_RATE_FULL;
 
   // Latch (cleared in loop() after ALERT_HOLD_MS) — a one-packet spike must survive until the next push.
-  if (fuehrungshaerteRaw > 12.0f) {
+  if (handJerk > 1.0f) {
     uint32_t t = millis();
     portENTER_CRITICAL(&alertMux);
     isJerkAlert   = true;
@@ -554,6 +584,7 @@ void setup() {
   setCpuFrequencyMhz(160);
 
   auto cfg = M5.config();
+  cfg.output_power = false;  // 5 V boost for the Grove/Hat port off: nothing is attached, saves battery
   M5.begin(cfg);
 
   M5.Speaker.begin();
@@ -638,10 +669,19 @@ void setup() {
     // The (uint8_t*, len) overload streams the pages straight from flash in chunks. Sending them as
     // const char* would first copy the whole page into a heap String (142 KB for /solo).
     server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) {
-      r->send(200, "text/html", (const uint8_t *)HTML_PAGE, sizeof(HTML_PAGE) - 1);
+      sendGzipped(r, "text/html", WEB_INDEX_HTML_GZ, WEB_INDEX_HTML_GZ_LEN);
     });
     server.on("/solo", HTTP_GET, [](AsyncWebServerRequest *r) {
-      r->send(200, "text/html", (const uint8_t *)HTML_SOLO_PAGE, sizeof(HTML_SOLO_PAGE) - 1);
+      sendGzipped(r, "text/html", WEB_SOLO_HTML_GZ, WEB_SOLO_HTML_GZ_LEN);
+    });
+    server.on("/common.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_COMMON_JS_GZ, WEB_COMMON_JS_GZ_LEN);
+    });
+    server.on("/index.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_INDEX_JS_GZ, WEB_INDEX_JS_GZ_LEN);
+    });
+    server.on("/solo.js", HTTP_GET, [](AsyncWebServerRequest *r) {
+      sendGzipped(r, "application/javascript", WEB_SOLO_JS_GZ, WEB_SOLO_JS_GZ_LEN);
     });
     server.on("/data", HTTP_GET, handleData);
     server.on("/tare", HTTP_GET, handleTare);
@@ -717,7 +757,8 @@ void loop() {
 
   static bool     dLOn = !leftOnline, dROn = !rightOnline, dHOn = !handOnline, dPOn = !pelvicOnline, dTOn = !thoraxOnline;
   static uint8_t  dLBatt = 255, dRBatt = 255, dPBatt = 255, dHBatt = 255, dTBatt = 255;
-  static uint32_t lastBatUpdate = 0;
+  static WcsBattery masterBattery;
+  static bool     masterBattShown = false;
 
   // --- DISPLAY FEET (both on one line: left then right; redraw on any foot status/battery change) ---
   if (leftOnline != dLOn || (leftOnline && leftBatt != dLBatt) ||
@@ -767,14 +808,13 @@ void loop() {
       M5.Display.printf("T: %-14s", thoraxOnline ? "ONLINE" : "OFFLINE");
   }
 
-  // --- MASTER BATTERY (every 10 s — level changes on the order of minutes) ---
-  if (millis() - lastBatUpdate > 10000) {
-    lastBatUpdate = millis();
-    int batLevel = M5.Power.getBatteryLevel();
-    masterBatt = (uint8_t)batLevel;
+  // --- MASTER BATTERY (one reading per second, smoothed; redraw only when the % changes) ---
+  if (masterBattery.update() || !masterBattShown) {
+    masterBattShown = true;
+    masterBatt = masterBattery.level();
     M5.Display.setCursor(5, 93);
     M5.Display.setTextColor(YELLOW, BLACK);
-    M5.Display.printf("BAT: %3d%%        ", batLevel);
+    M5.Display.printf("BAT: %3d%%        ", (int)masterBatt);
   }
 
   // --- 50 Hz PUSH of the 100 Hz frames to every connected dashboard ---

@@ -8,7 +8,7 @@
 
 ## 1. Getting Started
 
-1. Open `http://192.168.4.1/` (root URL — no `/solo`) on a second phone or tablet while the dancer uses the Solo Dashboard on their own device.
+1. Connect a second phone or tablet to the Master's Wi-Fi (`M5-Dance-Master`, password `12345678`; switch on the Master first, then the sensors) and open `http://192.168.4.1/` (root URL — no `/solo`) while the dancer uses the Solo Dashboard on their own device.
 2. **Tap `START CAM`** to activate the camera overlay. Position the device so the dancer is in frame.
 3. **Tap `ZERO`** once while the dancer is standing in a neutral stance. This tares the foot angle offsets and resets the hardware zero on the force scale simultaneously.
 4. The dashboard updates in real time — no further setup needed.
@@ -31,17 +31,18 @@
 │                                                              │
 │   COMBINED ANALYSIS  (Roll-off quality · Jerk · Errors)      │
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
-│   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
+│   ■ Error Left   ■ Error Right   ■ Hand Jerk   ■ Jerk Alarm  │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BWD R   −7°   TOE-FIRST ✓                         │
-│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
+│  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
+│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 **Top-left number** (`114 g`, `−39 g`, `— g`): live connection force reading from the hand sensor. Green (positive) = push/compression, red (negative) = pull/tension, grey dash = sensor offline.
 
-> 📷 **Screenshot placeholder — full dashboard overview**  
-> *(Replace with: full-screen photo of the partner dashboard with all sensors active, camera overlay visible in background, status bar showing step + pelvis badges)*
+![Partner dashboard while dancing: connection force, analysis graph, step row and pelvis row](/Attachments/screenshots/partner_dashboard.jpg)
+
+*Recorded without the camera. With `START CAM` the camera picture lies behind the graphs.*
 
 ---
 
@@ -62,11 +63,13 @@ Shows the force measured by the strain gauge held between the two dancers, scale
 - **Sharp spikes** → sudden force changes — jerky leading or abrupt stopping. Compare with the yellow Jerk line in the lower graph to confirm.
 - **Alternating green/red** → leader is not holding a directional intention — oscillating between push and pull within the same phrase.
 
-> 📷 **Screenshot placeholder — connection force graph: calm lead**  
-> *(Replace with: screenshot showing a smooth, low-amplitude green line near centre — good connection quality)*
+**Calm:** a light, steady pull — the line stays flat near the centre.
 
-> 📷 **Screenshot placeholder — connection force graph: jerky lead**  
-> *(Replace with: screenshot showing repeated red/green spikes — compare with yellow jerk peaks visible in the lower graph at the same timestamps)*
+![Connection force graph with a flat red line just below the centre](/Attachments/screenshots/partner_force_calm.jpg)
+
+**Jerky:** one short pull (red) and two short pushes (green). In the lower graph the yellow line jumps to the top edge each time, and an orange line marks the alarm.
+
+![Both graphs during three jerks: red and green spikes on top, yellow peaks with orange markers below](/Attachments/screenshots/partner_force_jerks.jpg)
 
 ---
 
@@ -92,7 +95,8 @@ Same measure as cyan, for the right foot.
 Combines how fast the connection force changes with how sharply the hand accelerates. Rises on sudden leading impulses, drops during smooth movement.
 
 - **Yellow near zero** → smooth leading.
-- **Yellow spikes** → abrupt force or acceleration changes in the hand connection.
+- **Yellow peaks** → abrupt force or acceleration changes in the hand connection.
+- **Yellow at the top edge** → the jerk alarm limit is reached; a vertical orange line with a triangle on top marks the start of the alarm. There is no sound for it.
 
 ### Vertical marker lines
 
@@ -101,67 +105,42 @@ Combines how fast the connection force changes with how sharply the hand acceler
 | **Cyan vertical bar** | Left foot error: heavy impact without roll-off |
 | **Magenta vertical bar** | Right foot error: heavy impact without roll-off |
 | **Red vertical bar** | Both feet error simultaneously |
-| **Yellow dashed line** | Jerk peak detected by the firmware |
+| **Orange line with triangle** | Start of a hand jerk alarm (one line per alarm) |
 
 Error markers fire when a foot lands hard (sharp impact) without rolling through — a stomping pattern. Multiple markers in a row on the same side indicate a recurring technique issue on that foot.
 
-> 📷 **Screenshot placeholder — combined analysis graph: asymmetric foot quality**  
-> *(Replace with: screenshot where cyan line is clearly higher than magenta across a full phrase — weaker right foot visible)*
+**Uneven feet:** the right foot lands hard. Both lines are about equally high, but the error markers appear only in magenta.
 
-> 📷 **Screenshot placeholder — combined analysis graph: jerk + error correlation**  
-> *(Replace with: screenshot showing a yellow spike and a magenta/red vertical error marker appearing together at the same timestamp)*
+![Analysis graph with magenta error bars for the right foot only](/Attachments/screenshots/partner_graph_uneven_feet.jpg)
 
 ---
 
 ## 5. Step Badges (Status Bar)
 
-Updates on each detected foot contact. Uses the same classification as the Solo Dashboard Beginner level — no level selection required on the partner view.
+Updates on each detected foot landing (same landing detector as the solo view; the badges appear about 100 ms after the landing). There is no level selection on the partner view. **Note:** a landing counts as hard above 100 g/s and as moderate above 55 g/s. The solo view allows more for toes-first and flat landings (hard above 140 g/s). The flat zone is wider than on the solo view: ±8° instead of ±6°.
 
 | Element | Meaning |
 | :--- | :--- |
-| **➡ FWD L / R** | Forward step (foot angle +8° or more), left or right foot |
-| **⬅ BWD L / R** | Backward step (foot angle below −8°), left or right foot |
-| **— L / R** | Ambiguous zone (−8° to +7°) — direction not clear from the angle alone |
-| **Foot angle** | Foot tilt at landing (positive = heel up / toes up, negative = toes down) |
+| **STEP L / STEP R** | Which foot landed last: left or right |
+| **Foot angle** | Foot tilt just before landing (positive = toes up / heel first, negative = toes down / ball first) |
 | **Strike badge** | Classification of the landing — see table below |
-| **Delay badge** | Tempo-normalised weight transfer timing — see table below |
 | **Frame badge** (`LINK`) | Whether a lead-force impulse actually moves the body — see below |
 
 ### Strike badge reference
 
 | Badge | Zone | Jerk | Assessment |
 | :--- | :--- | :--- | :--- |
-| `HEEL STRIKE ✓` | HEEL (+8° or more) | ≤ 34 g/s | Correct heel-first contact |
-| `HEEL SLAM ⚠` | HEEL (+8° or more) | > 34 g/s | Hard heel impact — too much landing force |
-| `TOE-FIRST ✓` | TOE (below −8°) | ≤ 34 g/s | Correct toe-ball contact |
-| `TOE JAM ⚠` | TOE (below −8°) | > 34 g/s | Hard toe impact — over-extended or forced contact |
-| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 25 g/s | Light, controlled landing — use camera to check direction |
-| `MODERATE` | Ambiguous (−8° to +7°) | 25–34 g/s | Moderate impact in flat zone |
-| `HARD IMPACT ⚠` | Ambiguous (−8° to +7°) | > 34 g/s | Hard flat-foot landing — stomping pattern |
+| `HEEL STRIKE ✓` | HEEL (+8° or more) | ≤ 100 g/s | Correct heel-first contact |
+| `HEEL SLAM ⚠` | HEEL (+8° or more) | > 100 g/s | Hard heel impact — too much landing force |
+| `TOE-FIRST ✓` | TOE (below −8°) | ≤ 100 g/s | Correct toe-ball contact |
+| `TOE JAM ⚠` | TOE (below −8°) | > 100 g/s | Hard toe impact — over-extended or forced contact |
+| `SOFT ✓` | Ambiguous (−8° to +7°) | ≤ 55 g/s | Light, controlled landing |
+| `MODERATE` | Ambiguous (−8° to +7°) | 55–100 g/s | Moderate impact in flat zone |
+| `HARD IMPACT ⚠` | Ambiguous (−8° to +7°) | > 100 g/s | Hard flat-foot landing — stomping pattern |
 
-> **Connection-force gate on the jerk threshold:** When the connection force exceeds ±2 kg at the moment of the step, the SLAM/JAM/HARD threshold is raised (×1.8, capped at 50 g/s). Partner force transferred through the hands travels down into the foot sensor and registers as a shock spike that is **not** a genuine landing error — the gate suppresses these false alarms. Genuine hard stomps (>50 g/s) still fire even under high force.
+> **No connection-force gate on these limits (for now):** Earlier versions raised the limit while the connection force was above ±2 kg, because force from the hands reaches the foot sensor as a jolt. With the higher 100 g/s limit this gate is switched off. It can come back if tests show false alarms while you lead or follow with a lot of force.
 
-> 📷 **Screenshot placeholder — status bar: step badges**  
-> *(Replace with: close-up of the status bar row showing e.g. `⬅ BWD R  −7°  TOE-FIRST ✓` with the pelvis row hidden)*
-
-### Delay badge reference
-
-The delay badge measures how quickly weight was committed after foot contact, expressed as a fraction of the step interval — so it is **automatically scaled to the music tempo**. A slow song and a fast song will show the same badge for the same quality of movement.
-
-Thresholds differ by direction because a backward (toe-first) landing naturally requires more settling time than a forward (heel-first) one.
-
-| Badge | Forward step | Backward step | Assessment |
-| :--- | :--- | :--- | :--- |
-| `DELAYED ✓` ✅ | 12–38% of beat | 18–50% of beat | Characteristic WCS "hover" — weight arrives after the foot |
-| `QUICK` ⚠️ | < 12% | < 18% | Weight committed immediately at impact — mechanical, not musical |
-| `LATE` ⚠️ | > 38% | > 50% | Weight never fully arrived — floating or incomplete transfer |
-
-> **Connection-force gate:** When the connection force exceeds ±1.5 kg (either direction) at the moment of the step, the delay badge is forced to `DELAYED ✓` regardless of the measured ratio. High connection force loads the foot sensor and distorts the weight-transfer signal in both directions, producing false `QUICK` and `LATE` readings that do not reflect the dancer's actual timing. The gate keys on force magnitude and is disabled below 1.5 kg, where the ratio is trustworthy.
-
-> **Coaching tip:** `QUICK` on every anchor step is the most common finding at Newcomer/Intermediate level. The dancer steps back but immediately drops their weight, losing the stretch in the connection. Watch for `QUICK` in the status bar and cue: *"Step back and breathe before you land."*
-
-> 📷 **Screenshot placeholder — delay badge: DELAYED ✓ on anchor**
-> *(Replace with: status bar showing `⬅ BWD R  −12°  TOE-FIRST ✓  DELAYED ✓` — all green, good technique)*
+![Step row: STEP L, −37°, TOE-FIRST ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame badge (`LINK`) — force-to-motion coupling
 
@@ -181,9 +160,9 @@ This badge uses **no extra sensor** — it compares the lead-force impulse (how 
 
 ## 5b. Pelvis Badges (Status Bar — appears when sensor is online)
 
-All six pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
+All five pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
 
-For full descriptions of each badge see [dancer_guide_solo.md — Section 8](dancer_guide_solo.md#8-the-pelvis-card-optional-sensor).
+For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dancer_guide_solo.md#9-the-pelvis--torso-card-optional-sensors). The partner view has its own Hip Activation limits (rotation speed instead of degrees per stride) and also shows Hip-Foot Coupling and Hip Settle; for these the table below applies.
 
 ### Quick reference
 
@@ -193,16 +172,14 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 8](dan
 | **Lateral Stability** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hip-Foot Coupling** | `HIP LEADS` (>100 ms before foot) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertical Bounce** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0.038) |
-| **Anchor Settle** | `ANCHORED (n)` (≥42) | `SETTLING (n)` (30–41) | `UNSTABLE (n)` (<30) |
-| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
+| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` / `OVERSWING ⚠` | `NO HIP SETTLE` |
 
 > **Connection-force gates on the partner view.** Three pelvis/step badges behave differently here than on the solo view, because connection force contaminates the raw signals:
 > - **Lateral Stability:** `LATERAL SWAY` (red) is downgraded to `SLIGHT SWAY` (yellow) whenever connection force exceeds 1.5 kg. Redirecting the follow generates lateral pelvic acceleration that is structural, not a balance error.
-> - **Vertical Bounce:** the `BOUNCY` threshold was raised from 0.020 to 0.038. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
+> - **Vertical Bounce:** the `BOUNCY` threshold is 0.038 instead of 0.030 on the solo view. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
 > - **Hip Activation:** the `ACTIVE` threshold was lowered from 60°/s to 45°/s. The partner slot damps rotational velocity, so genuine active hips read slower than in solo dancing.
 
-> 📷 **Screenshot placeholder — status bar: pelvis badges active**  
-> *(Replace with: close-up of the full status bar with both rows visible — step row + PELVIS: row showing all 5 badges lit in various colours)*
+![Full status bar: step row and PELVIS row with all five badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -214,14 +191,15 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 | Event | Tone | Condition |
 | :--- | :--- | :--- |
-| **`HEEL SLAM ⚠`** | 1200 Hz click (80 ms) | Hard heel impact in the HEEL zone (jerk > 34 g/s, force-gated) |
-| **`TOE JAM ⚠`** | 1200 Hz click (80 ms) | Hard toe impact in the TOE zone (jerk > 34 g/s, force-gated) |
-| **`HARD IMPACT ⚠`** | 1200 Hz click (80 ms) | Hard flat-foot landing in the ambiguous zone (jerk > 34 g/s, force-gated) |
+| **`HEEL SLAM ⚠`** | 500 Hz click (80 ms) | Hard heel impact in the HEEL zone (jerk > 100 g/s) |
+| **`TOE JAM ⚠`** | 500 Hz click (80 ms) | Hard toe impact in the TOE zone (jerk > 100 g/s) |
+| **`HARD IMPACT ⚠`** | 500 Hz click (80 ms) | Hard flat-foot landing in the ambiguous zone (jerk > 100 g/s) |
 | **`LATERAL SWAY`** | 400 Hz sustained (250 ms) | Hips sway sideways past the threshold **and** connection force ≤ 1.5 kg — fires once on entry into error state |
 | **`BOUNCY`** | 600 Hz double click | Up-and-down hip movement past the threshold — fires once on entry into error state |
-| **`UNSTABLE` anchor** | 800 → 350 Hz descending sweep (300 ms) | Anchor settle score < 30 after each backward step |
 
 > **Transition-based alerts:** `LATERAL SWAY` and `BOUNCY` fire only when the badge first enters the red state — not on every frame. The alert re-arms once the badge returns to yellow or green.
+
+> **Warnings:** If a battery is at 20 % or less, a blinking bar at the bottom shows `⚡ LOW BATTERY` with the unit and its percentage. If a foot sensor drops out, the dashboard plays two falling tones (only with `🔊 Audio: ON`). If a foot sensor sends nothing for a second, an orange bar shows `⚠ NO DATA: LEFT FOOT` (or `RIGHT`) — the step badges then come from the other foot alone.
 
 ---
 
@@ -229,12 +207,13 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 
 | Button | Function |
 | :--- | :--- |
-| **START CAM / FLIP CAM** | Activates the camera overlay; tap again to flip between front and rear camera |
-| **EXIT** | Exits fullscreen mode |
+| **START CAM** | Activates the camera overlay |
+| **FLIP CAM** | Switches between front and rear camera (appears once the camera is on) |
+| **FULL / EXIT** | Enters fullscreen; in fullscreen the button reads EXIT and leaves it again |
 | **FREEZE** | Pauses both graphs for inspection — useful for discussing a moment after a run |
-| **ZERO** | Tares foot angle offsets (resets the direction/angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
+| **ZERO** | Tares foot angle offsets (resets the angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Toggles synthesised audio alerts for technique errors — see [Section 6](#6-audio-alerts) |
-| **REC START / STOP** | Records the full screen (graphs + camera overlay + audio) to a `.webm` file downloaded automatically on stop |
+| **REC START / STOP** | Records the camera picture with both graphs, the force value and the microphone sound (without the step and pelvis rows) to a `.webm` file downloaded automatically on stop |
 
 ---
 
@@ -246,20 +225,13 @@ Watch the **Connection Force graph** while the pair is dancing. A good lead prod
 
 ### Identifying the weaker foot
 
-Compare the **cyan vs magenta lines** in the Combined Analysis graph across a full phrase. If one line tracks consistently lower, that foot is the one to drill. Use `FREEZE` after a run and compare peak heights visually.
+Compare the **cyan vs magenta lines** in the Combined Analysis graph across a full phrase. If one line tracks consistently lower, that foot is the one to drill. Watch the error markers too: if they appear in one colour only, that foot lands too hard, even if both lines are about equally high. Use `FREEZE` after a run and compare peak heights visually.
 
-> 📷 **Screenshot placeholder — FREEZE: comparing cyan vs magenta**  
-> *(Replace with: screenshot after tapping FREEZE, graphs paused, with a visible difference in peak height between the two foot quality lines)*
+![Partner dashboard after tapping FREEZE (button shows FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
 
 ### Checking hip initiation
 
 The **Hip-Foot Coupling** badge fires on each step. Consistent `HIP LAGS` means the dancer is walking with their legs, not their core — the single most common technical gap at Newcomer through Intermediate level.
-
-### Anchor quality under pressure
-
-After each anchor, the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
-
-> **Partner context:** The ANCHORED threshold on the partner view (≥42) is lower than on the solo view (≥50). Sustained connection tension keeps the pelvis under slight residual load, so a true "zero-motion" anchor is physically impossible while the connection is live — the lower bar reflects this.
 
 ### Using FREEZE for discussion
 

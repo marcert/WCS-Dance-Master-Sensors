@@ -1,244 +1,6 @@
-#ifndef INDEX_H
-#define INDEX_H
+// Script of the partner page / (index.html). Loaded at the end of the page, right after common.js, whose globals it uses.
 
-const char HTML_PAGE[] PROGMEM = R"rawliteral(
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta name="mobile-web-app-capable" content="yes">
-	<meta name="apple-mobile-web-app-capable" content="yes">
-	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>WCS Ultra-Performance Dashboard</title>
-    <style>
-        body { 
-            background: transparent; 
-            color: #fff; 
-            font-family: 'Arial Black', Gadget, sans-serif; 
-            margin: 0; 
-            padding: 10px;
-            overflow: hidden; 
-            box-sizing: border-box;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            text-shadow: 2px 2px 4px #000; 
-        }
-        
-        #camera-feed {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
-            z-index: -1;
-        }
-
-        #header-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 10px;
-            height: 12vh;
-        }
-        
-        #wert { 
-            font-size: 8vh; 
-            font-weight: 900; 
-            line-height: 0.8; 
-            margin: 0; 
-            padding-bottom: 5px; 
-        }
-        
-        .btn-group {
-            display: flex;
-            gap: 6px;
-            margin: 0; 
-            flex-wrap: wrap; 
-            justify-content: flex-end;
-        }
-
-        .action-btn {
-            background-color: rgba(34, 34, 34, 0.35);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            padding: 6px 12px;
-            font-size: min(3.5vw, 14px);
-            font-family: 'Arial Black', sans-serif;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-        }
-
-        #cam-btn { background-color: rgba(0, 122, 255, 0.35); }
-        #flip-btn { background-color: rgba(255, 149, 0, 0.35); display: none; }
-        #full-btn { background-color: rgba(80, 80, 80, 0.35); }
-        #rec-btn { background-color: rgba(220, 20, 60, 0.35); }
-
-        #freeze-btn.frozen {
-            background-color: rgba(255, 59, 48, 0.8);
-            animation: pulse 1.5s infinite;
-        }
-        
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); }
-            70% { box-shadow: 0 0 0 12px rgba(255, 59, 48, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
-        }
-
-        .graph-container { width: 100%; height: 30vh; display: flex; flex-direction: column; }
-        .label { font-size: 13px; color: #ddd; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
-
-        canvas {
-            background-color: rgba(0, 0, 0, 0.4);
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            width: 100%;
-            flex: 1 1 0;
-            min-height: 0;
-            display: block;
-            border-radius: 8px;
-        }
-
-        .legende { display: flex; gap: 15px; font-size: 11px; margin-top: 4px; color: #ddd; }
-        .legende-item { display: flex; align-items: center; gap: 4px; }
-        .box-left { width: 12px; height: 12px; background-color: #00ffff; border-radius: 2px; }
-        .box-right { width: 12px; height: 12px; background-color: #ff00ff; border-radius: 2px; }
-        .box-jerk { width: 12px; height: 12px; background-color: #ffff00; border-radius: 2px; }
-        .status-bar {
-            display: flex; flex-wrap: wrap; align-items: center;
-            gap: 5px 10px; padding: 5px 8px;
-            background: rgba(0,0,0,0.55); border-radius: 8px; min-height: 5vh;
-        }
-        .p-badge {
-            display: inline-block; padding: 2px 8px; border-radius: 10px;
-            font-size: min(3vw, 14px); font-weight: bold;
-            font-family: 'Arial Black', Gadget, sans-serif;
-            background: rgba(40,40,40,0.85); color: #888;
-            white-space: nowrap;
-        }
-        .p-green  { background: rgba(15,60,15,0.9)  !important; color: #66bb6a !important; }
-        .p-yellow { background: rgba(60,45,0,0.9)   !important; color: #ffa726 !important; }
-        .p-red    { background: rgba(60,15,15,0.9)  !important; color: #ef5350 !important; }
-        .p-blue   { background: rgba(10,20,70,0.9)  !important; color: #42a5f5 !important; }
-        .p-purple { background: rgba(40,10,70,0.9)  !important; color: #ba68c8 !important; }
-        #zero-btn { background-color: rgba(100,100,30,0.35); }
-
-        /* Battery warning overlay */
-        #battWarnDiv {
-            display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-            background: rgba(180,0,0,0.92); color: #fff; font-weight: bold;
-            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
-            z-index: 9999; pointer-events: none; white-space: nowrap;
-            animation: battBlink 0.8s infinite;
-        }
-        @keyframes battBlink { 0%,100%{opacity:1} 50%{opacity:0.15} }
-    </style>
-</head>
-<body>
-
-    <video id="camera-feed" autoplay playsinline></video>
-    <div id="battWarnDiv">⚡ AKKU SCHWACH</div>
-
-    <div id="header-container">
-        <div id="wert">0 g</div>
-        <div class="btn-group">
-            <button id="cam-btn" class="action-btn" onclick="startCamera()">START CAM</button>
-            <button id="flip-btn" class="action-btn" onclick="flipCamera()">FLIP CAM</button>
-            <button id="full-btn" class="action-btn" onclick="toggleFullscreen()">FULL</button>
-            <button id="freeze-btn" class="action-btn" onclick="toggleFreeze()">FREEZE</button>
-            <button id="zero-btn" class="action-btn" onclick="onZeroBtn()">ZERO</button>
-            <button id="p-audioBtn" class="action-btn" onclick="togglePartnerAudio()">🔇 Audio: OFF</button>
-            <button id="rec-btn" class="action-btn" onclick="toggleRecording()">REC START</button>
-        </div>
-    </div>
-
-    <div class="graph-container">
-        <div class="label">Connection Force (-10.0 kg to +10.0 kg)</div>
-        <canvas id="graph_kraft" width="1000" height="250"></canvas>
-    </div>
-
-    <div class="graph-container">
-        <div class="label">Combined Analysis (Roll-off Quality, Jerk & Synchronous Error Lines)</div>
-        <canvas id="graph_kombi" width="1000" height="250"></canvas>
-        <div class="legende">
-            <div class="legende-item"><div class="box-left"></div> Sound/Error Left</div>
-            <div class="legende-item"><div class="box-right"></div> Sound/Error Right</div>
-            <div class="legende-item"><div class="box-jerk"></div> Hand Jerk (Sound 1000 Hz)</div>
-        </div>
-    </div>
-
-    <div class="status-bar" id="statusBar">
-        <div style="width:100%;display:flex;align-items:center;gap:5px 10px;">
-            <span style="font-size:min(3vw,13px);color:#aaa;">STEP:</span>
-            <span id="p-dirBadge"    class="p-badge">—</span>
-            <span id="p-angleVal"    style="font-size:min(3vw,13px);color:#ddd;">—</span>
-            <span id="p-strikeBadge" class="p-badge" style="min-width:9em;text-align:center;">—</span>
-            <span id="p-loadBadge"   class="p-badge">—</span>
-            <span id="p-frameBadge"  class="p-badge" style="min-width:9.5em;text-align:center;">— LINK</span>
-        </div>
-        <div id="pelvisInfoDiv" style="visibility:hidden;width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">
-            <span style="font-size:min(2.8vw,12px);color:#ba68c8;font-weight:bold;">PELVIS:</span>
-            <span id="p-hipActBadge"   class="p-badge">— HIP</span>
-            <span id="p-slotBadge"     class="p-badge">— LAT</span>
-            <span id="p-couplingBadge" class="p-badge">— COUP</span>
-            <span id="p-bounceBadge"   class="p-badge">— BOUNCE</span>
-            <span id="p-anchorBadge"   class="p-badge" style="min-width:9.5em;text-align:center;">— ANCHOR</span>
-            <span id="p-hipSettleBadge" class="p-badge" style="min-width:9.5em;text-align:center;">— HIP SETTLE</span>
-        </div>
-    </div>
-
-<script>
-    // --- FULLSCREEN LOGIC ---
-    const fullBtn = document.getElementById('full-btn');
-    function toggleFullscreen() {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-            else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
-            fullBtn.innerText = "EXIT";
-        } else {
-            if (document.exitFullscreen) document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-            fullBtn.innerText = "FULL";
-        }
-    }
-
-    // --- CAMERA LOGIC (WITH FLIP) ---
-    const videoElement = document.getElementById('camera-feed');
-    const camBtn = document.getElementById('cam-btn');
-    const flipBtn = document.getElementById('flip-btn');
-
-    let currentFacingMode = "environment";
-    let activeStream = null;
-
-    async function startCamera() {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            try {
-                if (activeStream) {
-                    activeStream.getTracks().forEach(track => track.stop());
-                }
-                activeStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: currentFacingMode }
-                });
-
-                videoElement.srcObject = activeStream;
-                camBtn.style.display = 'none'; 
-                flipBtn.style.display = 'block';
-            } catch (error) { 
-                alert("Camera access failed: " + error.message); 
-            }
-        }
-    }
-
-    async function flipCamera() {
-        currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment";
-        await startCamera();
-    }
-
+    // Camera, fullscreen, 100 Hz frame helpers and the sensor stream: see common.js
     // --- RECORDING LOGIC (CANVAS CAPTURE + MIC AUDIO) ---
     let mediaRecorder;
     let recordedChunks = [];
@@ -358,34 +120,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     const wertAnzeige = document.getElementById('wert');
     const freezeBtn = document.getElementById('freeze-btn');
     
-    // --- 100 Hz FRAMES (same scheme as solo.h) ---
-    // Each push from the master (50/s) carries every IMU sample since the previous push as 100 Hz
-    // frames: "f0" = master time of the first frame, "f" = one array of 20 values per frame, 10 ms
-    // apart, in FRAME_KEYS order. partnerTick() runs once per frame; the push's other fields (online
-    // flags, battery, hand unit, alerts) apply to all of its frames.
-    // The constants were tuned at one tick per 50 Hz snapshot (TUNED_MS = 20 ms per step). Per-step
-    // constants keep their behaviour in TIME: window lengths via nFrames(ms), IIR weights via
-    // emaAlpha(), and sample-to-sample differences are still taken over 20 ms (LAG frames).
-    const FRAME_MS   = 10;
-    const FRAME_S    = FRAME_MS / 1000;
-    const TUNED_MS   = 20;
-    const LAG        = TUNED_MS / FRAME_MS;  // frames per tuned step (2)
-    const FRAME_KEYS = ['lG','lA','lAy','lGr','lAx', 'rG','rA','rAy','rGr','rAx',
-                        'pG','pA','pAy','pYaw','pAx', 'tG','tA','tAy','tYaw','tAx'];
-    function nFrames(ms) { return Math.max(1, Math.round(ms / FRAME_MS)); }
-    // IIR weight per frame with the same time constant as weight `a` per 20 ms step
-    function emaAlpha(a) { return 1 - Math.pow(1 - a, FRAME_MS / TUNED_MS); }
+    // 100 Hz frames (forEachFrame, nFrames, emaAlpha, LAG): see common.js
     const SMOOTH_ALPHA = emaAlpha(0.4);  // display smoothing of hand + feet values
-    // Calls fn(data, frameMs) once per frame, with the frame's 20 values written into `data`.
-    // Without "f" (not a push) the snapshot is one frame.
-    function forEachFrame(data, fn) {
-        if (!Array.isArray(data.f)) { fn(data, data.ms); return; }
-        for (let i = 0; i < data.f.length; i++) {
-            const fr = data.f[i];
-            for (let j = 0; j < FRAME_KEYS.length; j++) data[FRAME_KEYS[j]] = fr[j];
-            fn(data, data.f0 + i * FRAME_MS);
-        }
-    }
 
     const totalDurationSec = 10;
     const maxPoints = nFrames(totalDurationSec * 1000);  // one graph point per frame
@@ -404,10 +140,17 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     let serverJerk = false;
 
     let currentW = 0, currentLG = 0, currentLA = 1, currentRG = 0, currentRA = 1;
-    let currentAx = 0.0, currentAy = 0.0, currentAz = 1.0;
     
-    let prevAx = 0, prevAy = 0, prevAz = 1;
+    // -- Hand jerk (yellow line): same formula and limits as the alarm in the master firmware (main.cpp) --
+    const HAND_SAMPLE_S         = 0.1;   // the hand unit's HX711 delivers a new value every 100 ms
+    const HAND_FORCE_RATE_FULL  = 8000;  // grams per second
+    const HAND_MOTION_RATE_FULL = 8;     // g per second
+    let prevAx = 0, prevAy = 0, prevAz = 1;  // values of the previous hand packet
     let prevWeight = 0;
+    let handSeen = false, handAgeS = 0;      // age = time since a hand value last changed
+    let lastMotionRate = 0, jerkIndex = 0;
+    let prevServerJerk = false;
+    const JERK_MARK_COLOR = '#ff8c00';       // alarm marker; same colour as .box-jerk-alarm in index.html
 
     // -- Frame/connection coupling (force impulse vs. pelvis motion response) --
     let lastForceRate = 0;
@@ -420,34 +163,60 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     let targetLAy = 0, targetRAy = 0, targetLGr = 0, targetRGr = 0, targetLAx = 0, targetRAx = 0;
     let targetPOk = false, targetPG = 0, targetPA = 1.0, targetPAy = 0, targetPYaw = 0, targetPAx = 0;
 
-    // -- CF filter (same init as solo.h: left aY physically inverted → rest ≈ −28°) --
-    let pitchLeftAngleRaw  = -28.0, pitchRightAngleRaw =  0.0;
-    // "T-1" = CF angle 20 ms before the current frame (one tuned step); last… = one frame (10 ms) ago
-    let prevPitchLeftAngle = -28.0, prevPitchRightAngle = 0.0;
-    let lastPitchLeftAngle = -28.0, lastPitchRightAngle = 0.0;
-    let leftMountOffset    = -28.0, rightMountOffset    = 0.0;
-    let lastAccelAngleL = 0, lastAccelAngleR = 0;
+    // -- Feet: angle, ZERO offset, foot-flat accel and landing detection (FootSensor in common.js, as solo.html) --
+    const footL = new FootSensor(), footR = new FootSensor();
+    let footRing = [];                       // last frames: the delay monitor starts at the contact (back-filled)
+    const FOOT_RING_LEN = nFrames(160);
 
     // -- step detection state --
     let lastStepTimeLeft = 0, lastStepTimeRight = 0;
     let lastActiveFoot = "", stepDurationMs = 500, lastStepTimestamp = 0;
-    let thetaBufferL = [], thetaBufferR = [];
-    const THETA_BUF_LEN = nFrames(200);
+    let heldLanding = null;  // { foot, landing }: the later of two landings confirmed in the same frame
+    // After a pause the same foot may step again: the other foot just shifted without a detectable step.
+    const ALT_PAUSE_MS = 1500;
+    // Foot without data: since when (0 = sending). footWarnDiv after 1 s, so a short gap does not flash.
+    let leftOffSince = 0, rightOffSince = 0, prevLeftOk = true, prevRightOk = true, footWarnText = '';
+    const FOOT_OFF_WARN_MS = 1000;
     const cfWarmupUntil = Date.now() + 2000;
-    let prevAzLeft = 1.0, prevAzRight = 1.0;    // aZ one frame ago
-    let prevAzLeft2 = 1.0, prevAzRight2 = 1.0;  // aZ two frames (20 ms) ago
     // -- delay ramp monitor (tempo-normalised weight transfer timing) --
     let delayMonActive = false, delayMonFoot = null, delayMonDir = null;
     let delayMonStartTime = 0, delayMonConsec = 0;
     const DELAY_QUIET_FRAMES = LAG + 1;  // tuned: 2 quiet samples 20 ms apart → 3 frames over the same 20 ms
+    // One frame of the delay ramp monitor (t = frame time; also replayed over footRing from the contact)
+    function delayMonFrame(t, monAz, monGy) {
+        if (delayMonActive) {
+            if (Math.abs(monAz - 1.0) < 0.08 && Math.abs(monGy) < 15) {
+                delayMonConsec++;
+            } else {
+                delayMonConsec = 0;
+            }
+            let elapsed = t - delayMonStartTime;
+            if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
+                delayMonActive = false;
+                let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
+                let ratio    = rampMs / stepDurationMs;
+                let isFwd    = (delayMonDir === "FORWARD");
+                let quickThr = isFwd ? 0.12 : 0.18;
+                let lateThr  = isFwd ? 0.38 : 0.50;
+                let dlEl = document.getElementById('p-loadBadge');
+                if (dlEl) {
+                    if (Math.abs(currentW) > 1500) {
+                        dlEl.className='p-badge p-green'; dlEl.innerText='DELAYED ✓';
+                    } else if (ratio < quickThr) { dlEl.className='p-badge p-yellow'; dlEl.innerText='QUICK'; }
+                    else if (ratio <= lateThr)   { dlEl.className='p-badge p-green';  dlEl.innerText='DELAYED ✓'; }
+                    else                          { dlEl.className='p-badge p-yellow'; dlEl.innerText='LATE'; }
+                }
+            }
+        }
+    }
 
-    // -- pelvis state (identical to solo.h) --
+    // -- pelvis state (identical to solo.html) --
     let gYawAbsHistory = new Array(nFrames(500)).fill(0);
     let aXPHistory     = new Array(nFrames(1000)).fill(0);
     let aZPDynHistory  = new Array(nFrames(1000)).fill(0);
     let gYawTimedBuf   = [];
     let hipActSmoothed = 0;
-    let anchorSettleActive = false, anchorSettleStartTime = 0, anchorSettleLastTrigger = 0, anchorSettleHoldUntil = 0, anchorSettleBwdCount = 0, anchorWindowMs = 500, anchorSettleWindowMs = 700;
+    let anchorSettleActive = false, anchorSettleStartTime = 0, anchorSettleLastTrigger = 0, anchorSettleHoldUntil = 0, anchorSettleBwdCount = 0, anchorSettleWindowMs = 700;
     let anchorSettleSamples = { aYP: [], gYawP: [], aLatP: [] };
 
     // -- audio --
@@ -472,17 +241,38 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         osc.start(); osc.stop(audioCtxP.currentTime + dur);
     }
 
-    function playDescendingSweep() {
+    // Foot sensor lost: two falling tones, 880 Hz → 440 Hz (same as solo.html), only with Audio ON
+    function playLostAlert() {
         if (!audioEnabledP || !audioCtxP) return;
-        let osc = audioCtxP.createOscillator();
-        let gain = audioCtxP.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, audioCtxP.currentTime);
-        osc.frequency.linearRampToValueAtTime(350, audioCtxP.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.3, audioCtxP.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtxP.currentTime + 0.3);
-        osc.connect(gain); gain.connect(audioCtxP.destination);
-        osc.start(); osc.stop(audioCtxP.currentTime + 0.3);
+        [880, 440].forEach((freq, i) => {
+            let osc = audioCtxP.createOscillator();
+            let gain = audioCtxP.createGain();
+            let t = audioCtxP.currentTime + i * 0.18;
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.25, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+            osc.connect(gain); gain.connect(audioCtxP.destination);
+            osc.start(t); osc.stop(t + 0.15);
+        });
+    }
+
+    // Tone when a foot sensor drops out, steady note while one sends nothing (offline or never connected)
+    function checkFeetOnline(now) {
+        if ((!targetLOk && prevLeftOk) || (!targetROk && prevRightOk)) playLostAlert();
+        prevLeftOk  = targetLOk;
+        prevRightOk = targetROk;
+        if (targetLOk) leftOffSince  = 0; else if (!leftOffSince)  leftOffSince  = now;
+        if (targetROk) rightOffSince = 0; else if (!rightOffSince) rightOffSince = now;
+        const off = [];
+        if (leftOffSince  && now - leftOffSince  >= FOOT_OFF_WARN_MS) off.push('LEFT');
+        if (rightOffSince && now - rightOffSince >= FOOT_OFF_WARN_MS) off.push('RIGHT');
+        const text = off.length ? '⚠ NO DATA: ' + off.join(' + ') + ' FOOT' + (off.length === 1 ? ' — steps from one foot only' : '') : '';
+        if (text === footWarnText) return;
+        footWarnText = text;
+        const fDiv = document.getElementById('footWarnDiv');
+        fDiv.innerText = text;
+        fDiv.style.display = text ? 'block' : 'none';
     }
 
     function toggleFreeze() {
@@ -494,69 +284,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             freezeBtn.innerText = "FREEZE";
             freezeBtn.classList.remove('frozen');
         }
-    }
-
-    // --- SENSOR STREAM: 50 Hz WebSocket push from the master (/ws) ---
-    // Replaces polling /data, which reached only ~4 Hz in the home WiFi (plus ~5 s stalls). Each push
-    // carries "ms" (master clock), "seq" (counter) and the 100 Hz frames; every frame drives one tick.
-    // Reconnects on its own; a connection that stays silent for 2 s is abandoned and reopened.
-    function openSensorStream(onData, onDown) {
-        let ws = null, lastMsgT = 0, retryTimer = null;
-        function drop() {
-            if (ws) {
-                ws.onmessage = ws.onclose = ws.onerror = null;
-                try { ws.close(); } catch (e) {}
-                ws = null;
-                if (onDown) onDown();
-            }
-            if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 500);
-        }
-        function connect() {
-            lastMsgT = performance.now();
-            ws = new WebSocket('ws://' + location.host + '/ws');
-            ws.onmessage = ev => {
-                lastMsgT = performance.now();
-                let data;
-                try { data = JSON.parse(ev.data); } catch (e) { return; }
-                onData(data);
-            };
-            ws.onclose = drop;
-            ws.onerror = drop;
-        }
-        connect();
-        setInterval(() => { if (ws && performance.now() - lastMsgT > 2000) drop(); }, 500);
-    }
-
-    // Master clock → Date.now() time base, synced once per push from its "ms" stamp (pushes often
-    // arrive in bunches, so arrival time would squash several samples onto one instant).
-    // offset = arrival − master time; the smallest offset seen belongs to the least-delayed push.
-    // It creeps up 1 ms/s to follow clock drift and is reset when the connection drops (e.g. master
-    // reboot) or the offset jumps by more than 5 s.
-    let streamClockOffset = null;
-    function streamSync(ms) {
-        if (typeof ms !== 'number') return;
-        const off = Date.now() - ms;
-        if (streamClockOffset === null || off < streamClockOffset || off - streamClockOffset > 5000) streamClockOffset = off;
-        else streamClockOffset += 0.02;
-    }
-    // Sample time of a frame (master ms) in the Date.now() time base
-    function streamTime(ms) {
-        return (typeof ms === 'number' && streamClockOffset !== null) ? ms + streamClockOffset : Date.now();
-    }
-
-    // Time step from the frames' master time stamps (same rule as solo.h): normally exactly 10 ms,
-    // clamped to 5–100 ms, one frame period after a long gap (reconnect, master reboot).
-    let lastFrameMs = null;
-    function frameDt(ms) {
-        let dt = FRAME_S;
-        if (typeof ms === 'number') {
-            if (lastFrameMs !== null) {
-                const d = ms - lastFrameMs;
-                if (d > 0 && d <= 250) dt = Math.min(0.1, Math.max(0.005, d / 1000));
-            }
-            lastFrameMs = ms;
-        }
-        return dt;
     }
 
     function applySensorData(data) {
@@ -595,7 +322,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                   if (targetPOk  && (data.pBatt??0) > 0 && data.pBatt <= BATT_WARN) warns.push('Pelvis ' + data.pBatt + '%');
                   if (targetHOk  && (data.hBatt??0) > 0 && data.hBatt <= BATT_WARN) warns.push('Hand ' + data.hBatt + '%');
                   let wDiv = document.getElementById('battWarnDiv');
-                  if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ AKKU SCHWACH: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
+                  if (wDiv) { if (warns.length) { wDiv.innerText = '⚡ LOW BATTERY: ' + warns.join(' · '); wDiv.style.display = 'block'; } else { wDiv.style.display = 'none'; } }
                 }
     }
 
@@ -605,10 +332,8 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
     }
 
     function tareFootOffsets() {
-        leftMountOffset  = lastAccelAngleL;
-        rightMountOffset = lastAccelAngleR;
-        pitchLeftAngleRaw  = leftMountOffset;
-        pitchRightAngleRaw = rightMountOffset;
+        footL.zero();
+        footR.zero();
     }
 
     // One tick per 100 Hz frame, with the real time step from the master clock. While the stream is
@@ -624,8 +349,6 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         });
     }, () => {
         streamUp = false;
-        streamClockOffset = null;
-        lastFrameMs = null;
         targetHOk = false;
         targetLOk = false;
         targetROk = false;
@@ -653,40 +376,38 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         // --- HAND / WAAGE (KraftGraph) ---
         if (targetHOk) {
             currentW  += (targetW - currentW) * SMOOTH_ALPHA;
-            currentAx += (targetAx - currentAx) * SMOOTH_ALPHA;
-            currentAy += (targetAy - currentAy) * SMOOTH_ALPHA;
-            currentAz += (targetAz - currentAz) * SMOOTH_ALPHA;
 
             let y_kraft = 125 - (currentW / 10000) * 125; // 10000g = full scale (±10 kg)
             y_kraft = Math.max(0, Math.min(250, y_kraft));
             kraftPoints.shift(); kraftPoints.push(y_kraft);
 
-            // Jerk
-            let dWeight = Math.abs(currentW - prevWeight);
-            prevWeight = currentW;
-            let dAx = currentAx - prevAx;
-            let dAy = currentAy - prevAy;
-            let dAz = currentAz - prevAz;
-            prevAx = currentAx; prevAy = currentAy; prevAz = currentAz;
+            // Jerk: one rate per hand packet, held until the next one. Taking the difference per 10 ms
+            // frame instead would turn every hand value into its own spike.
+            handAgeS += stepS;
+            if (targetW !== prevWeight || targetAx !== prevAx || targetAy !== prevAy || targetAz !== prevAz) {
+                if (handSeen) {
+                    lastForceRate  = Math.abs(targetW - prevWeight) / HAND_SAMPLE_S;                                       // grams per second
+                    lastMotionRate = Math.hypot(targetAx - prevAx, targetAy - prevAy, targetAz - prevAz) / HAND_SAMPLE_S;  // g per second
+                }
+                prevWeight = targetW; prevAx = targetAx; prevAy = targetAy; prevAz = targetAz;
+                handSeen = true;
+                handAgeS = 0;
+            } else if (handAgeS > 2 * HAND_SAMPLE_S) {
+                lastForceRate = 0; lastMotionRate = 0;  // the unit sends only when a value moved
+            }
+            let jerkNow = Math.min(1.0, lastForceRate / HAND_FORCE_RATE_FULL + lastMotionRate / HAND_MOTION_RATE_FULL);
+            jerkIndex += (jerkNow - jerkIndex) * SMOOTH_ALPHA;
 
-            // Express both terms as per-second rates so units are consistent before combining.
-            // Previously dWeight/50 mixed grams with g*15 — that was unit-incoherent.
-            let dt_s = stepS;
-            let forceRate  = dWeight / dt_s;                                         // g/s
-            lastForceRate  = forceRate;
-            let motionRate = Math.sqrt(dAx*dAx + dAy*dAy + dAz*dAz) / dt_s;        // g/s
-            // Normalise: 2000 g/s force rate and 10 g/s motion rate define full scale (equal weight)
-            let jerkIndex = Math.min(1.0, forceRate / 2000.0 * 0.5 + motionRate / 10.0 * 0.5);
-
-            let y_jerk = 245 - jerkIndex * 240;
-            y_jerk = Math.max(5, Math.min(245, y_jerk));
-            let isJerkPeak = serverJerk; // firmware computes at native sample rate; browser duplicate was inaccurate
+            let y_jerk = 245 - jerkIndex * 240;  // 5 (top) = alarm limit, 245 = quiet
+            let isJerkPeak = serverJerk && !prevServerJerk;  // the firmware holds an alarm for 200 ms: one mark at its start
+            prevServerJerk = serverJerk;
 
             jerkPoints.shift(); jerkPoints.push({ y: y_jerk, isJerkPeak: isJerkPeak });
         } else {
             kraftPoints.shift(); kraftPoints.push(null);
             jerkPoints.shift();  jerkPoints.push({ y: null, isJerkPeak: false });
-            lastForceRate = 0;
+            lastForceRate = 0; lastMotionRate = 0; jerkIndex = 0;
+            handSeen = false; prevServerJerk = false;
         }
 
         // --- FRAME / CONNECTION COUPLING (no extra hardware) ---
@@ -751,71 +472,62 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             rightFootPoints.shift(); rightFootPoints.push({ y: null, isError: false });
         }
 
-        // === STEP DETECTION (same algorithm as solo.h) ===
+        // === STEP DETECTION (same algorithm as solo.html) ===
+        // A step = a foot LANDING (FootLandingDetector in common.js), reported ~100 ms after the contact
+        // once confirmed; stepAt = time of the contact.
         const now = sampleNow;
         const dt  = stepS;
-        let gPitchL_s = targetLG, aZL_s = targetLA, aYL_s = targetLAy;
-        let gPitchR_s = targetRG, aZR_s = targetRA, aYR_s = targetRAy;
-
-        // CF update — left aY physically inverted (same as solo.h); α=0.94 per 20 ms
-        const CF_ALPHA = 1 - emaAlpha(0.06);
-        let accelAngleL = Math.atan2(-aYL_s, aZL_s) * (180 / Math.PI);
-        let accelAngleR = Math.atan2( aYR_s, aZR_s) * (180 / Math.PI);
-        lastAccelAngleL = accelAngleL; lastAccelAngleR = accelAngleR;
-        prevPitchLeftAngle  = lastPitchLeftAngle;  lastPitchLeftAngle  = pitchLeftAngleRaw;   // T-1 = 20 ms ago
-        prevPitchRightAngle = lastPitchRightAngle; lastPitchRightAngle = pitchRightAngleRaw;
-        if (targetLOk) pitchLeftAngleRaw  = CF_ALPHA*(pitchLeftAngleRaw  + gPitchL_s*dt) + (1-CF_ALPHA)*accelAngleL;
-        if (targetROk) pitchRightAngleRaw = CF_ALPHA*(pitchRightAngleRaw + gPitchR_s*dt) + (1-CF_ALPHA)*accelAngleR;
-
-        // Theta ring buffers (θ after this frame's CF update; window for the ambiguous zone)
-        if (thetaBufferL.length >= THETA_BUF_LEN) thetaBufferL.shift();
-        thetaBufferL.push(pitchLeftAngleRaw  - leftMountOffset);
-        if (thetaBufferR.length >= THETA_BUF_LEN) thetaBufferR.shift();
-        thetaBufferR.push(pitchRightAngleRaw - rightMountOffset);
-        // Step trigger (same thresholds as solo.h) — aZ change over 20 ms (LAG frames) ÷ 0.005
-        let preJerkL_s = Math.abs(aZL_s - prevAzLeft2)  / 0.005;
-        let preJerkR_s = Math.abs(aZR_s - prevAzRight2) / 0.005;
-        let aZThr_s = stepDurationMs > 800 ? 0.92 : 0.95;
-        let leftSig  = targetLOk && ((Math.abs(aZL_s) > aZThr_s && preJerkL_s > 2.0) || (Math.abs(gPitchL_s) > 80 && preJerkL_s > 8));
-        let rightSig = targetROk && ((Math.abs(aZR_s) > aZThr_s && preJerkR_s > 2.0) || (Math.abs(gPitchR_s) > 80 && preJerkR_s > 8));
-        if (Date.now() < cfWarmupUntil) { leftSig = false; rightSig = false; }
+        if (streamUp) checkFeetOnline(now);   // stream down = Wi-Fi lost, says nothing about the feet
+        let gPitchL_s = targetLG, gPitchR_s = targetRG;   // + = toes up
+        let landL = footL.update(targetLOk, now, dt, targetLG, targetLAx, targetLAy, targetLA);
+        let landR = footR.update(targetROk, now, dt, targetRG, targetRAx, targetRAy, targetRA);
+        let aZL_s = footL.aZf, aZR_s = footR.aZf;         // foot-flat frame: ≈ 1 g standing flat
+        if (Date.now() < cfWarmupUntil) { landL = null; landR = null; heldLanding = null; }
+        // A landing held back in the last frame (both feet confirmed at once) comes now
+        if (heldLanding) {
+            if (heldLanding.foot === "L" && !landL) landL = heldLanding.landing;
+            else if (heldLanding.foot === "R" && !landR) landR = heldLanding.landing;
+            heldLanding = null;
+        }
         let detFoot = null;
-        if      (leftSig && rightSig) detFoot = (Math.abs(aZL_s) >= Math.abs(aZR_s)) ? "L" : "R";
-        else if (leftSig)  detFoot = "L";
-        else if (rightSig) detFoot = "R";
+        if (landL && landR) {  // both at once: the earlier contact now, the other one in the next frame
+            detFoot = (landL.ms <= landR.ms) ? "L" : "R";
+            heldLanding = detFoot === "L" ? { foot: "R", landing: landR } : { foot: "L", landing: landL };
+        }
+        else if (landL)  detFoot = "L";
+        else if (landR)  detFoot = "R";
+        let landing = detFoot === "L" ? landL : detFoot === "R" ? landR : null;
+        let stepAt = landing ? landing.ms : now;
 
-        // Opposing-foot plausibility: suppress brush/scuff phantom triggers.
-        if (detFoot === "L" && Math.abs(aZR_s) > 1.1 && Math.abs(aZL_s) < 0.90) detFoot = null;
-        if (detFoot === "R" && Math.abs(aZL_s) > 1.1 && Math.abs(aZR_s) < 0.90) detFoot = null;
-
-        // Lockout + alternation guard (same as solo.h)
+        // Lockout + alternation guard: L→L without R in between is a settling jolt, not a step. Only while
+        // the other foot sends (else every step would be "same foot twice" and the badges would freeze
+        // after the first one), and not after a pause (ALT_PAUSE_MS). solo.html also has a 130 ms
+        // lockout across both feet and lets a clear contact of the same foot pass (ALT_REAL_DEG).
         let lockMs = Math.max(180, Math.min(320, stepDurationMs * 0.55));
         if (detFoot === "L") {
-            if (now - lastStepTimeLeft < lockMs) detFoot = null;
-            else { lastStepTimeLeft = now; if (lastActiveFoot === "L") detFoot = null; }
+            if (stepAt - lastStepTimeLeft < lockMs) detFoot = null;
+            else { lastStepTimeLeft = stepAt; if (lastActiveFoot === "L" && targetROk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) detFoot = null; }
         } else if (detFoot === "R") {
-            if (now - lastStepTimeRight < lockMs) detFoot = null;
-            else { lastStepTimeRight = now; if (lastActiveFoot === "R") detFoot = null; }
+            if (stepAt - lastStepTimeRight < lockMs) detFoot = null;
+            else { lastStepTimeRight = stepAt; if (lastActiveFoot === "R" && targetLOk && stepAt - lastStepTimestamp < ALT_PAUSE_MS) detFoot = null; }
         }
 
         if (detFoot) {
             lastActiveFoot = detFoot;
             let isLeft = detFoot === "L";
-            // T-1 snapshot (angle from frame before impact)
-            let activeTheta = Math.round((isLeft ? prevPitchLeftAngle : prevPitchRightAngle) - (isLeft ? leftMountOffset : rightMountOffset));
+            // Foot angle 20 ms before the contact (θ + = toes up)
+            let activeTheta = Math.round(landing.theta);
             activeTheta = Math.max(-45, Math.min(45, activeTheta));
             // Step duration tracking
-            let stepDur = Math.max(200, Math.min(1500, now - lastStepTimestamp));
-            lastStepTimestamp = now; stepDurationMs = stepDur;
-            // Direction: T-1 vs mount offset
-            let activeDir = (isLeft ? prevPitchLeftAngle < leftMountOffset : prevPitchRightAngle < rightMountOffset) ? "BACKWARD" : "FORWARD";
-            // Ambiguous zone override: θ trend. tBuf[len-1] = θ now, tBuf[len-j] = θ (j-1) frames ago.
-            // Tuned at 50 Hz as tBuf[len-2] − tBuf[len-9] = θ 20 ms ago minus θ 160 ms ago.
-            if (activeTheta > 0 && activeTheta < 10) {
-                let tBuf = isLeft ? thetaBufferL : thetaBufferR;
-                const TR_NEW = LAG + 1, TR_OLD = 8 * LAG + 1;
-                if (tBuf.length >= TR_OLD) {
-                    let trend = tBuf[tBuf.length - TR_NEW] - tBuf[tBuf.length - TR_OLD];
+            let stepDur = Math.max(200, Math.min(1500, stepAt - lastStepTimestamp));
+            lastStepTimestamp = stepAt; stepDurationMs = stepDur;
+            // Direction, internal only (delay limits, Anchor Settle), never shown: heel first (θ ≥ 0) = forward, toes first = backward — unless the step began with a
+            // toe-off (toeOff): then it is a forward step onto the ball
+            let activeDir = landing.theta < 0 && !landing.toeOff ? "BACKWARD" : "FORWARD";
+            // Ambiguous zone override: θ trend before the contact (see FootSensor)
+            if (activeTheta > 0 && activeTheta < 10 && !landing.toeOff) {
+                let trend = landing.trend;
+                if (trend !== null) {
                     let trendThr = activeTheta > 5 ? 0.5 : 0.8;
                     if      (trend >  trendThr) activeDir = "FORWARD";
                     else if (trend < -trendThr) activeDir = "BACKWARD";
@@ -825,7 +537,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             // Hip-Foot Coupling badge (fires on each confirmed step)
             if (targetPOk && gYawTimedBuf.length >= 3) {
                 let peak = gYawTimedBuf.reduce((a,b) => b.v > a.v ? b : a);
-                let leadMs = now - peak.t;
+                let leadMs = stepAt - peak.t;
                 let hfEl = document.getElementById('p-couplingBadge');
                 if (hfEl) {
                     if      (leadMs > 100) { hfEl.className='p-badge p-green';  hfEl.innerText='HIP LEADS'; }
@@ -835,11 +547,11 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             }
             // Anchor Settle — AMBIGUOUS steps extend the window only within the first 2000ms (anchor triple duration at 60BPM)
             if (anchorSettleActive && targetPOk && activeDir === "AMBIGUOUS") {
-                if (now - anchorSettleStartTime < 2000 && anchorSettleBwdCount < 2) {
-                    anchorSettleLastTrigger = now;
+                if (stepAt - anchorSettleStartTime < 2000 && anchorSettleBwdCount < 2) {
+                    anchorSettleLastTrigger = stepAt;
                 }
             }
-            // Only a clear FORWARD step force-evaluates (≥2 bwd) or cancels (<2 bwd)
+            // Only a clear FORWARD step force-evaluates (≥1 bwd) or cancels (no bwd yet)
             if (anchorSettleActive && targetPOk && activeDir === "FORWARD") {
                 if (anchorSettleBwdCount >= 1) {
                     anchorSettleLastTrigger = 0; // forces evaluation on next setInterval tick
@@ -853,91 +565,58 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             // Anchor Settle trigger — start fresh on first backward step, extend deadline on each subsequent one
             if (activeDir === "BACKWARD" && now >= anchorSettleHoldUntil) {
                 if (!anchorSettleActive) {
-                    anchorSettleActive = true; anchorSettleStartTime = now;
-                    anchorWindowMs = Math.min(500, Math.max(280, stepDurationMs));
+                    anchorSettleActive = true; anchorSettleStartTime = stepAt;
                     anchorSettleSamples = { aYP: [], gYawP: [], aLatP: [] };
                     anchorSettleBwdCount = 0;
                 }
                 anchorSettleBwdCount++;
                 anchorSettleWindowMs = Math.min(400, Math.max(280, Math.round(stepDurationMs * 0.55)));
                 if (anchorSettleBwdCount <= 2) {
-                    anchorSettleLastTrigger = now;
+                    anchorSettleLastTrigger = stepAt;
                 }
                 let ab = document.getElementById('p-anchorBadge');
                 if (ab) { ab.className='p-badge'; ab.innerText='MEASURING...'; }
                 let hse0 = document.getElementById('p-hipSettleBadge');
                 if (hse0) { hse0.className='p-badge'; hse0.style.cssText='background:#1e272e;color:#8b949e;'; hse0.innerText='MEASURING...'; }
             }
-            // Capture jerk at trigger moment (same scaling as solo.h)
-            let activeJerk_p = isLeft ? preJerkL_s : preJerkR_s;
-            // Kraft-Gate: partner force transfer raises effective jerk threshold to suppress false alarms
-            let forceBoost  = Math.abs(currentW) > 2000 ? 1.8 : 1.0;
-            let jerkThr     = Math.min(200, Math.round(136 * forceBoost));   // 34 g/s base, max 50 g/s cap (200) — genuine slams always fire
-            let jerkThrMod  = Math.round(100 * forceBoost);   // 25 g/s base → 45 g/s at high force
-            // Direction badge: reliable only at θ-zone extremes
-            let dirEl = document.getElementById('p-dirBadge');
+            // Landing jerk, same scale as solo.html (internal = 4 × g/s, see IMPACT_HARD_GS); one hard limit for all zones
+            let activeJerk_p = landing.jerk * 4;
+            const jerkThr    = IMPACT_HARD_GS * 4;
+            const jerkThrMod = IMPACT_MODERATE_GS * 4;
+            let stepEl = document.getElementById('p-stepLabel');
             let angEl = document.getElementById('p-angleVal');
             let strEl = document.getElementById('p-strikeBadge');
-            let fStr = isLeft ? ' L' : ' R';
-            if (dirEl) {
-                if      (activeTheta >= 8)  { dirEl.className='p-badge p-blue';   dirEl.innerText='➡ FWD'+fStr; }
-                else if (activeTheta < -8)  { dirEl.className='p-badge p-purple'; dirEl.innerText='⬅ BACK'+fStr; }
-                else                        { dirEl.className='p-badge';          dirEl.innerText='—'+fStr; }
-            }
+            if (stepEl) stepEl.innerText = isLeft ? 'STEP L:' : 'STEP R:';
             if (angEl) angEl.innerText = activeTheta + '°';
             // Strike badge: landing quality, direction-agnostic
             if (strEl) {
                 if (activeTheta >= 8) {
-                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='HEEL SLAM ⚠'; playPartnerBeep(1200); }
+                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='HEEL SLAM ⚠'; playPartnerBeep(500); }
                     else                        { strEl.className='p-badge p-green';  strEl.innerText='HEEL STRIKE ✓'; }
                 } else if (activeTheta < -8) {
-                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='TOE JAM ⚠'; playPartnerBeep(1200); }
+                    if (activeJerk_p > jerkThr) { strEl.className='p-badge p-red';    strEl.innerText='TOE JAM ⚠'; playPartnerBeep(500); }
                     else                        { strEl.className='p-badge p-green';  strEl.innerText='TOE-FIRST ✓'; }
                 } else {
-                    if      (activeJerk_p > jerkThr)    { strEl.className='p-badge p-red';    strEl.innerText='HARD IMPACT ⚠'; playPartnerBeep(1200); }
+                    if      (activeJerk_p > jerkThr)    { strEl.className='p-badge p-red';    strEl.innerText='HARD IMPACT ⚠'; playPartnerBeep(500); }
                     else if (activeJerk_p > jerkThrMod) { strEl.className='p-badge p-yellow'; strEl.innerText='MODERATE'; }
                     else                                { strEl.className='p-badge p-green';  strEl.innerText='SOFT ✓'; }
                 }
             }
             // Start delay ramp monitor
             delayMonActive = true; delayMonFoot = detFoot; delayMonDir = activeDir;
-            delayMonStartTime = now; delayMonConsec = 0;
+            delayMonStartTime = stepAt; delayMonConsec = 0;
             let dlEl = document.getElementById('p-loadBadge');
             if (dlEl) { dlEl.className='p-badge'; dlEl.innerText='…'; }
+            for (const f of footRing) if (f.t >= stepAt) delayMonFrame(f.t, isLeft ? f.aZL : f.aZR, isLeft ? f.gPitchL : f.gPitchR);
         }
-        prevAzLeft2 = prevAzLeft;   prevAzLeft  = aZL_s;
-        prevAzRight2 = prevAzRight; prevAzRight = aZR_s;
+        footRing.push({ t: now, aZL: aZL_s, aZR: aZR_s, gPitchL: gPitchL_s, gPitchR: gPitchR_s });
+        if (footRing.length > FOOT_RING_LEN) footRing.shift();
 
-        // === DELAY RAMP MONITOR — tempo-normalised weight transfer timing ===
-        if (delayMonActive) {
-            let monAz = delayMonFoot === "L" ? aZL_s : aZR_s;
-            let monGy = delayMonFoot === "L" ? gPitchL_s : gPitchR_s;
-            if (Math.abs(monAz - 1.0) < 0.08 && Math.abs(monGy) < 15) {
-                delayMonConsec++;
-            } else {
-                delayMonConsec = 0;
-            }
-            let elapsed = now - delayMonStartTime;
-            if (delayMonConsec >= DELAY_QUIET_FRAMES || elapsed >= 500) {
-                delayMonActive = false;
-                let rampMs   = delayMonConsec >= DELAY_QUIET_FRAMES ? elapsed : 500;
-                let ratio    = rampMs / stepDurationMs;
-                let isFwd    = (delayMonDir === "FORWARD");
-                let quickThr = isFwd ? 0.12 : 0.18;
-                let lateThr  = isFwd ? 0.38 : 0.50;
-                let dlEl = document.getElementById('p-loadBadge');
-                if (dlEl) {
-                    if (Math.abs(currentW) > 1500) {
-                        dlEl.className='p-badge p-green'; dlEl.innerText='DELAYED ✓';
-                    } else if (ratio < quickThr) { dlEl.className='p-badge p-yellow'; dlEl.innerText='QUICK'; }
-                    else if (ratio <= lateThr)   { dlEl.className='p-badge p-green';  dlEl.innerText='DELAYED ✓'; }
-                    else                          { dlEl.className='p-badge p-yellow'; dlEl.innerText='LATE'; }
-                }
-            }
-        }
+        // === DELAY RAMP MONITOR — tempo-normalised weight transfer timing (see delayMonFrame) ===
+        if (delayMonActive) delayMonFrame(now, delayMonFoot === "L" ? aZL_s : aZR_s, delayMonFoot === "L" ? gPitchL_s : gPitchR_s);
 
-        // === PELVIS METRICS (all 5 — same thresholds as solo.h, no level gating) ===
-        // Axis mapping identical to solo.h (since commit 263879a) and the docs:
+        // === PELVIS METRICS (all 5 — same thresholds as solo.html, no level gating) ===
+        // Axis mapping identical to solo.html (since commit 263879a) and the docs:
         // pA = accel_z = vertical (+1 g at rest), pAy = accel_y = sagittal, pAx = accel_x = lateral.
         // (Previously still the pre-263879a mapping: pA as lateral, -pAy as vertical, pAx as sagittal.)
         let gYawP_p = targetPYaw, aZP_p = targetPA, aYP_p = targetPAy, aXP_p = targetPAx;
@@ -998,7 +677,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         // Timer evaluation outside pelvicOk — survives brief sensor dropouts
         if (anchorSettleActive && now - anchorSettleLastTrigger >= anchorSettleWindowMs) {
             anchorSettleActive = false;
-            if (anchorSettleBwdCount >= 2) {
+            if (anchorSettleBwdCount >= 1) {   // same as solo: one backward step is enough (flat anchor steps are often not classed BACKWARD)
                 let n = anchorSettleSamples.aYP.length;
                 if (n >= nFrames(60)) {
                     let half = Math.floor(n/2);
@@ -1017,7 +696,7 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                     if (ab) {
                         if      (score >= 42) { ab.className='p-badge p-green';  ab.innerText='ANCHORED ('+score+')'; }
                         else if (score >= 30) { ab.className='p-badge p-yellow'; ab.innerText='SETTLING ('+score+')'; }
-                        else                  { ab.className='p-badge p-red';    ab.innerText='UNSTABLE ('+score+')'; playDescendingSweep(); }
+                        else                  { ab.className='p-badge p-red';    ab.innerText='UNSTABLE ('+score+')'; }
                     }
                     let earlyLat    = anchorSettleSamples.aLatP.slice(0, half);
                     let lateLat     = anchorSettleSamples.aLatP.slice(half);
@@ -1117,11 +796,9 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
             let x = i * xStep;
             let leftErr  = leftFootPoints[i].isError;
             let rightErr = rightFootPoints[i].isError;
-            let jerkPeak = jerkPoints[i].isJerkPeak;
 
-            if (leftErr || rightErr || jerkPeak) {
+            if (leftErr || rightErr) {
                 ctxKombi.beginPath();
-                ctxKombi.setLineDash([]); 
 
                 if (leftErr && rightErr) {
                     ctxKombi.strokeStyle = '#ff0000'; 
@@ -1132,16 +809,11 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
                 } else if (rightErr) {
                     ctxKombi.strokeStyle = 'rgba(255, 0, 255, 0.9)'; 
                     ctxKombi.lineWidth = 2;
-                } else if (jerkPeak) {
-                    ctxKombi.strokeStyle = 'rgba(255, 255, 0, 0.6)'; 
-                    ctxKombi.setLineDash([4, 4]);
-                    ctxKombi.lineWidth = 2;
                 }
 
                 ctxKombi.moveTo(x, 0);
                 ctxKombi.lineTo(x, canvasKombi.height);
                 ctxKombi.stroke();
-                ctxKombi.setLineDash([]); 
             }
         }
 
@@ -1149,6 +821,16 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         drawSeries(ctxKombi, leftFootPoints, '#00ffff', 4);  // Links (Cyan)
         drawSeries(ctxKombi, rightFootPoints, '#ff00ff', 4); // Rechts (Magenta)
         drawSeries(ctxKombi, jerkPoints, '#ffff00', 3);      // Jerk (Gelb)
+
+        // Hand jerk alarms: on top of everything, so that neither a curve nor a foot error hides them
+        ctxKombi.strokeStyle = ctxKombi.fillStyle = JERK_MARK_COLOR;
+        ctxKombi.lineWidth = 6;
+        for (let i = 0; i < maxPoints; i++) {
+            if (!jerkPoints[i].isJerkPeak) continue;
+            let x = i * xStep;
+            ctxKombi.beginPath(); ctxKombi.moveTo(x, 0); ctxKombi.lineTo(x, canvasKombi.height); ctxKombi.stroke();
+            ctxKombi.beginPath(); ctxKombi.moveTo(x - 16, 0); ctxKombi.lineTo(x + 16, 0); ctxKombi.lineTo(x, 26); ctxKombi.fill();
+        }
     }
 
     // Hilfsfunktion zum Zeichnen von Punktfolgen mit Unterbrechungen
@@ -1179,9 +861,3 @@ const char HTML_PAGE[] PROGMEM = R"rawliteral(
         }
         if (drawing) ctx.stroke();
     }
-</script>
-</body>
-</html>
-)rawliteral";
-
-#endif

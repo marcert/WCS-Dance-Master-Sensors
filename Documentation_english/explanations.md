@@ -12,7 +12,7 @@ This document covers the mathematical and biomechanical foundations of the **Con
 
 The cyan (left) and magenta (right) lines in the combined analysis graph represent a continuous quality score derived from impact acceleration and rotational articulation:
 
-$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1.0 + \max(0,\; \lvert a_z \rvert - 1.0) \times 2.0}$$
+$$\text{FootQuality} = \frac{\lvert \omega_\text{pitch} \rvert}{1.0 + \max(0,\  \lvert a_z \rvert - 1.0) \times 2.0}$$
 
 > The denominator only penalises impacts above 1 g — foot-lifting (values below 1 g) does not degrade the quality score.
 
@@ -38,13 +38,21 @@ For the full biomechanical derivation (Rocker Model, plantarflexion phases, empi
 Jerk is the rate of change of acceleration — abrupt spikes correlate directly with harsh, unannounced redirections or yanks in the partner connection.
 
 *   **Calculations:**
-    1.  **Weight rate of change (force rate):** $\text{forceRate} = \dfrac{\lvert \text{weight}_\text{current} - \text{weight}_\text{previous} \rvert}{\Delta t}$ — expressed in g/s.
-    2.  **Spatial acceleration rate (motion rate):**
-        *   $\Delta a_x = a_{x,\text{current}} - a_{x,\text{previous}}$, likewise $\Delta a_y$, $\Delta a_z$
-        *   $\text{motionRate} = \dfrac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$ — expressed in g/s.
-    3.  **Normalised hand-jerk index:** $\text{jerkIndex} = \min\!\left(1.0,\; \dfrac{\text{forceRate}}{2000} \times 0.5 + \dfrac{\text{motionRate}}{10} \times 0.5\right)$
+    1.  **Weight rate of change (force rate)** in g/s, from the hand force $W$ (in g) of two consecutive hand packets:
 
-    > Both terms are converted to per-second rates *before* combining, so the units are coherent (the earlier `ΔW/50 + accelJerk×15` form mixed grams with g and is no longer used). Full scale is defined as 2000 g/s force rate and 10 g/s motion rate, each weighted equally.
+        $$\text{forceRate} = \frac{\lvert W_{\text{current}} - W_{\text{previous}} \rvert}{\Delta t}$$
+
+    2.  **Spatial acceleration rate (motion rate)** in g/s, with $\Delta a_x = a_{x,\text{current}} - a_{x,\text{previous}}$ (likewise $\Delta a_y$, $\Delta a_z$):
+
+        $$\text{motionRate} = \frac{\sqrt{(\Delta a_x)^2 + (\Delta a_y)^2 + (\Delta a_z)^2}}{\Delta t}$$
+
+    3.  **Normalised hand-jerk index** (0 to 1):
+
+        $$\text{jerkIndex} = \min\left(1,\ \frac{\text{forceRate}}{8000\ \text{g/s}} + \frac{\text{motionRate}}{8\ \text{g/s}}\right)$$
+
+        $\Delta t$ is 100 ms: the Hand Unit's HX711 delivers a new value every 100 ms. The rates are calculated once per new hand value and held until the next one; without a new value for 200 ms they fall to 0. Only the finished index is smoothed for the display.
+
+    > Both terms are converted to per-second rates *before* combining, so the units are coherent (the earlier `ΔW/50 + accelJerk×15` form mixed grams with g and is no longer used). The limits are the same as for the jerk alarm (§4), so the top of the graph corresponds to the alarm limit.
 
 *   **Biomechanical meaning:** High values indicate abrupt shocks, sudden yanks, or micro-stutters in the lead/follow frame rather than continuous, fluid momentum transfer.
 
@@ -54,11 +62,11 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 
 | Parameter | Value | Origin / Rationale |
 | :--- | :--- | :--- |
-| **`GYRO_MIN`** | $80.0\,\text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
-| **`ACCEL_MAX`** | $1.5\,g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
-| **Jerk peak detection** | firmware-computed at native sample rate | The firmware flags jerk peaks (`serverJerk`) rather than the browser re-deriving them; the yellow graph line uses the normalised `jerkIndex` from §3. |
-| **Step-jerk (SLAM/JAM/HARD)** | $136$ internal (= $34\,\text{g/s}$ displayed) base; force-gated ×1.8, capped at $200$ (= $50\,\text{g/s}$) | Raised from the original $88$ (= $22\,\text{g/s}$) after partner validation — connection force transferred into the foot sensor caused false hard-impact alarms. See §7. |
-| **Graph scaling** | $-10000\,\text{g}$ to $+10000\,\text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
+| **`GYRO_MIN`** | $80.0\ \text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
+| **`ACCEL_MAX`** | $1.5\ g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
+| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{8000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical orange marker (one marker at the start of each alarm, no sound); the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
+| **Step-jerk (SLAM/JAM/HARD)** | $400$ internal (= $100\ \text{g/s}$ displayed); `MODERATE` above $220$ (= $55\ \text{g/s}$) | Same values as the solo dashboard. History: originally $88$ (= $22\ \text{g/s}$), later $136$ (= $34\ \text{g/s}$) with a connection-force gate. Aligned with solo in December 2026 (then $130\ \text{g/s}$), lowered to $100\ \text{g/s}$ the same month when the step jerk became the jerk of the whole acceleration vector around the landing — a first estimate, still to be checked with real slams. The force gate is off for now. See §7. |
+| **Graph scaling** | $-10000\ \text{g}$ to $+10000\ \text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
 
 ---
 
@@ -71,46 +79,35 @@ The frontend receives a sensor snapshot every 20 ms from the master's WebSocket 
     *   Dynamically shifts line colour between **Green** (compression / positive load) and **Red** (tension / negative load) based on zero-crossing logic.
 2.  **Combined Analysis Graph (`graph_kombi`):**
     *   **Foot quality curves:** Left foot (Cyan), right foot (Magenta) — continuous score from the formula in §1. The curve spans the full canvas height: `Q = 0` renders at the bottom, `Q = 150` at the horizontal centre reference line, `Q = 300` at the top. The midline is therefore a useful threshold: curves in the upper half indicate above-average rolling quality; curves in the lower half indicate passive or impact-dominated movement.
-    *   **Jerk tracking curve:** Yellow line — computed lead hardness/jerk profile, scaled to canvas coordinates.
+    *   **Jerk tracking curve:** Yellow line — normalised `jerkIndex` from §3; the top of the graph is the alarm limit.
     *   **Error markers:** Vertical full-height lines rendered whenever errors or jerk peaks breach thresholds:
         *   **Cyan / Blue:** Left foot impact/articulation error.
         *   **Magenta / Purple:** Right foot impact/articulation error.
-        *   **Yellow / Orange:** Hand jerk / lead hardness spike.
+        *   **Orange:** Hand jerk alarm — one line with a triangle at its start, drawn on top of the curves and foot markers.
 
-> 📸 **[Screenshot: Combined Analysis graph showing cyan and magenta foot-quality lines with a yellow jerk curve and vertical error markers]**
+![Combined analysis graph while dancing: cyan and magenta foot lines, yellow jerk line, orange alarm marker](/Attachments/screenshots/partner_graph_dance.jpg)
 
 ---
 
 ## 6. Pelvis Metrics (Partner Dashboard)
 
-When the pelvis sensor (`foot_id = 4`) is online, six badge metrics appear in the status bar. All six are always active — no level gating.
+When the pelvis sensor (`foot_id = 4`) is online, five badge metrics appear in the status bar. All five are always active — no level gating.
 
 | Badge | Signal | Thresholds |
 | :--- | :--- | :--- |
 | **Hip Activation** | Peak `gYaw` over 500 ms, IIR-smoothed | ≥ 45°/s → ACTIVE ✅ \| 25–45°/s → MODERATE ⚠ \| < 25°/s → STIFF HIPS ❌ |
 | **Lateral Stability** | Variance of lateral pelvic acceleration over 1 s | < 0.004 → STABLE ✅ \| 0.004–0.015 → SLIGHT SWAY ⚠ \| ≥ 0.015 → LATERAL SWAY ❌ (force-gated → SLIGHT SWAY when \|force\| > 1500 g) |
-| **Hip-Foot Coupling** | Lead time: peak hip rotation → foot contact | > 100 ms → HIP LEADS ✅ \| 40–100 ms → IN SYNC ⚠ \| hip after foot → HIP LAGS ❌ |
+| **Hip-Foot Coupling** | Lead time: peak hip rotation → foot contact | > 100 ms → HIP LEADS ✅ \| 40–100 ms → IN SYNC ⚠ \| ≤ 40 ms (or hip after foot) → HIP LAGS ❌ |
 | **Vertical Bounce** | Variance of vertical pelvic acceleration (gravity removed) over 1 s | < 0.006 → GROUNDED ✅ \| 0.006–0.038 → SLIGHT BOUNCE ⚠ \| ≥ 0.038 → BOUNCY ❌ |
-| **Anchor Settle** | Weighted score (0–100) over a tempo-adaptive window after each backward step | ≥ 42 → ANCHORED ✅ \| 30–41 → SETTLING ⚠ (score shown) \| < 30 → UNSTABLE ❌ |
-| **Hip Settle** | Peak lateral pelvic acceleration (`earlyLatPeak`) in first half of Anchor Settle window | `earlyLatPeak` > 0.30 g → OVERSWING ⚠ \| 0.10–0.30 g + late variance < 0.015 → HIP SETTLE ✓ ✅ \| 0.05–0.10 g → SLIGHT SETTLE ⚠ \| ≤ 0.05 g → NO HIP SETTLE ❌ |
+| **Hip Settle** | Peak lateral pelvic acceleration (`earlyLatPeak`) in the first half of the window after a backward step (below) | `earlyLatPeak` > 0.30 g → OVERSWING ⚠ \| 0.10–0.30 g + late variance < 0.015 → HIP SETTLE ✓ ✅ \| 0.05–0.10 g → SLIGHT SETTLE ⚠ \| ≤ 0.05 g → NO HIP SETTLE ❌ |
 
-> 📸 **[Screenshot: Partner Dashboard status bar showing all six pelvis metric badges (Hip Activation through Hip Settle) simultaneously active]**
+![Partner status bar: step row and all five pelvis badges active](/Attachments/screenshots/partner_status_bar.jpg)
 
 > **Hip Activation — tempo-adaptive thresholds:** The 45 °/s / 25 °/s values shown above are reference values at 500 ms/step. At runtime the thresholds scale with the current step interval: `scaleFactor = 500 / max(400, stepDurationMs)`. Effective thresholds: ACTIVE ≥ `round(45 × scaleFactor)` °/s, MODERATE ≥ `round(25 × scaleFactor)` °/s. At slow tempo (700 ms/step, scaleFactor ≈ 0.71): ACTIVE ≥ 32 °/s, MODERATE ≥ 18 °/s. At fast tempo (400 ms/step, scaleFactor = 1.25): ACTIVE ≥ 56 °/s, MODERATE ≥ 31 °/s. The ACTIVE base was lowered from 60 to 45 °/s for the partner context — the slot damps rotational velocity even when the hips are genuinely active.
 
-### Anchor Settle — detail
+### Hip Settle — measuring window
 
-**Sample window** (how long pelvis samples are collected): `anchorWindowMs = min(500, max(280, stepDurationMs))`.
-
-**Evaluation deadline** (when the score is computed and the badge fires): `anchorSettleWindowMs = min(400, max(280, round(stepDurationMs × 0.55)))` after the last backward step. This tempo-adaptive deadline was tightened from the original fixed 700 ms: at 90 BPM (≈667 ms/beat) the old window closed a full beat later, evaluating stability while the dancer had already begun the next pattern — producing false `UNSTABLE` readings. The 0.55 factor closes the window ≈300 ms before Count 1.
-
-Score composition:
-
-$$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35 + \text{stabilScore} \times 0.30$$
-
-* **decelScore** — sagittal deceleration: early mean > late mean (pelvis brakes forward momentum)
-* **yawDampScore** — yaw damping: yaw peak in early half > late half (rotation stops after landing)
-* **stabilScore** — late-phase stability: low variance of `|gYaw|` in second half of window
+Pelvis samples are collected from the first backward step on. The badge is evaluated `min(400, max(280, round(stepDurationMs × 0.55)))` ms after the last backward step, so the window closes before Count 1 of the next pattern. One detected backward step is enough to start it.
 
 ---
 
@@ -120,13 +117,10 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 
 | Badge | Gate condition | Behaviour when gated |
 | :--- | :--- | :--- |
-| **Step jerk** (SLAM/JAM/HARD) | `\|currentW\| > 2000 g` | Threshold ×1.8 (136 → 245 internal), **hard-capped at 200** (= 50 g/s displayed). Genuine hard stomps above 50 g/s still fire. |
+| **Step jerk** (SLAM/JAM/HARD) | — (off for now) | No gate. The partner view uses one limit of 100 g/s (400 internal) for all landings; the solo view allows 140 g/s for toes-first and flat landings. The earlier gate (threshold ×1.8 above 2 kg, base 34 g/s) can come back if hardware tests show force-induced false alarms. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (red) downgraded to `SLIGHT SWAY` (yellow) |
-| **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Forced to `DELAYED ✓` regardless of the measured ratio |
 
-**Why the gate keys on magnitude, not direction:** In validation, both `QUICK` and `LATE` false alarms correlated with high-magnitude connection force (predominantly large-magnitude readings on one side of zero), regardless of push/pull direction. High force loads the foot sensor and distorts the weight-transfer ramp in both directions unpredictably, so the delay gate keys on `|currentW|` (magnitude) rather than force sign.
-
-**Not gated:** `OVERSWING` needs no force gate — in validation it produced zero false alarms even at force peaks above 6 kg; the `earlyLatPeak > 0.30 g` threshold is already robust. `BOUNCY` is not force-gated but its threshold was raised (0.020 → 0.038) to absorb the vertical-variance rise caused by core bracing against partner force.
+**Not gated:** `OVERSWING` needs no force gate — in validation it produced zero false alarms even at force peaks above 6 kg; the `earlyLatPeak > 0.30 g` threshold is already robust. `BOUNCY` is not force-gated but its threshold is higher than on the solo view (0.038 instead of 0.030) to absorb the vertical-variance rise caused by core bracing against partner force.
 
 ---
 
@@ -137,9 +131,9 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 Uses **no extra sensor** — it compares the lead-force impulse (rate of change of connection force) against the pelvis's horizontal motion response over a short window. Purpose: detect force that is applied through the connection but does **not** translate into body movement (elasticity loss / frame collapse).
 
 **Signals (per frame, 100 Hz):**
-- `forceRate = |ΔcurrentW| / dt` (g/s) — already computed for the jerk index (§3); mirrored into `lastForceRate`.
+- `forceRate` (g/s) — the rate per hand packet from the jerk index (§3), kept in `lastForceRate`.
 - `pHoriz = √(pAy² + pAx²)` (g) — pelvis horizontal (sagittal+lateral) acceleration magnitude; these axes read ≈ 0 at rest, so no gravity removal is needed.
-- Rolling buffers `frRateBuf`, `pHorizBuf` — 15 frames (~300 ms) each.
+- Rolling buffers `frRateBuf`, `pHorizBuf` — 30 frames (300 ms) each.
 
 **Classification** (requires hand **and** pelvis online):
 

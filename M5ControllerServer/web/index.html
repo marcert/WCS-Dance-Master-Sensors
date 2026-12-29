@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WCS Ultra-Performance Dashboard</title>
+    <style>
+        body { 
+            background: transparent; 
+            color: #fff; 
+            font-family: 'Arial Black', Gadget, sans-serif; 
+            margin: 0; 
+            padding: 10px;
+            overflow: hidden; 
+            box-sizing: border-box;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-shadow: 2px 2px 4px #000; 
+        }
+        
+        #camera-feed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        #header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            height: 12vh;
+        }
+        
+        #wert { 
+            font-size: 8vh; 
+            font-weight: 900; 
+            line-height: 0.8; 
+            margin: 0; 
+            padding-bottom: 5px; 
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 6px;
+            margin: 0; 
+            flex-wrap: wrap; 
+            justify-content: flex-end;
+        }
+
+        .action-btn {
+            background-color: rgba(34, 34, 34, 0.6);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 6px 12px;
+            font-size: min(3.5vw, 14px);
+            font-family: 'Arial Black', sans-serif;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        /* Button colours at 0.6 like the solo page: white text stays readable over bright camera images */
+        #camBtn { background-color: rgba(0, 122, 255, 0.6); }
+        #flipBtn { background-color: rgba(255, 149, 0, 0.6); display: none; }
+        #fullBtn { background-color: rgba(80, 80, 80, 0.6); }
+        #rec-btn { background-color: rgba(220, 20, 60, 0.6); }
+
+        #freeze-btn.frozen {
+            background-color: rgba(255, 59, 48, 0.8);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); }
+            70% { box-shadow: 0 0 0 12px rgba(255, 59, 48, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+        }
+
+        .graph-container { width: 100%; height: 30vh; display: flex; flex-direction: column; }
+        /* Graph titles and legend get their own half see-through dark backing (as on the solo page):
+           white text with a soft shadow smeared over bright camera images. The camera stays visible around them. */
+        .label, .legende { background: rgba(13, 17, 23, 0.5); color: #e6edf3; text-shadow: none; border-radius: 6px; padding: 1px 6px; width: fit-content; max-width: 100%; box-sizing: border-box; }
+        .label { font-size: 13px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
+
+        canvas {
+            background-color: rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            width: 100%;
+            flex: 1 1 0;
+            min-height: 0;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .legende { display: flex; flex-wrap: wrap; gap: 2px 15px; font-size: 11px; margin-top: 4px; }
+        .legende-item { display: flex; align-items: center; gap: 4px; }
+        .box-left { width: 12px; height: 12px; background-color: #00ffff; border-radius: 2px; }
+        .box-right { width: 12px; height: 12px; background-color: #ff00ff; border-radius: 2px; }
+        .box-jerk { width: 12px; height: 12px; background-color: #ffff00; border-radius: 2px; }
+        .box-jerk-alarm { width: 12px; height: 12px; background-color: #ff8c00; border-radius: 2px; }
+        .status-bar {
+            display: flex; flex-wrap: wrap; align-items: center;
+            gap: 5px 10px; padding: 5px 8px;
+            background: rgba(0,0,0,0.55); border-radius: 8px; min-height: 5vh;
+        }
+        .p-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 10px;
+            font-size: min(3vw, 14px); font-weight: bold;
+            font-family: 'Arial Black', Gadget, sans-serif;
+            background: rgba(40,40,40,0.85); color: #888;
+            white-space: nowrap;
+            line-height: 1.2;  /* fixed: a colour emoji (🌀 ACTIVE) must not make the badge taller */
+        }
+        .p-green  { background: rgba(15,60,15,0.9)  !important; color: #66bb6a !important; }
+        .p-yellow { background: rgba(60,45,0,0.9)   !important; color: #ffa726 !important; }
+        .p-red    { background: rgba(60,15,15,0.9)  !important; color: #ef5350 !important; }
+        /* Computed but not shown, because they do not separate good from bad: Delay (calm steps read QUICK, hurried ones
+           DELAYED ✓) and Anchor Settle (its window ends before the hips settle). Same as on the solo page. */
+        #p-loadBadge, #p-anchorBadge { display: none; }
+        #zero-btn { background-color: rgba(100,100,30,0.6); }
+
+        /* Battery warning overlay */
+        #battWarnDiv {
+            display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+            background: rgba(180,0,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+            animation: battBlink 0.8s infinite;
+        }
+        /* A foot sensor sends nothing: sits above the battery warning (same as solo.html) */
+        #footWarnDiv {
+            display: none; position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+            background: rgba(190,100,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+        }
+        @keyframes battBlink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+    </style>
+</head>
+<body>
+
+    <video id="camera-feed" autoplay playsinline></video>
+    <div id="battWarnDiv">⚡ LOW BATTERY</div>
+    <div id="footWarnDiv">⚠ NO DATA</div>
+
+    <div id="header-container">
+        <div id="wert">0 g</div>
+        <div class="btn-group">
+            <button id="camBtn" class="action-btn" onclick="startCamera()">START CAM</button>
+            <button id="flipBtn" class="action-btn" onclick="flipCamera()">FLIP CAM</button>
+            <button id="fullBtn" class="action-btn" onclick="toggleFullscreen()">FULL</button>
+            <button id="freeze-btn" class="action-btn" onclick="toggleFreeze()">FREEZE</button>
+            <button id="zero-btn" class="action-btn" onclick="onZeroBtn()">ZERO</button>
+            <button id="p-audioBtn" class="action-btn" onclick="togglePartnerAudio()">🔇 Audio: OFF</button>
+            <button id="rec-btn" class="action-btn" onclick="toggleRecording()">REC START</button>
+        </div>
+    </div>
+
+    <div class="graph-container">
+        <div class="label">Connection Force (-10.0 kg to +10.0 kg)</div>
+        <canvas id="graph_kraft" width="1000" height="250"></canvas>
+    </div>
+
+    <div class="graph-container">
+        <div class="label">Combined Analysis (Roll-off Quality, Jerk & Synchronous Error Lines)</div>
+        <canvas id="graph_kombi" width="1000" height="250"></canvas>
+        <div class="legende">
+            <div class="legende-item"><div class="box-left"></div> Sound/Error Left</div>
+            <div class="legende-item"><div class="box-right"></div> Sound/Error Right</div>
+            <div class="legende-item"><div class="box-jerk"></div> Hand Jerk</div>
+            <div class="legende-item"><div class="box-jerk-alarm"></div> Jerk Alarm</div>
+        </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+        <div style="width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">
+            <span id="p-stepLabel"   style="font-size:min(3vw,13px);color:#aaa;min-width:4em;">STEP:</span>
+            <span id="p-angleVal"    style="font-size:min(3vw,13px);color:#ddd;">—</span>
+            <span id="p-strikeBadge" class="p-badge" style="min-width:9em;text-align:center;">—</span>
+            <span id="p-loadBadge"   class="p-badge">—</span>
+            <span id="p-frameBadge"  class="p-badge" style="min-width:9.5em;text-align:center;">— LINK</span>
+        </div>
+        <div id="pelvisInfoDiv" style="visibility:hidden;width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">
+            <span style="font-size:min(2.8vw,12px);color:#ba68c8;font-weight:bold;">PELVIS:</span>
+            <span id="p-hipActBadge"   class="p-badge">— HIP</span>
+            <span id="p-slotBadge"     class="p-badge">— LAT</span>
+            <span id="p-couplingBadge" class="p-badge">— COUP</span>
+            <span id="p-bounceBadge"   class="p-badge">— BOUNCE</span>
+            <span id="p-anchorBadge"   class="p-badge" style="min-width:9.5em;text-align:center;">— ANCHOR</span>
+            <span id="p-hipSettleBadge" class="p-badge" style="min-width:9.5em;text-align:center;">— HIP SETTLE</span>
+        </div>
+    </div>
+
+<script src="/common.js"></script>
+<script src="/index.js"></script>
+</body>
+</html>

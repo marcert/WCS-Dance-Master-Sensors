@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WCS Solo-Training Dashboard</title>
+    <style>
+                :root {
+            --bg-color: #0b0e14;
+            --card-bg: rgba(20, 20, 30, 0.15);
+            --accent-left: #00f0ff;
+            --accent-right: #ff007f;
+            --text-color: #f0f6fc;
+            --ok-color: #2ea043;
+            --warn-color: #d29922;
+            --danger-color: #f85149;
+        }
+
+                body {
+            background: transparent;
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 100vh;
+        }
+
+        #camera-feed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;            /* portrait: buttons go below the title instead of off-screen */
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 { margin: 0; font-size: 1.4rem; font-weight: 800; background: linear-gradient(90deg, var(--accent-left), var(--accent-right)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .audio-toggle {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* GRID LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+
+                .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+            padding: 6px 10px;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+            min-width: 0;
+        }
+
+                .card-flash {
+            animation: flashCard 0.3s ease-out;
+        }
+
+        @keyframes flashCard {
+            0% { border-color: rgba(255, 255, 255, 0.8); box-shadow: 0 0 12px rgba(255, 255, 255, 0.4); }
+            100% { border-color: rgba(255, 255, 255, 0.1); box-shadow: none; }
+        }
+
+        /* METRICS & GAUGES */
+        .metric-value { font-size: 2rem; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; line-height: 1.2; }
+        /* Fixed line-height: with "normal", a colour emoji in the text (➡ FWD on Android) makes
+           the badge taller than its "—" placeholder, so the step card and the cards above it jumped. */
+        .badge-green { background: var(--ok-color); color: #fff; }
+        .badge-yellow { background: var(--warn-color); color: #000; }
+        .badge-red { background: var(--danger-color); color: #fff; }
+
+        /* CANVASES — absolute-fill inside #canvas-wrapper; pixel dims set by ResizeObserver */
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .bar-container { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+        .bar-fill { height: 100%; width: 0%; transition: width 0.1s ease; }
+
+        /* STANCE TIMELINE */
+        .stance-timeline {
+            display: flex;
+            height: 30px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            margin-top: 8px;
+        }
+        .stance-indicator { height: 100%; position: absolute; top: 0; }
+        .stance-left { background: var(--accent-left); opacity: 0.8; }
+        .stance-right { background: var(--accent-right); opacity: 0.8; }
+        .stance-double { background: #e3b341; opacity: 0.9; }
+
+        /* ====================================================
+           CARD TITLE
+           ==================================================== */
+        /* Titles and row labels sit on the near-transparent cards (camera behind them). Grey text with
+           the cards' soft dark shadow smeared on light backgrounds, so they get their own dark backing
+           like the badges: light text, no blur shadow, readable over any camera image. */
+        .card-title, .row-label {
+            background: rgba(13, 17, 23, 0.5);  /* half see-through: camera stays visible behind */
+            color: #e6edf3;
+            text-shadow: none;
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-weight: 600;
+        }
+        .card-title {
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .row-label { font-size: 0.78rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; }  /* backing on each wrapped line */
+        /* The card numbers (Double Stance ms + %, ASI, Smoothness) get the same dark backing: with only a
+           text shadow they were hard to read over a light camera image. */
+        .metric-value, #stanceRatioVal {
+            background: rgba(13, 17, 23, 0.5);
+            text-shadow: none;
+            border-radius: 6px;
+            padding: 0 6px;
+            width: fit-content;
+            box-sizing: border-box;
+            white-space: nowrap;  /* "436 ms" stays one block instead of breaking into two backed pieces */
+        }
+        #stanceRatioVal { font-weight: bold; }
+        /* Symmetry | Smoothness: two columns, short labels that never wrap */
+        .asi-cols { display: flex; justify-content: space-between; gap: 6px; }
+        .asi-cols > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+        .asi-cols > div:last-child { align-items: flex-end; }
+        .asi-cols .badge { margin-left: 0; }
+        /* One text size for all metric cards: if a card overflows, fitDashboardCards() shrinks all of them alike */
+        .dashboard-grid > .card > *, #groundingCard > *, #graphCard > .card-title { zoom: var(--card-zoom, 1); }
+        /* The grounding card is narrow: a long badge ("SETTLING ✓ 160ms") wraps instead of running past its pill. */
+        #groundingCard .badge { white-space: normal; margin-left: 0; }
+
+        /* ====================================================
+           GRAPH CARD & CANVAS WRAPPER
+           ==================================================== */
+        #graphCard {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* Sized to 160px in portrait; flex:1 in landscape via media query below */
+        #canvas-wrapper {
+            position: relative;
+            height: 160px;
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        /* ====================================================
+           MAIN LAYOUT WRAPPER (graph + metric cards)
+           ==================================================== */
+        #main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* ====================================================
+           PORTRAIT — single-column, scrollable (default)
+           ==================================================== */
+        @media (orientation: portrait) {
+            body { min-height: 100vh; }
+            .dashboard-grid {
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 12px;
+            }
+            .hud-spacer { display: none; }
+        }
+
+        /* ====================================================
+           LANDSCAPE — left: graph (bottom-half) + right: 2×2 grid
+           ==================================================== */
+        @media (orientation: landscape) {
+            body {
+                min-height: unset;
+                height: 100vh;
+                overflow: hidden;
+                padding: 6px 10px;
+                gap: 6px;
+            }
+            header { padding-bottom: 4px; }
+            h1 { font-size: 1.05rem; }
+            .audio-toggle { padding: 4px 8px; font-size: 0.78rem; }
+            .card-title { font-size: 0.72rem; margin-bottom: 3px; }
+
+            /* Left (graph) + right (metric cards) side by side */
+            #main-layout {
+                flex-direction: row;
+                gap: 8px;
+                overflow: hidden;
+            }
+
+            /* Graph: bottom ~50% of left column; top half stays empty (camera visible) */
+            #graphCard {
+                flex: 0 0 45%;
+                height: 52%;
+                align-self: flex-end;
+                overflow: hidden;
+            }
+
+            /* Canvas wrapper grows to fill graphCard */
+            #canvas-wrapper {
+                flex: 1;
+                height: auto;
+                min-height: 0;
+            }
+
+            /* Right column: 2×2 grid fills full height */
+            .dashboard-grid {
+                flex: 1;
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 1fr 1fr;
+                gap: 6px;
+                align-content: stretch;
+                overflow: hidden;
+                min-height: 0;
+            }
+
+            .hud-spacer { display: block; }
+
+            .card { padding: 5px 8px; height: 100%; box-sizing: border-box; min-height: 0; }
+            .metric-value { font-size: 1.4rem; }
+            .stance-timeline { height: 22px; margin-top: 4px; }
+            .bar-container { margin-top: 2px; }
+
+            /* ADV: narrow graph to make room for grounding card */
+            main.level-advanced #graphCard {
+                flex: 0 0 26%;
+            }
+            main.level-advanced #groundingCard {
+                display: flex !important;
+                flex-direction: column;
+                justify-content: space-around;
+                flex: 0 0 17%;
+                height: 52%;
+                align-self: flex-end;
+                overflow: hidden;
+            }
+        }
+
+        /* Red is reserved for hard landings (HEEL SLAM, TOE JAM, HARD IMPACT): the eye goes to red, so it must mean
+           one thing. Every other badge is yellow at most; "⚠" in the text marks the stronger level. */
+
+        /* --- LEVEL-BASED VISIBILITY --- */
+
+        /* BEGINNER: only strikeBadge visible; hide Double Stance, ASI, jerk, and the lower badges */
+        main.level-beginner #doubleStanceCard,
+        main.level-beginner #asiCard,
+        main.level-beginner .jerk-section,
+        main.level-beginner #powerBadge,
+        main.level-beginner #ballHeelBadge,
+        main.level-beginner #heelBallBadge,
+        main.level-beginner .bar-container { display: none !important; }
+        /* Step card: title and impact jerk in one line, below it the three badges spread over the full width:
+           one row if the card is wide enough, else the strike badge above the other two */
+        #stepCard { container-type: inline-size; }
+        .step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3px 8px; }
+        .step-head .card-title { margin: 0; }
+        .step-lower-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+        #strikeBadge { grid-column: 1 / -1; }
+        .step-lower-badges .badge { display: block; text-align: center; margin-left: 0; padding: 3px 2px; box-sizing: border-box; overflow: hidden; }
+        @container (min-width: 400px) { .step-lower-badges { grid-template-columns: 1.15fr 1fr 1fr; } #strikeBadge { grid-column: auto; } }  /* HARD IMPACT ⚠ is the longest */
+        main.level-beginner .step-lower-badges { grid-template-columns: 1fr; }
+        /* Dancers see 3 badges: strike, push-off and one heel/ball badge, the one that fits the step
+           (.back = the last step went backward). Direction, loading, ankle roll and ROLL are never shown; they stay
+           in the page because LOG records their texts. Kept in CSS, not inline — the step logic rewrites the
+           badges' inline style.
+           Not shown either, because the values do not separate good from bad: ROLL (its 350 ms window ends before
+           a late forefoot slap; HEEL SLAM reports that), the Double Stance badge (the share is the same hurried or
+           calm; ms and % stay), Hip Settle (its window ends before the hips swing), Hip-Foot Coupling (the time of
+           the highest hip rate is random when the rate is flat), Delay (calm steps read QUICK, hurried ones DELAYED ✓)
+           and Anchor Settle (same early window as Hip Settle; calm and swinging anchors get the same score). */
+        #dirBadge, #loadBadge, #rollBadge, #rollSmoothBadge, #stanceBadge, #hipSettleRow, #hipFootRow,
+        #delayBadge, #anchorSettleRow,
+        .step-lower-badges:not(.back) #ballHeelBadge,
+        .step-lower-badges.back #heelBallBadge { display: none !important; }
+
+        /* BEGINNER: push sole visible card to bottom-right (landscape only: portrait has one column) */
+        @media (orientation: landscape) {
+            main.level-beginner #stepCard { grid-column: 2; grid-row: 2; }
+        }
+
+        /* INTERMEDIATE: step card full (with jerk + push-off); Double Stance visible; hide ASI */
+        main.level-intermediate #asiCard { display: none !important; }
+
+        /* INTERMEDIATE: push both visible cards to bottom row (landscape only) */
+        @media (orientation: landscape) {
+            main.level-intermediate #doubleStanceCard { grid-column: 1; grid-row: 2; }
+            main.level-intermediate #stepCard         { grid-column: 2; grid-row: 2; }
+        }
+
+        /* ADVANCED: everything visible — no rules needed */
+        /* Grounding card: visible in ADV (any orientation) */
+        main.level-advanced #groundingCard { display: flex !important; flex-direction: column; }
+
+        /* --- PELVIS CARD --- */
+        /* Hidden by default; JS sets display when sensor comes online */
+        #pelvicCard { display: none; }
+
+        /* Level gating for pelvis sub-sections */
+        main.level-beginner     .pelvis-int,
+        main.level-beginner     .pelvis-adv { display: none !important; }
+        main.level-intermediate .pelvis-adv { display: none !important; }
+
+        /* Pelvis card: top-right slot in landscape, in every level; Double Stance is left of it or below left */
+        @media (orientation: landscape) {
+            #pelvicCard { grid-column: 2; grid-row: 1; overflow: hidden; }
+
+            /* ADV + pelvis/thorax online = up to ~14 rows — too many for a half-height cell.
+               Layout: Core spans the right column over the top TWO rows; Double Stance + ASI
+               stack in the left column's top two rows; Last Step runs FULL WIDTH along the
+               bottom, with its badges in one row. Core badges keep their normal, readable size. */
+            main.level-advanced.core-online .dashboard-grid {
+                grid-template-columns: 1fr 1.12fr;  /* Core has the longest rows: label + badge side by side */
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, auto);
+            }
+            main.level-advanced.core-online #pelvicCard       { grid-column: 2; grid-row: 1 / 3; }
+            main.level-advanced.core-online #doubleStanceCard { grid-column: 1; grid-row: 1; }
+            main.level-advanced.core-online #asiCard          { grid-column: 1; grid-row: 2; }
+            main.level-advanced.core-online #stepCard         { grid-column: 1 / -1; grid-row: 3; overflow: hidden; }
+
+            /* Core: tighten vertical rhythm only (0 margin + line-height) — font stays default/readable */
+            main.core-online #pelvicCard .card-title { margin-bottom: 2px; }
+            main.core-online #pelvicCard #pelvisRows > div,
+            main.core-online #pelvicCard #torsoRows > div { margin-bottom: 0 !important; line-height: 1.15; }
+            main.core-online #pelvicCard .badge { padding: 1px 7px; line-height: 1.15; }
+            main.core-online #pelvicCard #torsoRows > .pelvis-int:first-child { margin: 3px 0 1px !important; padding-top: 3px !important; }
+
+            /* Double Stance + ASI: compact numbers/bar so content stays inside the card box
+               (big 1.4rem metrics + 22px bar otherwise bleed past the bottom border). */
+            main.level-advanced.core-online #doubleStanceCard,
+            main.level-advanced.core-online #asiCard { overflow: hidden; }
+            main.level-advanced.core-online #doubleStanceCard .card-title,
+            main.level-advanced.core-online #asiCard .card-title { margin-bottom: 2px; line-height: 1.1; }
+            main.level-advanced.core-online #doubleStanceCard .metric-value,
+            main.level-advanced.core-online #asiCard .metric-value { font-size: 1.1rem; }
+            main.level-advanced.core-online #doubleStanceCard #stanceRatioVal { font-size: 0.9rem; }
+            main.level-advanced.core-online #doubleStanceCard .stance-timeline { height: 14px; margin-top: 3px; }
+        }
+
+        /* Battery warning overlay */
+        #battWarnDiv {
+            display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+            background: rgba(180,0,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+            animation: battBlink 0.8s infinite;
+        }
+        @keyframes battBlink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+        /* Foot without data (offline or never connected): steady note above the battery warning */
+        #footWarnDiv {
+            display: none; position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+            background: rgba(190,100,0,0.92); color: #fff; font-weight: bold;
+            font-size: min(3.5vw, 14px); padding: 5px 14px; border-radius: 20px;
+            z-index: 9999; pointer-events: none; white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+        <video id="camera-feed" autoplay playsinline></video>
+        <div id="battWarnDiv">⚡ LOW BATTERY</div>
+        <div id="footWarnDiv">⚠ NO DATA</div>
+
+                <header>
+            <h1>🕺 WCS Solo-Training Dashboard</h1>
+            <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;">
+                <button id="camBtn" class="audio-toggle" style="background: rgba(0, 122, 255, 0.6);" onclick="startCamera()">📷 CAM</button>
+                <button id="flipBtn" class="audio-toggle" style="background: rgba(255, 149, 0, 0.6); display: none;" onclick="flipCamera()">🔄 FLIP</button>
+                <button id="fullBtn" class="audio-toggle" style="background: rgba(80, 80, 80, 0.6);" onclick="toggleFullscreen()">⛶ FULL</button>
+                <button id="tareBtn" class="audio-toggle" style="background: rgba(0, 122, 255, 0.4);" onclick="tareFootAngles()">📐 ZERO</button>
+                <button id="audioBtn" class="audio-toggle" style="background: rgba(80,80,80,0.6);" onclick="toggleAudio()">🔇 Biofeedback: OFF</button>
+                <button id="levelBtn" class="audio-toggle" style="background: rgba(46, 160, 67, 0.6);" onclick="cycleLevel()">👤 BEG</button>
+                <button id="roleBtn"  class="audio-toggle" style="background: rgba(30,120,220,0.6);"  onclick="toggleRole()">👤 LEADER</button>
+                <button id="dbgBtn"   class="audio-toggle" style="background: rgba(80,80,80,0.5); display:none;" onclick="toggleDebug()">🔍 DBG</button>
+                <button id="logBtn"   class="audio-toggle" style="background: rgba(80,80,80,0.5); display:none;" onclick="toggleLog()">⏺ LOG</button>
+            </div>
+        </header>
+
+<main id="main-layout">
+
+        <!-- LIVE PITCH GRAPH -->
+    <div class="card" id="graphCard">
+        <div class="card-title">Live Roll-off Dynamics – Pitch Angular Velocity (&omega;_pitch)</div>
+        <div id="canvas-wrapper"><canvas id="chartPitch"></canvas></div>
+    </div>
+
+    <!-- GROUNDING CARD (ADV only, sits next to graph in landscape) -->
+    <div class="card" id="groundingCard" style="display:none;">
+        <div class="card-title">🌍 GROUNDING</div>
+        <span id="sdrBadge"        class="badge" style="background:#1e272e;color:#8b949e;display:block;margin-top:3px;text-align:center;">— SDR</span>
+        <span id="phaseDelayBadge" class="badge" style="background:#1e272e;color:#8b949e;display:block;margin-top:3px;text-align:center;">— SETTLE</span>
+        <div id="groundingScore" style="margin:5px auto 0;width:fit-content;padding:0 6px;border-radius:6px;background:rgba(13,17,23,0.75);font-size:min(3vw,13px);font-weight:bold;color:#aaa;">—</div>
+        <div style="margin-top:3px;height:5px;background:#1e272e;border-radius:3px;overflow:hidden;">
+            <div id="groundingBar" style="height:100%;width:0%;background:#aaa;border-radius:3px;transition:width 0.3s,background 0.3s;"></div>
+        </div>
+    </div>
+
+    <!-- METRICS GRID -->
+    <div class="dashboard-grid">
+
+                                <!-- TOP-LEFT: empty spacer keeps camera HUD visible when pelvis is offline -->
+                <div class="hud-spacer" id="pelvicSpacer"></div>
+
+                <!-- TOP-RIGHT: PELVIS & TORSO (replaces spacer while a sensor is online) -->
+                <div id="pelvicCard" class="card">
+                    <div class="card-title">Pelvis &amp; Torso — Core Mechanics</div>
+                    <div id="pelvisRows">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                        <span class="row-label">Hip Activation</span>
+                        <span id="hipActBadge" class="badge" style="background:#1e272e;color:#8b949e;">— HIP</span>
+                    </div>
+                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                        <span class="row-label">Lateral Stability</span>
+                        <span id="slotBadge" class="badge" style="background:#1e272e;color:#8b949e;">— LATERAL</span>
+                    </div>
+                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;" id="hipFootRow">
+                        <span class="row-label">Hip-Foot Coupling</span>
+                        <span id="hipFootBadge" class="badge" style="background:#1e272e;color:#8b949e;">— COUPLING</span>
+                    </div>
+                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                        <span class="row-label">Vertical Bounce</span>
+                        <span id="bounceBadge" class="badge" style="background:#1e272e;color:#8b949e;">— BOUNCE</span>
+                    </div>
+                    <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                        <span class="row-label">Pelvic Tilt</span>
+                        <span id="pelvicTiltBadge" class="badge" style="background:#1e272e;color:#8b949e;">— TILT</span>
+                    </div>
+                    <div class="pelvis-adv" id="anchorSettleRow" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="row-label">Anchor Settle</span>
+                        <span id="anchorSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— ANCHOR</span>
+                    </div>
+                    <div class="pelvis-adv" id="hipSettleRow" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="row-label">Hip Settle</span>
+                        <span id="hipSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— HIP SETTLE</span>
+                    </div>
+                    </div><!-- /pelvisRows -->
+                    <div id="torsoRows">
+                        <div class="pelvis-int" style="margin:5px 0 2px;border-top:1px solid #2a2a3a;padding-top:4px;"><span class="row-label">TORSO</span></div>
+                        <div class="pelvis-int" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                            <span class="row-label">Poise (upright)</span>
+                            <span id="thoraxPoiseBadge" class="badge" style="background:#1e272e;color:#8b949e;">— POISE</span>
+                        </div>
+                        <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                            <span class="row-label">Level (side)</span>
+                            <span id="thoraxRollBadge" class="badge" style="background:#1e272e;color:#8b949e;">— LEVEL</span>
+                        </div>
+                        <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                            <span class="row-label">Top-Line Quiet</span>
+                            <span id="thoraxQuietBadge" class="badge" style="background:#1e272e;color:#8b949e;">— QUIET</span>
+                        </div>
+                        <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
+                            <span class="row-label">Torso–Pelvis Stack</span>
+                            <span id="thoraxFlexBadge" class="badge" style="background:#1e272e;color:#8b949e;">— STACK</span>
+                        </div>
+                    </div>
+                </div>
+
+                                <!-- LEFT: BILATERAL OVERLAP (DOUBLE STANCE) -->
+                <div class="card" id="doubleStanceCard">
+                    <div class="card-title">Double Stance Overlap (&Delta;t double_stance)</div>
+                    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <div>
+                            <span class="metric-value" id="doubleStanceVal">0 ms</span>
+                            <span id="stanceRatioVal" style="font-size: 1.2rem; color: #f0f6fc; margin-left: 6px;">(0%)</span>
+                        </div>
+                        <span id="stanceBadge" class="badge badge-green">OPTIMAL ROLL</span>
+                    </div>
+                    <div class="stance-timeline">
+                        <div id="stanceBarLeft" class="stance-indicator stance-left" style="width: 0%;"></div>
+                        <div id="stanceBarDouble" class="stance-indicator stance-double" style="width: 0%;"></div>
+                        <div id="stanceBarRight" class="stance-indicator stance-right" style="width: 0%;"></div>
+                    </div>
+                    <div id="dsDebugCard" style="display:none; margin-top:6px; font-size:min(3.5vw,14px); font-family:monospace; letter-spacing:0.03em;">
+                        <span style="color:#4fc3f7;">L <strong id="dbgAzL2">0.00</strong>g <span id="dbgGndL2" style="font-size:1.1em;">○</span></span>
+                        <span style="margin-left:14px; color:#ef5350;">R <strong id="dbgAzR2">0.00</strong>g <span id="dbgGndR2" style="font-size:1.1em;">○</span></span>
+                        <span style="margin-left:14px; color:#ffa726;">acc:<strong id="dbgDsAcc2">0</strong>ms</span>
+                    </div>
+                </div>
+
+                                <!-- BOTTOM-LEFT: ASI (SYMMETRY) & SMOOTHNESS -->
+                <div class="card" id="asiCard">
+                    <div class="card-title">Roll-off Symmetry (ASI) & Smoothness</div>
+                    <div class="asi-cols">
+                        <div>
+                            <span class="row-label">Symmetry</span>
+                            <div class="metric-value" id="asiVal">— %</div>
+                            <span id="asiBadge" class="badge" style="background:#1e272e;color:#8b949e;">— SYMMETRY</span>
+                        </div>
+                        <div>
+                            <span class="row-label">Smoothness</span>
+                            <div class="metric-value" id="smoothVal">0</div>
+                            <span id="smoothBadge" class="badge badge-green">SMOOTH</span>
+                        </div>
+                    </div>
+                </div>
+
+                                <!-- BOTTOM-RIGHT: HEEL STRIKE & IMPACT JERK -->
+                <div class="card" id="stepCard">
+                    <div class="step-head">
+                        <div class="card-title">Last Step (Heel/Toe-Strike & Jerk)</div>
+                        <div class="jerk-section row-label">Impact Jerk: <strong id="jerkVal" style="color:#fff;">0</strong> g/s</div>
+                    </div>
+                    <div id="debugRow" style="display:none; margin-bottom:5px; border-bottom:1px solid #2a2a3a; padding-bottom:4px; font-family:monospace; font-size:11px; color:#666;">
+                        <div>
+                            <span>dθ&nbsp;<strong id="dbgDirVal" style="color:#aaa;">—</strong>&nbsp;<span id="dbgDirSrc" style="color:#666;">[θ]</span></span>
+                            <span style="margin-left:10px;">L&nbsp;<strong id="dbgAYL" style="color:#4fc3f7;">0.00</strong>&nbsp;R&nbsp;<strong id="dbgAYR" style="color:#ef5350;">0.00</strong></span>
+                            <span style="margin-left:10px;">P&nbsp;gPitch&nbsp;<strong id="dbgPPitch" style="color:#ce93d8;">0.0</strong>&nbsp;gYaw&nbsp;<strong id="dbgPYaw" style="color:#ce93d8;">0.0</strong></span>
+                        </div>
+                        <div style="margin-top:3px; color:#555;">
+                            <span>L&nbsp;z:<strong id="dbgLOff" style="color:#888;">0.0</strong>°&nbsp;θ:<strong id="dbgLTheta" style="color:#4fc3f7;">0.0</strong>°&nbsp;a:<strong id="dbgAccL" style="color:#4fc3f7;">0.0</strong>°</span>
+                            <span style="margin-left:12px;">R&nbsp;z:<strong id="dbgROff" style="color:#888;">0.0</strong>°&nbsp;θ:<strong id="dbgRTheta" style="color:#ef5350;">0.0</strong>°&nbsp;a:<strong id="dbgAccR" style="color:#ef5350;">0.0</strong>°</span>
+                        </div>
+                        <div id="dbgDsRow" style="margin-top:3px; color:#555;">
+                            <span>L&nbsp;aZ:<strong id="dbgAzL" style="color:#4fc3f7;">0.00</strong>g&nbsp;<span id="dbgGndL">○</span></span>
+                            <span style="margin-left:12px;">R&nbsp;aZ:<strong id="dbgAzR" style="color:#ef5350;">0.00</strong>g&nbsp;<span id="dbgGndR">○</span></span>
+                            <span style="margin-left:12px;">DS_acc:<strong id="dbgDsAcc" style="color:#ffa726;">0</strong>ms</span>
+                        </div>
+                        <div id="dbgPelvisRow" style="margin-top:3px; color:#555; display:none;">
+                            <span style="color:#ce93d8;">P&nbsp;</span>
+                            <span>sag:<strong id="dbgPAY" style="color:#ce93d8;">0.00</strong>g</span>
+                            <span style="margin-left:8px;">lat:<strong id="dbgPAX" style="color:#ce93d8;">0.00</strong>g</span>
+                            <span style="margin-left:8px;">vert:<strong id="dbgPAZ" style="color:#ce93d8;">0.00</strong>g</span>
+                        </div>
+                    </div>
+                    <div class="step-lower-badges" id="stepLowerBadges">
+                        <span id="dirBadge" class="badge">—</span>
+                        <span id="strikeBadge" class="badge" style="background:#1e272e; color:#8b949e;">— STRIKE</span>
+                        <span id="powerBadge" class="badge" style="background:#1e272e; color:#8b949e;">— PUSH-OFF</span>
+                        <span id="loadBadge"  class="badge" style="background:#1e272e; color:#8b949e;">— LOADING</span>
+                        <span id="rollBadge"  class="badge" style="background:#1e272e; color:#8b949e;">— ANKLE ROLL</span>
+                        <span id="delayBadge" class="badge" style="background:#1e272e; color:#8b949e;">— DELAY</span>
+                        <span id="rollSmoothBadge" class="badge" style="background:#1e272e; color:#8b949e;">— ROLL</span>
+                        <span id="ballHeelBadge" class="badge" style="background:#1e272e; color:#8b949e;">— BALL→HEEL</span>
+                        <span id="heelBallBadge" class="badge" style="background:#1e272e; color:#8b949e;">— HEEL→BALL</span>
+                    </div>
+                </div>
+
+    </div>
+
+</main>
+
+<script src="/common.js"></script>
+<script src="/solo.js"></script>
+</body>
+</html>

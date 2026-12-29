@@ -8,7 +8,7 @@
 
 ## 1. Erste Schritte
 
-1. Öffne `http://192.168.4.1/` (Root-URL — kein `/solo`) auf einem zweiten Handy oder Tablet, während der Tänzer das Solo-Dashboard auf seinem eigenen Gerät verwendet.
+1. Verbinde ein zweites Handy oder Tablet mit dem WLAN des Masters (`M5-Dance-Master`, Passwort `12345678`; erst den Master einschalten, dann die Sensoren) und öffne `http://192.168.4.1/` (Root-URL — kein `/solo`), während der Tänzer das Solo-Dashboard auf seinem eigenen Gerät verwendet.
 2. **Tippe auf `START CAM`**, um die Kamera-Einblendung zu aktivieren. Richte das Gerät so aus, dass der Tänzer im Bild ist.
 3. **Tippe einmal auf `ZERO`**, während der Tänzer in einer neutralen Haltung steht. Damit werden die Fußwinkel-Offsets tariert und gleichzeitig der Hardware-Nullpunkt der Kraftwaage zurückgesetzt.
 4. Das Dashboard aktualisiert sich in Echtzeit — keine weitere Einrichtung erforderlich.
@@ -31,17 +31,18 @@
 │                                                              │
 │   COMBINED ANALYSIS  (Roll-off quality · Jerk · Errors)      │
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
-│   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
+│   ■ Error Left   ■ Error Right   ■ Hand Jerk   ■ Jerk Alarm  │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP:  ⬅ BWD R   −7°   TOE-FIRST ✓                         │
-│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
+│  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
+│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 **Zahl oben links** (`114 g`, `−39 g`, `— g`): aktueller Verbindungskraft-Messwert vom Hand-Sensor. Grün (positiv) = Druck/Kompression, Rot (negativ) = Zug/Spannung, grauer Strich = Sensor offline.
 
-> 📷 **Screenshot-Platzhalter — vollständige Dashboard-Übersicht**  
-> *(Ersetzen durch: Vollbild-Foto des Partner-Dashboards mit allen aktiven Sensoren, sichtbarer Kamera-Einblendung im Hintergrund, Statusleiste mit Schritt- und Becken-Badges)*
+![Partner-Dashboard beim Tanzen: Verbindungskraft, Analyse-Diagramm, Schritt- und Becken-Zeile](/Attachments/screenshots/partner_dashboard.jpg)
+
+*Aufnahme ohne Kamera. Mit `START CAM` liegt das Kamerabild hinter den Diagrammen.*
 
 ---
 
@@ -62,11 +63,13 @@ Zeigt die vom Dehnungsmessstreifen zwischen den beiden Tänzern gemessene Kraft,
 - **Scharfe Spitzen** → plötzliche Kraftänderungen — ruckartiges Führen oder abruptes Stoppen. Zum Bestätigen mit der gelben Jerk-Linie im unteren Diagramm vergleichen.
 - **Abwechselnd grün/rot** → Leader hält keine gerichtete Absicht — Wechsel zwischen Druck und Zug innerhalb derselben Phrase.
 
-> 📷 **Screenshot-Platzhalter — Verbindungskraft-Diagramm: ruhiges Führen**  
-> *(Ersetzen durch: Screenshot einer glatten, grünen Linie mit geringer Amplitude nahe der Mitte — gute Verbindungsqualität)*
+**Ruhig:** leichter, gleichmäßiger Zug — die Linie bleibt flach nahe der Mitte.
 
-> 📷 **Screenshot-Platzhalter — Verbindungskraft-Diagramm: ruckartiges Führen**  
-> *(Ersetzen durch: Screenshot mit wiederholten roten/grünen Spitzen — zum Vergleich mit gelben Jerk-Spitzen im unteren Diagramm zum selben Zeitpunkt)*
+![Verbindungskraft-Diagramm mit flacher roter Linie knapp unter der Mitte](/Attachments/screenshots/partner_force_calm.jpg)
+
+**Ruckartig:** ein kurzer Zug (rot) und zwei kurze Stöße (grün). Im unteren Diagramm springt die gelbe Linie jedes Mal an den oberen Rand, und eine orange Linie markiert den Alarm.
+
+![Beide Diagramme bei drei Rucken: rote und grüne Spitzen oben, gelbe Spitzen mit orangen Markierungen unten](/Attachments/screenshots/partner_force_jerks.jpg)
 
 ---
 
@@ -93,6 +96,7 @@ Kombiniert, wie schnell sich die Verbindungskraft ändert, mit der Ruckartigkeit
 
 - **Gelb nahe null** → gleichmäßiges Führen.
 - **Gelbe Spitzen** → abrupte Kraft- oder Beschleunigungsänderungen in der Handverbindung.
+- **Gelb am oberen Rand** → die Grenze für den Jerk-Alarm ist erreicht; eine senkrechte orange Linie mit Dreieck oben markiert den Beginn des Alarms. Einen Ton gibt es dafür nicht.
 
 ### Vertikale Markierungslinien
 
@@ -101,67 +105,42 @@ Kombiniert, wie schnell sich die Verbindungskraft ändert, mit der Ruckartigkeit
 | **Cyan vertikaler Balken** | Fehler linker Fuß: schwerer Aufprall ohne Abrollbewegung |
 | **Magenta vertikaler Balken** | Fehler rechter Fuß: schwerer Aufprall ohne Abrollbewegung |
 | **Roter vertikaler Balken** | Fehler beider Füße gleichzeitig |
-| **Gelbe gestrichelte Linie** | Jerk-Spitze von der Firmware erkannt |
+| **Orange Linie mit Dreieck** | Beginn eines Hand-Jerk-Alarms (eine Linie pro Alarm) |
 
 Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Aufprall), ohne abzurollen — ein Stampfmuster. Mehrere Markierungen hintereinander auf derselben Seite weisen auf ein wiederkehrendes Technikproblem an diesem Fuß hin.
 
-> 📷 **Screenshot-Platzhalter — kombiniertes Analyse-Diagramm: asymmetrische Fußqualität**  
-> *(Ersetzen durch: Screenshot, auf dem die Cyan-Linie über eine vollständige Phrase deutlich höher liegt als die Magenta-Linie — schwächerer rechter Fuß sichtbar)*
+**Ungleiche Füße:** Der rechte Fuß setzt hart auf. Beide Linien sind ähnlich hoch, aber die Fehler-Markierungen erscheinen nur in Magenta.
 
-> 📷 **Screenshot-Platzhalter — kombiniertes Analyse-Diagramm: Jerk + Fehlerkorrelation**  
-> *(Ersetzen durch: Screenshot mit einer gelben Spitze und einem magenta/roten vertikalen Fehler-Marker zum selben Zeitpunkt)*
+![Analyse-Diagramm mit magenta Fehlerbalken nur für den rechten Fuß](/Attachments/screenshots/partner_graph_uneven_feet.jpg)
 
 ---
 
 ## 5. Schritt-Badges (Statusleiste)
 
-Wird bei jedem erkannten Fußkontakt aktualisiert. Verwendet dieselbe Klassifizierung wie das Solo-Dashboard auf Anfänger-Niveau — keine Stufenauswahl in der Partner-Ansicht erforderlich.
+Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie in der Solo-Ansicht; die Badges erscheinen etwa 100 ms nach der Landung). Eine Stufenauswahl gibt es in der Partner-Ansicht nicht. **Hinweis:** Eine Landung gilt über 100 g/s als hart und über 55 g/s als mittel. Die Solo-Ansicht erlaubt bei Landungen auf Zehen oder flachem Fuß mehr (hart erst über 140 g/s). Die Flachzone ist breiter als in der Solo-Ansicht: ±8° statt ±6°.
 
 | Element | Bedeutung |
 | :--- | :--- |
-| **➡ FWD L / R** | Vorwärtsschritt (Fußwinkel +8° oder mehr), linker oder rechter Fuß |
-| **⬅ BWD L / R** | Rückwärtsschritt (Fußwinkel unter −8°), linker oder rechter Fuß |
-| **— L / R** | Unklare Zone (−8° bis +7°) — Richtung aus dem Winkel allein nicht erkennbar |
-| **Fußwinkel** | Fußneigung beim Aufsetzen (positiv = Zehen hoch, negativ = Zehen runter) |
+| **STEP L / STEP R** | Welcher Fuß zuletzt gelandet ist: links oder rechts |
+| **Fußwinkel** | Fußneigung kurz vor dem Aufsetzen (positiv = Zehen hoch / Ferse zuerst, negativ = Zehen runter / Ballen zuerst) |
 | **Schritt-Badge** | Klassifizierung der Landung — siehe Tabelle unten |
-| **Verzögerungs-Badge** | Temponormierte Zeitgebung der Gewichtsverlagerung — siehe Tabelle unten |
 | **Frame-Badge** (`LINK`) | Ob ein Führungsimpuls den Körper tatsächlich bewegt — siehe unten |
 
 ### Schritt-Badge Referenz
 
 | Badge | Zone | Jerk | Bewertung |
 | :--- | :--- | :--- | :--- |
-| `HEEL STRIKE ✓` | HEEL (+8° oder mehr) | ≤ 34 g/s | Korrekter Fersen-zuerst-Kontakt |
-| `HEEL SLAM ⚠` | HEEL (+8° oder mehr) | > 34 g/s | Harter Fersenaufprall — zu viel Landekraft |
-| `TOE-FIRST ✓` | TOE (unter −8°) | ≤ 34 g/s | Korrekter Zehenball-Kontakt |
-| `TOE JAM ⚠` | TOE (unter −8°) | > 34 g/s | Harter Zehenaufprall — überstreckter oder erzwungener Kontakt |
-| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 25 g/s | Leichte, kontrollierte Landung — Kamera für Richtungsprüfung nutzen |
-| `MODERATE` | Ambiguous (−8° bis +7°) | 25–34 g/s | Mittlerer Aufprall in der Flachzone |
-| `HARD IMPACT ⚠` | Ambiguous (−8° bis +7°) | > 34 g/s | Harte Flachfuß-Landung — Stampfmuster |
+| `HEEL STRIKE ✓` | HEEL (+8° oder mehr) | ≤ 100 g/s | Korrekter Fersen-zuerst-Kontakt |
+| `HEEL SLAM ⚠` | HEEL (+8° oder mehr) | > 100 g/s | Harter Fersenaufprall — zu viel Landekraft |
+| `TOE-FIRST ✓` | TOE (unter −8°) | ≤ 100 g/s | Korrekter Zehenball-Kontakt |
+| `TOE JAM ⚠` | TOE (unter −8°) | > 100 g/s | Harter Zehenaufprall — überstreckter oder erzwungener Kontakt |
+| `SOFT ✓` | Ambiguous (−8° bis +7°) | ≤ 55 g/s | Leichte, kontrollierte Landung |
+| `MODERATE` | Ambiguous (−8° bis +7°) | 55–100 g/s | Mittlerer Aufprall in der Flachzone |
+| `HARD IMPACT ⚠` | Ambiguous (−8° bis +7°) | > 100 g/s | Harte Flachfuß-Landung — Stampfmuster |
 
-> **Verbindungskraft-Gate für die Jerk-Schwelle:** Überschreitet die Verbindungskraft im Schritt-Moment ±2 kg, wird die SLAM/JAM/HARD-Schwelle angehoben (×1,8, gedeckelt bei 50 g/s). Die über die Hände übertragene Partnerkraft läuft bis in den Fußsensor und erzeugt eine Schock-Spitze, die **kein** echter Landefehler ist — das Gate unterdrückt diese Falschalarme. Echtes hartes Aufstampfen (>50 g/s) löst auch unter hoher Kraft weiterhin aus.
+> **Kein Verbindungskraft-Gate auf diesen Grenzen (vorerst):** Frühere Versionen haben die Grenze angehoben, solange die Verbindungskraft über ±2 kg lag, weil Kraft aus den Händen als Stoß im Fußsensor ankommt. Mit der höheren Grenze von 100 g/s ist dieses Gate abgeschaltet. Es kann zurückkommen, falls Tests Falschalarme zeigen, wenn du mit viel Kraft führst oder folgst.
 
-> 📷 **Screenshot-Platzhalter — Statusleiste: Schritt-Badges**  
-> *(Ersetzen durch: Nahaufnahme der Statusleistenzeile, z. B. `⬅ BWD R  −7°  TOE-FIRST ✓` mit ausgeblendeter Becken-Zeile)*
-
-### Verzögerungs-Badge Referenz
-
-Der Verzögerungs-Badge misst, wie schnell das Gewicht nach dem Fußkontakt verlagert wurde, ausgedrückt als Anteil des Schrittintervalls — er ist daher **automatisch an das Musiktempo angepasst**. Bei einem langsamen und einem schnellen Lied wird für dieselbe Bewegungsqualität dasselbe Badge angezeigt.
-
-Die Schwellenwerte unterscheiden sich je nach Richtung, da eine Rückwärtslandung (Zehe zuerst) von Natur aus mehr Einschwingzeit benötigt als eine Vorwärtslandung (Ferse zuerst).
-
-| Badge | Vorwärtsschritt | Rückwärtsschritt | Bewertung |
-| :--- | :--- | :--- | :--- |
-| `DELAYED ✓` ✅ | 12–38 % des Beats | 18–50 % des Beats | Charakteristisches WCS-„Hover" — Gewicht kommt nach dem Fuß |
-| `QUICK` ⚠️ | < 12 % | < 18 % | Gewicht sofort beim Aufprall verlagert — mechanisch, nicht musikalisch |
-| `LATE` ⚠️ | > 38 % | > 50 % | Gewicht nie vollständig angekommen — schwebendes oder unvollständiges Transfer |
-
-> **Verbindungskraft-Gate:** Überschreitet die Verbindungskraft im Schritt-Moment ±1,5 kg (in beide Richtungen), wird das Verzögerungs-Badge unabhängig vom gemessenen Verhältnis auf `DELAYED ✓` gesetzt. Hohe Verbindungskraft belastet den Fußsensor und verzerrt das Gewichtsverlagerungs-Signal in beide Richtungen und erzeugt falsche `QUICK`- und `LATE`-Anzeigen, die nicht das tatsächliche Timing des Tänzers widerspiegeln. Das Gate reagiert auf den Kraftbetrag und ist unter 1,5 kg deaktiviert, dort ist das Verhältnis verlässlich.
-
-> **Coaching-Tipp:** `QUICK` bei jedem Anchor-Schritt ist der häufigste Befund auf Newcomer-/Intermediate-Niveau. Der Tänzer tritt zurück, verlagert aber sofort das Gewicht und verliert damit die Dehnung in der Verbindung. Auf `QUICK` in der Statusleiste achten und als Cue geben: *„Tritt zurück und atme, bevor du landest."*
-
-> 📷 **Screenshot-Platzhalter — Verzögerungs-Badge: DELAYED ✓ im Anchor**
-> *(Ersetzen durch: Statusleiste mit `⬅ BWD R  −12°  TOE-FIRST ✓  DELAYED ✓` — alles grün, gute Technik)*
+![Schritt-Zeile: STEP L, −37°, TOE-FIRST ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame-Badge (`LINK`) — Kraft-zu-Bewegung-Kopplung
 
@@ -181,9 +160,9 @@ Dieser Badge braucht **keinen Zusatzsensor** — er vergleicht den Führungs-Kra
 
 ## 5b. Becken-Badges (Statusleiste — erscheint wenn der Sensor online ist)
 
-Alle sechs Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
+Alle fünf Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
 
-Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 8](dancer_guide_solo.md#8-die-beckenkarte-optionaler-sensor) zu finden.
+Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 9](dancer_guide_solo.md#9-die-becken---torso-karte-optionale-sensoren) zu finden. Die Partner-Ansicht hat eigene Grenzen für die Hüftaktivierung (Drehgeschwindigkeit statt Grad pro Doppelschritt) und zeigt zusätzlich Hüft-Fuß-Kopplung und Hip Settle; dafür gilt die Tabelle unten.
 
 ### Kurzübersicht
 
@@ -193,16 +172,14 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 | **Seitliche Stabilität** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hüft-Fuß-Kopplung** | `HIP LEADS` (>100 ms vor dem Fuß) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertikales Wippen** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0,038) |
-| **Anchor Settle** | `ANCHORED (n)` (≥42) | `SETTLING (n)` (30–41) | `UNSTABLE (n)` (<30) |
-| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
+| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` / `OVERSWING ⚠` | `NO HIP SETTLE` |
 
 > **Verbindungskraft-Gates in der Partner-Ansicht.** Drei Becken-/Schritt-Badges verhalten sich hier anders als in der Solo-Ansicht, weil die Verbindungskraft die Rohsignale verfälscht:
 > - **Seitliche Stabilität:** `LATERAL SWAY` (rot) wird auf `SLIGHT SWAY` (gelb) herabgestuft, sobald die Verbindungskraft 1,5 kg überschreitet. Das Umlenken der Followerin erzeugt laterale Beckenbeschleunigung, die strukturell ist, kein Gleichgewichtsfehler.
-> - **Vertikales Wippen:** Die `BOUNCY`-Schwelle wurde von 0,020 auf 0,038 angehoben. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
+> - **Vertikales Wippen:** Die `BOUNCY`-Schwelle liegt bei 0,038 statt 0,030 in der Solo-Ansicht. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
 > - **Hüftaktivierung:** Die `ACTIVE`-Schwelle wurde von 60°/s auf 45°/s gesenkt. Der Partner-Slot dämpft die Rotationsgeschwindigkeit, sodass echte aktive Hüften langsamer messen als im Solo-Tanz.
 
-> 📷 **Screenshot-Platzhalter — Statusleiste: Becken-Badges aktiv**  
-> *(Ersetzen durch: Nahaufnahme der vollständigen Statusleiste mit beiden Zeilen sichtbar — Schritt-Zeile + PELVIS:-Zeile mit allen 5 Badges in verschiedenen Farben)*
+![Vollständige Statusleiste: Schritt-Zeile und PELVIS-Zeile mit allen fünf Badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -214,14 +191,15 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 
 | Ereignis | Ton | Bedingung |
 | :--- | :--- | :--- |
-| **`HEEL SLAM ⚠`** | 1200-Hz-Klick (80 ms) | Harter Fersenaufprall in der HEEL-Zone (Jerk > 34 g/s, kraft-gegated) |
-| **`TOE JAM ⚠`** | 1200-Hz-Klick (80 ms) | Harter Zehenaufprall in der TOE-Zone (Jerk > 34 g/s, kraft-gegated) |
-| **`HARD IMPACT ⚠`** | 1200-Hz-Klick (80 ms) | Harte Flachfuß-Landung in der Ambiguous-Zone (Jerk > 34 g/s, kraft-gegated) |
+| **`HEEL SLAM ⚠`** | 500-Hz-Klick (80 ms) | Harter Fersenaufprall in der HEEL-Zone (Jerk > 100 g/s) |
+| **`TOE JAM ⚠`** | 500-Hz-Klick (80 ms) | Harter Zehenaufprall in der TOE-Zone (Jerk > 100 g/s) |
+| **`HARD IMPACT ⚠`** | 500-Hz-Klick (80 ms) | Harte Flachfuß-Landung in der Ambiguous-Zone (Jerk > 100 g/s) |
 | **`LATERAL SWAY`** | 400-Hz-Ton, gehalten (250 ms) | Hüften schwingen seitlich über die Schwelle **und** Verbindungskraft ≤ 1,5 kg — feuert einmalig beim Eintritt in den Fehlerzustand |
 | **`BOUNCY`** | 600-Hz-Doppelklick | Auf-und-Ab-Bewegung der Hüften über die Schwelle — feuert einmalig beim Eintritt in den Fehlerzustand |
-| **`UNSTABLE`-Anker** | 800 → 350-Hz-Absteigsweep (300 ms) | Anchor-Settle-Score < 30 nach jedem Rückwärtsschritt |
 
 > **Zustandsübergangsbasierte Alarme:** `LATERAL SWAY` und `BOUNCY` feuern nur einmal, wenn das Badge erstmals rot wird — nicht bei jedem Frame. Der Alarm wird zurückgesetzt, sobald das Badge wieder gelb oder grün wird.
+
+> **Warnungen:** Hat ein Akku 20 % oder weniger, zeigt ein blinkender Balken unten `⚡ LOW BATTERY` (Akku schwach) mit dem Gerät und seinem Prozentwert. Fällt ein Fußsensor aus, spielt das Dashboard zwei fallende Töne (nur bei `🔊 Audio: ON`). Sendet ein Fußsensor eine Sekunde lang nichts, zeigt ein oranger Balken `⚠ NO DATA: LEFT FOOT` (bzw. `RIGHT`) — die Schritt-Badges kommen dann nur vom anderen Fuß.
 
 ---
 
@@ -229,12 +207,13 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 
 | Schaltfläche | Funktion |
 | :--- | :--- |
-| **START CAM / FLIP CAM** | Aktiviert die Kamera-Einblendung; erneutes Tippen wechselt zwischen Front- und Rückkamera |
-| **EXIT** | Beendet den Vollbildmodus |
+| **START CAM** | Aktiviert die Kamera-Einblendung |
+| **FLIP CAM** | Wechselt zwischen Front- und Rückkamera (erscheint, sobald die Kamera läuft) |
+| **FULL / EXIT** | Startet den Vollbildmodus; im Vollbild heißt der Knopf EXIT und beendet ihn wieder |
 | **FREEZE** | Pausiert beide Diagramme zur Inspektion — nützlich, um einen Moment nach einem Durchlauf zu besprechen |
-| **ZERO** | Tariert Fußwinkel-Offsets (setzt die Richtungs-/Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
+| **ZERO** | Tariert Fußwinkel-Offsets (setzt die Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Schaltet synthetische Akustik-Alarme für Technikfehler EIN/AUS — siehe [Abschnitt 6](#6-akustische-alarme) |
-| **REC START / STOP** | Nimmt den vollständigen Bildschirm auf (Diagramme + Kamera-Einblendung + Audio) und speichert ihn als `.webm`-Datei, die beim Stoppen automatisch heruntergeladen wird |
+| **REC START / STOP** | Nimmt das Kamerabild mit beiden Diagrammen, dem Kraftwert und dem Ton des Mikrofons auf (ohne Schritt- und Becken-Zeile) und speichert alles als `.webm`-Datei, die beim Stoppen automatisch heruntergeladen wird |
 
 ---
 
@@ -246,20 +225,13 @@ Beobachte das **Verbindungskraft-Diagramm**, während das Paar tanzt. Ein gutes 
 
 ### Den schwächeren Fuß identifizieren
 
-Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm über eine vollständige Phrase. Wenn eine Linie konstant niedriger verläuft, ist das der Fuß, den es zu trainieren gilt. `FREEZE` nach einem Durchlauf verwenden und die Spitzenhöhen visuell vergleichen.
+Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm über eine vollständige Phrase. Wenn eine Linie konstant niedriger verläuft, ist das der Fuß, den es zu trainieren gilt. Achte auch auf die Fehler-Markierungen: Erscheinen sie nur in einer Farbe, setzt dieser Fuß zu hart auf, auch wenn beide Linien ähnlich hoch sind. `FREEZE` nach einem Durchlauf verwenden und die Spitzenhöhen visuell vergleichen.
 
-> 📷 **Screenshot-Platzhalter — FREEZE: Cyan vs. Magenta vergleichen**  
-> *(Ersetzen durch: Screenshot nach dem Tippen auf FREEZE, Diagramme pausiert, mit sichtbarem Unterschied in der Spitzenhöhe zwischen den beiden Fußqualitätslinien)*
+![Partner-Dashboard nach dem Tippen auf FREEZE (Button zeigt FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
 
 ### Hüftinitiierung prüfen
 
 Der **Hüft-Fuß-Kopplungs**-Badge wird bei jedem Schritt ausgelöst. Konstantes `HIP LAGS` bedeutet, dass der Tänzer mit seinen Beinen läuft und nicht aus dem Kern — die häufigste technische Schwäche auf Newcomer- bis Intermediate-Niveau.
-
-### Anchor-Qualität unter Belastung
-
-Nach jedem Anchor zeigt der **Anchor Settle**-Badge einen Wert von 0–100. Ein Wert konstant unter 42 über einen ganzen Song bedeutet, dass das Becken des Tänzers sich noch bewegt, nachdem der Anchor-Schritt gelandet ist. Niedrige Werte gegen Ende eines Songs (aber nicht am Anfang) weisen auf einen erschöpfungsbedingten Anchor-Zusammenbruch hin.
-
-> **Partner-Kontext:** Die ANCHORED-Schwelle in der Partner-Ansicht (≥42) ist niedriger als in der Solo-Ansicht (≥50). Anhaltende Verbindungsspannung hält das Becken unter leichter Restlast, sodass ein echter „Null-Bewegungs"-Anchor bei aktiver Verbindung physikalisch unmöglich ist — die niedrigere Schwelle bildet das ab.
 
 ### FREEZE für die Besprechung nutzen
 
