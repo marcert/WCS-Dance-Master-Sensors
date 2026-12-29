@@ -63,9 +63,9 @@ float prevHandAx = 0, prevHandAy = 0, prevHandAz = 1.0;
 uint32_t prevHandTms = 0;                    // sensor millis() of the previous hand packet
 const uint32_t HAND_JERK_DT_MIN_MS = 10;
 const uint32_t HAND_JERK_DT_MAX_MS = 100;    // one HX711 sample at 10 SPS
-// Alarm when forceRate/HAND_FORCE_RATE_FULL + motionRate/HAND_MOTION_RATE_FULL > 1. At the HX711's
-// 100 ms spacing this equals the former per-packet rule (dWeight/50 g + |Δaccel|·15 > 12).
-const float HAND_FORCE_RATE_FULL  = 6000.0f; // grams per second
+// Alarm when forceRate/HAND_FORCE_RATE_FULL + motionRate/HAND_MOTION_RATE_FULL > 1. Keep both values
+// equal to the ones in web/index.js: the top of the yellow graph line is this alarm limit.
+const float HAND_FORCE_RATE_FULL  = 8000.0f; // grams per second
 const float HAND_MOTION_RATE_FULL = 8.0f;    // g per second
 volatile bool isJerkAlert = false;
 volatile uint32_t jerkAlertTime = 0;

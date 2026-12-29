@@ -140,10 +140,17 @@
     let serverJerk = false;
 
     let currentW = 0, currentLG = 0, currentLA = 1, currentRG = 0, currentRA = 1;
-    let currentAx = 0.0, currentAy = 0.0, currentAz = 1.0;
     
-    let prevAx = 0, prevAy = 0, prevAz = 1;
+    // -- Hand jerk (yellow line): same formula and limits as the alarm in the master firmware (main.cpp) --
+    const HAND_SAMPLE_S         = 0.1;   // the hand unit's HX711 delivers a new value every 100 ms
+    const HAND_FORCE_RATE_FULL  = 8000;  // grams per second
+    const HAND_MOTION_RATE_FULL = 8;     // g per second
+    let prevAx = 0, prevAy = 0, prevAz = 1;  // values of the previous hand packet
     let prevWeight = 0;
+    let handSeen = false, handAgeS = 0;      // age = time since a hand value last changed
+    let lastMotionRate = 0, jerkIndex = 0;
+    let prevServerJerk = false;
+    const JERK_MARK_COLOR = '#ff8c00';       // alarm marker; same colour as .box-jerk-alarm in index.html
 
     // -- Frame/connection coupling (force impulse vs. pelvis motion response) --
     let lastForceRate = 0;
@@ -369,40 +376,38 @@
         // --- HAND / WAAGE (KraftGraph) ---
         if (targetHOk) {
             currentW  += (targetW - currentW) * SMOOTH_ALPHA;
-            currentAx += (targetAx - currentAx) * SMOOTH_ALPHA;
-            currentAy += (targetAy - currentAy) * SMOOTH_ALPHA;
-            currentAz += (targetAz - currentAz) * SMOOTH_ALPHA;
 
             let y_kraft = 125 - (currentW / 10000) * 125; // 10000g = full scale (±10 kg)
             y_kraft = Math.max(0, Math.min(250, y_kraft));
             kraftPoints.shift(); kraftPoints.push(y_kraft);
 
-            // Jerk
-            let dWeight = Math.abs(currentW - prevWeight);
-            prevWeight = currentW;
-            let dAx = currentAx - prevAx;
-            let dAy = currentAy - prevAy;
-            let dAz = currentAz - prevAz;
-            prevAx = currentAx; prevAy = currentAy; prevAz = currentAz;
+            // Jerk: one rate per hand packet, held until the next one. Taking the difference per 10 ms
+            // frame instead would turn every hand value into its own spike.
+            handAgeS += stepS;
+            if (targetW !== prevWeight || targetAx !== prevAx || targetAy !== prevAy || targetAz !== prevAz) {
+                if (handSeen) {
+                    lastForceRate  = Math.abs(targetW - prevWeight) / HAND_SAMPLE_S;                                       // grams per second
+                    lastMotionRate = Math.hypot(targetAx - prevAx, targetAy - prevAy, targetAz - prevAz) / HAND_SAMPLE_S;  // g per second
+                }
+                prevWeight = targetW; prevAx = targetAx; prevAy = targetAy; prevAz = targetAz;
+                handSeen = true;
+                handAgeS = 0;
+            } else if (handAgeS > 2 * HAND_SAMPLE_S) {
+                lastForceRate = 0; lastMotionRate = 0;  // the unit sends only when a value moved
+            }
+            let jerkNow = Math.min(1.0, lastForceRate / HAND_FORCE_RATE_FULL + lastMotionRate / HAND_MOTION_RATE_FULL);
+            jerkIndex += (jerkNow - jerkIndex) * SMOOTH_ALPHA;
 
-            // Express both terms as per-second rates so units are consistent before combining.
-            // Previously dWeight/50 mixed grams with g*15 — that was unit-incoherent.
-            let dt_s = stepS;
-            let forceRate  = dWeight / dt_s;                                         // g/s
-            lastForceRate  = forceRate;
-            let motionRate = Math.sqrt(dAx*dAx + dAy*dAy + dAz*dAz) / dt_s;        // g/s
-            // Normalise: 2000 g/s force rate and 10 g/s motion rate define full scale (equal weight)
-            let jerkIndex = Math.min(1.0, forceRate / 2000.0 * 0.5 + motionRate / 10.0 * 0.5);
-
-            let y_jerk = 245 - jerkIndex * 240;
-            y_jerk = Math.max(5, Math.min(245, y_jerk));
-            let isJerkPeak = serverJerk; // firmware computes at native sample rate; browser duplicate was inaccurate
+            let y_jerk = 245 - jerkIndex * 240;  // 5 (top) = alarm limit, 245 = quiet
+            let isJerkPeak = serverJerk && !prevServerJerk;  // the firmware holds an alarm for 200 ms: one mark at its start
+            prevServerJerk = serverJerk;
 
             jerkPoints.shift(); jerkPoints.push({ y: y_jerk, isJerkPeak: isJerkPeak });
         } else {
             kraftPoints.shift(); kraftPoints.push(null);
             jerkPoints.shift();  jerkPoints.push({ y: null, isJerkPeak: false });
-            lastForceRate = 0;
+            lastForceRate = 0; lastMotionRate = 0; jerkIndex = 0;
+            handSeen = false; prevServerJerk = false;
         }
 
         // --- FRAME / CONNECTION COUPLING (no extra hardware) ---
@@ -791,11 +796,9 @@
             let x = i * xStep;
             let leftErr  = leftFootPoints[i].isError;
             let rightErr = rightFootPoints[i].isError;
-            let jerkPeak = jerkPoints[i].isJerkPeak;
 
-            if (leftErr || rightErr || jerkPeak) {
+            if (leftErr || rightErr) {
                 ctxKombi.beginPath();
-                ctxKombi.setLineDash([]); 
 
                 if (leftErr && rightErr) {
                     ctxKombi.strokeStyle = '#ff0000'; 
@@ -806,16 +809,11 @@
                 } else if (rightErr) {
                     ctxKombi.strokeStyle = 'rgba(255, 0, 255, 0.9)'; 
                     ctxKombi.lineWidth = 2;
-                } else if (jerkPeak) {
-                    ctxKombi.strokeStyle = 'rgba(255, 255, 0, 0.6)'; 
-                    ctxKombi.setLineDash([4, 4]);
-                    ctxKombi.lineWidth = 2;
                 }
 
                 ctxKombi.moveTo(x, 0);
                 ctxKombi.lineTo(x, canvasKombi.height);
                 ctxKombi.stroke();
-                ctxKombi.setLineDash([]); 
             }
         }
 
@@ -823,6 +821,16 @@
         drawSeries(ctxKombi, leftFootPoints, '#00ffff', 4);  // Links (Cyan)
         drawSeries(ctxKombi, rightFootPoints, '#ff00ff', 4); // Rechts (Magenta)
         drawSeries(ctxKombi, jerkPoints, '#ffff00', 3);      // Jerk (Gelb)
+
+        // Hand jerk alarms: on top of everything, so that neither a curve nor a foot error hides them
+        ctxKombi.strokeStyle = ctxKombi.fillStyle = JERK_MARK_COLOR;
+        ctxKombi.lineWidth = 6;
+        for (let i = 0; i < maxPoints; i++) {
+            if (!jerkPoints[i].isJerkPeak) continue;
+            let x = i * xStep;
+            ctxKombi.beginPath(); ctxKombi.moveTo(x, 0); ctxKombi.lineTo(x, canvasKombi.height); ctxKombi.stroke();
+            ctxKombi.beginPath(); ctxKombi.moveTo(x - 16, 0); ctxKombi.lineTo(x + 16, 0); ctxKombi.lineTo(x, 26); ctxKombi.fill();
+        }
     }
 
     // Hilfsfunktion zum Zeichnen von Punktfolgen mit Unterbrechungen

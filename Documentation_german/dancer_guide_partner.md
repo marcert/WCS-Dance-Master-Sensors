@@ -31,7 +31,7 @@
 │                                                              │
 │   COMBINED ANALYSIS  (Roll-off quality · Jerk · Errors)      │
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
-│   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
+│   ■ Error Left   ■ Error Right   ■ Hand Jerk   ■ Jerk Alarm  │
 ├──────────────────────────────────────────────────────────────┤
 │  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
@@ -40,8 +40,9 @@
 
 **Zahl oben links** (`114 g`, `−39 g`, `— g`): aktueller Verbindungskraft-Messwert vom Hand-Sensor. Grün (positiv) = Druck/Kompression, Rot (negativ) = Zug/Spannung, grauer Strich = Sensor offline.
 
-> 📷 **Screenshot-Platzhalter — vollständige Dashboard-Übersicht**  
-> *(Ersetzen durch: Vollbild-Foto des Partner-Dashboards mit allen aktiven Sensoren, sichtbarer Kamera-Einblendung im Hintergrund, Statusleiste mit Schritt- und Becken-Badges)*
+![Partner-Dashboard beim Tanzen: Verbindungskraft, Analyse-Diagramm, Schritt- und Becken-Zeile](/Attachments/screenshots/partner_dashboard.jpg)
+
+*Aufnahme ohne Kamera. Mit `START CAM` liegt das Kamerabild hinter den Diagrammen.*
 
 ---
 
@@ -62,11 +63,13 @@ Zeigt die vom Dehnungsmessstreifen zwischen den beiden Tänzern gemessene Kraft,
 - **Scharfe Spitzen** → plötzliche Kraftänderungen — ruckartiges Führen oder abruptes Stoppen. Zum Bestätigen mit der gelben Jerk-Linie im unteren Diagramm vergleichen.
 - **Abwechselnd grün/rot** → Leader hält keine gerichtete Absicht — Wechsel zwischen Druck und Zug innerhalb derselben Phrase.
 
-> 📷 **Screenshot-Platzhalter — Verbindungskraft-Diagramm: ruhiges Führen**  
-> *(Ersetzen durch: Screenshot einer glatten, grünen Linie mit geringer Amplitude nahe der Mitte — gute Verbindungsqualität)*
+**Ruhig:** leichter, gleichmäßiger Zug — die Linie bleibt flach nahe der Mitte.
 
-> 📷 **Screenshot-Platzhalter — Verbindungskraft-Diagramm: ruckartiges Führen**  
-> *(Ersetzen durch: Screenshot mit wiederholten roten/grünen Spitzen — zum Vergleich mit gelben Jerk-Spitzen im unteren Diagramm zum selben Zeitpunkt)*
+![Verbindungskraft-Diagramm mit flacher roter Linie knapp unter der Mitte](/Attachments/screenshots/partner_force_calm.jpg)
+
+**Ruckartig:** ein kurzer Zug (rot) und zwei kurze Stöße (grün). Im unteren Diagramm springt die gelbe Linie jedes Mal an den oberen Rand, und eine orange Linie markiert den Alarm.
+
+![Beide Diagramme bei drei Rucken: rote und grüne Spitzen oben, gelbe Spitzen mit orangen Markierungen unten](/Attachments/screenshots/partner_force_jerks.jpg)
 
 ---
 
@@ -93,6 +96,7 @@ Kombiniert, wie schnell sich die Verbindungskraft ändert, mit der Ruckartigkeit
 
 - **Gelb nahe null** → gleichmäßiges Führen.
 - **Gelbe Spitzen** → abrupte Kraft- oder Beschleunigungsänderungen in der Handverbindung.
+- **Gelb am oberen Rand** → die Grenze für den Jerk-Alarm ist erreicht; eine senkrechte orange Linie mit Dreieck oben markiert den Beginn des Alarms. Einen Ton gibt es dafür nicht.
 
 ### Vertikale Markierungslinien
 
@@ -101,15 +105,13 @@ Kombiniert, wie schnell sich die Verbindungskraft ändert, mit der Ruckartigkeit
 | **Cyan vertikaler Balken** | Fehler linker Fuß: schwerer Aufprall ohne Abrollbewegung |
 | **Magenta vertikaler Balken** | Fehler rechter Fuß: schwerer Aufprall ohne Abrollbewegung |
 | **Roter vertikaler Balken** | Fehler beider Füße gleichzeitig |
-| **Gelbe gestrichelte Linie** | Jerk-Spitze von der Firmware erkannt |
+| **Orange Linie mit Dreieck** | Beginn eines Hand-Jerk-Alarms (eine Linie pro Alarm) |
 
 Fehler-Markierungen werden ausgelöst, wenn ein Fuß hart aufsetzt (scharfer Aufprall), ohne abzurollen — ein Stampfmuster. Mehrere Markierungen hintereinander auf derselben Seite weisen auf ein wiederkehrendes Technikproblem an diesem Fuß hin.
 
-> 📷 **Screenshot-Platzhalter — kombiniertes Analyse-Diagramm: asymmetrische Fußqualität**  
-> *(Ersetzen durch: Screenshot, auf dem die Cyan-Linie über eine vollständige Phrase deutlich höher liegt als die Magenta-Linie — schwächerer rechter Fuß sichtbar)*
+**Ungleiche Füße:** Der rechte Fuß setzt hart auf. Beide Linien sind ähnlich hoch, aber die Fehler-Markierungen erscheinen nur in Magenta.
 
-> 📷 **Screenshot-Platzhalter — kombiniertes Analyse-Diagramm: Jerk + Fehlerkorrelation**  
-> *(Ersetzen durch: Screenshot mit einer gelben Spitze und einem magenta/roten vertikalen Fehler-Marker zum selben Zeitpunkt)*
+![Analyse-Diagramm mit magenta Fehlerbalken nur für den rechten Fuß](/Attachments/screenshots/partner_graph_uneven_feet.jpg)
 
 ---
 
@@ -170,7 +172,7 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 | **Seitliche Stabilität** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hüft-Fuß-Kopplung** | `HIP LEADS` (>100 ms vor dem Fuß) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertikales Wippen** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0,038) |
-| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
+| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` / `OVERSWING ⚠` | `NO HIP SETTLE` |
 
 > **Verbindungskraft-Gates in der Partner-Ansicht.** Drei Becken-/Schritt-Badges verhalten sich hier anders als in der Solo-Ansicht, weil die Verbindungskraft die Rohsignale verfälscht:
 > - **Seitliche Stabilität:** `LATERAL SWAY` (rot) wird auf `SLIGHT SWAY` (gelb) herabgestuft, sobald die Verbindungskraft 1,5 kg überschreitet. Das Umlenken der Followerin erzeugt laterale Beckenbeschleunigung, die strukturell ist, kein Gleichgewichtsfehler.
@@ -211,7 +213,7 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 | **FREEZE** | Pausiert beide Diagramme zur Inspektion — nützlich, um einen Moment nach einem Durchlauf zu besprechen |
 | **ZERO** | Tariert Fußwinkel-Offsets (setzt die Winkel-Basislinie zurück) UND löst Hardware-Tarierung der Kraftwaage aus. Tippen, während der Tänzer in neutraler Haltung steht. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Schaltet synthetische Akustik-Alarme für Technikfehler EIN/AUS — siehe [Abschnitt 6](#6-akustische-alarme) |
-| **REC START / STOP** | Nimmt den vollständigen Bildschirm auf (Diagramme + Kamera-Einblendung + Audio) und speichert ihn als `.webm`-Datei, die beim Stoppen automatisch heruntergeladen wird |
+| **REC START / STOP** | Nimmt das Kamerabild mit beiden Diagrammen, dem Kraftwert und dem Ton des Mikrofons auf (ohne Schritt- und Becken-Zeile) und speichert alles als `.webm`-Datei, die beim Stoppen automatisch heruntergeladen wird |
 
 ---
 
@@ -223,11 +225,9 @@ Beobachte das **Verbindungskraft-Diagramm**, während das Paar tanzt. Ein gutes 
 
 ### Den schwächeren Fuß identifizieren
 
-Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm über eine vollständige Phrase. Wenn eine Linie konstant niedriger verläuft, ist das der Fuß, den es zu trainieren gilt. `FREEZE` nach einem Durchlauf verwenden und die Spitzenhöhen visuell vergleichen.
+Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm über eine vollständige Phrase. Wenn eine Linie konstant niedriger verläuft, ist das der Fuß, den es zu trainieren gilt. Achte auch auf die Fehler-Markierungen: Erscheinen sie nur in einer Farbe, setzt dieser Fuß zu hart auf, auch wenn beide Linien ähnlich hoch sind. `FREEZE` nach einem Durchlauf verwenden und die Spitzenhöhen visuell vergleichen.
 
 ![Partner-Dashboard nach dem Tippen auf FREEZE (Button zeigt FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
-
-*In dieser Aufnahme war die Hand-Einheit nicht verbunden, deshalb bleibt das Verbindungskraft-Diagramm leer.*
 
 ### Hüftinitiierung prüfen
 

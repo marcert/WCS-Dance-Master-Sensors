@@ -31,7 +31,7 @@
 │                                                              │
 │   COMBINED ANALYSIS  (Roll-off quality · Jerk · Errors)      │
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
-│   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
+│   ■ Error Left   ■ Error Right   ■ Hand Jerk   ■ Jerk Alarm  │
 ├──────────────────────────────────────────────────────────────┤
 │  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
 │  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
@@ -40,8 +40,9 @@
 
 **Top-left number** (`114 g`, `−39 g`, `— g`): live connection force reading from the hand sensor. Green (positive) = push/compression, red (negative) = pull/tension, grey dash = sensor offline.
 
-> 📷 **Screenshot placeholder — full dashboard overview**  
-> *(Replace with: full-screen photo of the partner dashboard with all sensors active, camera overlay visible in background, status bar showing step + pelvis badges)*
+![Partner dashboard while dancing: connection force, analysis graph, step row and pelvis row](/Attachments/screenshots/partner_dashboard.jpg)
+
+*Recorded without the camera. With `START CAM` the camera picture lies behind the graphs.*
 
 ---
 
@@ -62,11 +63,13 @@ Shows the force measured by the strain gauge held between the two dancers, scale
 - **Sharp spikes** → sudden force changes — jerky leading or abrupt stopping. Compare with the yellow Jerk line in the lower graph to confirm.
 - **Alternating green/red** → leader is not holding a directional intention — oscillating between push and pull within the same phrase.
 
-> 📷 **Screenshot placeholder — connection force graph: calm lead**  
-> *(Replace with: screenshot showing a smooth, low-amplitude green line near centre — good connection quality)*
+**Calm:** a light, steady pull — the line stays flat near the centre.
 
-> 📷 **Screenshot placeholder — connection force graph: jerky lead**  
-> *(Replace with: screenshot showing repeated red/green spikes — compare with yellow jerk peaks visible in the lower graph at the same timestamps)*
+![Connection force graph with a flat red line just below the centre](/Attachments/screenshots/partner_force_calm.jpg)
+
+**Jerky:** one short pull (red) and two short pushes (green). In the lower graph the yellow line jumps to the top edge each time, and an orange line marks the alarm.
+
+![Both graphs during three jerks: red and green spikes on top, yellow peaks with orange markers below](/Attachments/screenshots/partner_force_jerks.jpg)
 
 ---
 
@@ -92,7 +95,8 @@ Same measure as cyan, for the right foot.
 Combines how fast the connection force changes with how sharply the hand accelerates. Rises on sudden leading impulses, drops during smooth movement.
 
 - **Yellow near zero** → smooth leading.
-- **Yellow spikes** → abrupt force or acceleration changes in the hand connection.
+- **Yellow peaks** → abrupt force or acceleration changes in the hand connection.
+- **Yellow at the top edge** → the jerk alarm limit is reached; a vertical orange line with a triangle on top marks the start of the alarm. There is no sound for it.
 
 ### Vertical marker lines
 
@@ -101,15 +105,13 @@ Combines how fast the connection force changes with how sharply the hand acceler
 | **Cyan vertical bar** | Left foot error: heavy impact without roll-off |
 | **Magenta vertical bar** | Right foot error: heavy impact without roll-off |
 | **Red vertical bar** | Both feet error simultaneously |
-| **Yellow dashed line** | Jerk peak detected by the firmware |
+| **Orange line with triangle** | Start of a hand jerk alarm (one line per alarm) |
 
 Error markers fire when a foot lands hard (sharp impact) without rolling through — a stomping pattern. Multiple markers in a row on the same side indicate a recurring technique issue on that foot.
 
-> 📷 **Screenshot placeholder — combined analysis graph: asymmetric foot quality**  
-> *(Replace with: screenshot where cyan line is clearly higher than magenta across a full phrase — weaker right foot visible)*
+**Uneven feet:** the right foot lands hard. Both lines are about equally high, but the error markers appear only in magenta.
 
-> 📷 **Screenshot placeholder — combined analysis graph: jerk + error correlation**  
-> *(Replace with: screenshot showing a yellow spike and a magenta/red vertical error marker appearing together at the same timestamp)*
+![Analysis graph with magenta error bars for the right foot only](/Attachments/screenshots/partner_graph_uneven_feet.jpg)
 
 ---
 
@@ -170,7 +172,7 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dan
 | **Lateral Stability** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hip-Foot Coupling** | `HIP LEADS` (>100 ms before foot) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertical Bounce** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0.038) |
-| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
+| **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` / `OVERSWING ⚠` | `NO HIP SETTLE` |
 
 > **Connection-force gates on the partner view.** Three pelvis/step badges behave differently here than on the solo view, because connection force contaminates the raw signals:
 > - **Lateral Stability:** `LATERAL SWAY` (red) is downgraded to `SLIGHT SWAY` (yellow) whenever connection force exceeds 1.5 kg. Redirecting the follow generates lateral pelvic acceleration that is structural, not a balance error.
@@ -211,7 +213,7 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 | **FREEZE** | Pauses both graphs for inspection — useful for discussing a moment after a run |
 | **ZERO** | Tares foot angle offsets (resets the angle baseline) AND triggers hardware tare on the force scale. Tap while the dancer stands in neutral stance. |
 | **🔇 Audio: OFF / 🔊 Audio: ON** | Toggles synthesised audio alerts for technique errors — see [Section 6](#6-audio-alerts) |
-| **REC START / STOP** | Records the full screen (graphs + camera overlay + audio) to a `.webm` file downloaded automatically on stop |
+| **REC START / STOP** | Records the camera picture with both graphs, the force value and the microphone sound (without the step and pelvis rows) to a `.webm` file downloaded automatically on stop |
 
 ---
 
@@ -223,11 +225,9 @@ Watch the **Connection Force graph** while the pair is dancing. A good lead prod
 
 ### Identifying the weaker foot
 
-Compare the **cyan vs magenta lines** in the Combined Analysis graph across a full phrase. If one line tracks consistently lower, that foot is the one to drill. Use `FREEZE` after a run and compare peak heights visually.
+Compare the **cyan vs magenta lines** in the Combined Analysis graph across a full phrase. If one line tracks consistently lower, that foot is the one to drill. Watch the error markers too: if they appear in one colour only, that foot lands too hard, even if both lines are about equally high. Use `FREEZE` after a run and compare peak heights visually.
 
 ![Partner dashboard after tapping FREEZE (button shows FROZEN)](/Attachments/screenshots/partner_freeze.jpg)
-
-*The hand unit was not connected in this recording, so the connection force graph is empty.*
 
 ### Checking hip initiation
 

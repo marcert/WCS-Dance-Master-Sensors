@@ -35,7 +35,7 @@ Real-time canvas graphs for both feet and the hand sensor. Designed for coaches 
   <kbd><img src="Attachments/screenshots/partner_dashboard.jpg" width="600"></kbd>
 </p>
 
-<p align="center"><i>Recorded session without the hand unit, so the connection force graph is empty.</i></p>
+<p align="center"><i>Two sugar pushes: connection force on top, foot roll-off and hand jerk below. The orange line marks a hand jerk alarm.</i></p>
 
 ### Solo Training Dashboard — Foot Articulation Deep-Dive
 Detailed step-by-step badge feedback for solo drills. Designed for the dancer to glance at between steps. Open at `/solo`.
@@ -125,7 +125,7 @@ When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics
 - Foot, Pelvis and Thorax sensors sample their IMU at a fixed **100 Hz** and send 2 samples per **ESP-NOW** packet (50 packets/s) directly to the Master (unicast: the radio acknowledges and retries each packet itself). The Hand Unit sends whenever force or acceleration changes, at least every 500 ms — at most 10 times per second, because the HX711 load-cell amplifier delivers 10 values per second. The radio protocol is defined once in [`shared/wcs_protocol.h`](shared/wcs_protocol.h).
 - Each packet carries a sequence number; the Master reports received and lost packets per sensor (`rxL`… / `lsL`… in the JSON).
 - Master receives packets, stamps every sample with the time it was taken, and lines all sensors up on a common 10 ms grid (**100 Hz frames**, built 40 ms after their time so late packets still make it in). Every 20 ms it pushes a JSON snapshot over a WebSocket (`/ws`) to each open dashboard; the snapshot carries all frames since the previous push (`f0`, `f`), so every sample reaches the dashboard. `/data` returns the newest values on request.
-- The Master raises the hand-jerk alarm (`jerk`) per unit of time: force change rate / 6000 g/s + acceleration change rate / 8 g/s > 1. The time between two hand packets comes from the Hand Unit's own clock, so the alarm no longer depends on how often the unit sends (details: [explanations.md](Documentation_english/explanations.md) §4).
+- The Master raises the hand-jerk alarm (`jerk`) per unit of time: force change rate / 8000 g/s + acceleration change rate / 8 g/s > 1. The time between two hand packets comes from the Hand Unit's own clock, so the alarm no longer depends on how often the unit sends (details: [explanations.md](Documentation_english/explanations.md) §4).
 - The dashboard runs one DSP step per frame (every 10 ms of sensor time) and renders badges, graphs, and camera overlay in the browser.
 
 ---

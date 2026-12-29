@@ -451,7 +451,7 @@ Das Solo-Training-Dashboard ist für die mobile Browser-Nutzung optimiert (Table
   * `👤 BEG` / `🏃 INT` / `⭐ ADV`: Wechselt den Trainingsgrad.
   * `👤 LEADER` / `💃 FOLLOWER`: Wechselt die Rolle (§2, Rollen-Modus).
 
-> 📸 **[Screenshot: Solo-Dashboard mit aktivem Kamera-HUD — halbtransparente Datenkarten überlagern die Live-Körperansicht im Querformat]**
+Mit eingeschalteter Kamera liegt das Live-Bild hinter den halbtransparenten Karten; die Anordnung ist dieselbe wie im Bild in §1.
 
 ---
 

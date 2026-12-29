@@ -38,7 +38,7 @@ Die vollständige biomechanische Herleitung dieser Schwellenwerte (Rocker-Modell
 Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen korrelieren direkt mit ruckartiger, unangekündigter Umlenkung oder Ziehen in der Partnerverbindung.
 
 *   **Berechnungen:**
-    1.  **Gewichts-Änderungsrate (Kraftrate)** in g/s, aus der geglätteten Handkraft $W$ (in g):
+    1.  **Gewichts-Änderungsrate (Kraftrate)** in g/s, aus der Handkraft $W$ (in g) zweier aufeinanderfolgender Hand-Pakete:
 
         $$\text{forceRate} = \frac{\lvert W_{\text{aktuell}} - W_{\text{vorher}} \rvert}{\Delta t}$$
 
@@ -48,11 +48,11 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 
     3.  **Normierter Hand-Jerk-Index** (0 bis 1):
 
-        $$\text{jerkIndex} = \min\left(1;\ 0{,}5 \cdot \frac{\text{forceRate}}{2000\ \text{g/s}} + 0{,}5 \cdot \frac{\text{motionRate}}{10\ \text{g/s}}\right)$$
+        $$\text{jerkIndex} = \min\left(1;\ \frac{\text{forceRate}}{8000\ \text{g/s}} + \frac{\text{motionRate}}{8\ \text{g/s}}\right)$$
 
-        $\Delta t$ ist der Frame-Abstand des Dashboards (10 ms); Kraft und Beschleunigung werden vor der Differenzbildung geglättet.
+        $\Delta t$ beträgt 100 ms: Der HX711 der Hand-Einheit liefert alle 100 ms einen neuen Wert. Die Raten werden einmal pro neuem Handwert berechnet und bis zum nächsten gehalten; kommt 200 ms lang kein neuer Wert, fallen sie auf 0. Geglättet wird für die Anzeige nur der fertige Index.
 
-    > Beide Terme werden *vor* der Kombination in Raten pro Sekunde umgerechnet, sodass die Einheiten kohärent sind (die frühere Form `ΔW/50 + accelJerk×15` mischte Gramm mit g und wird nicht mehr verwendet). Als Vollausschlag gelten 2000 g/s Kraftrate und 10 g/s Bewegungsrate, jeweils gleich gewichtet.
+    > Beide Terme werden *vor* der Kombination in Raten pro Sekunde umgerechnet, sodass die Einheiten kohärent sind (die frühere Form `ΔW/50 + accelJerk×15` mischte Gramm mit g und wird nicht mehr verwendet). Es gelten dieselben Grenzen wie beim Jerk-Alarm (§4); der obere Rand des Diagramms entspricht also der Alarmgrenze.
 
 *   **Biomechanische Bedeutung:** Hohe Werte weisen auf abrupte Stöße, plötzliche Rucke oder Mikrostottern im Führungs-/Folge-Rahmen hin — kein kontinuierlicher, flüssiger Impulstransfer.
 
@@ -64,7 +64,7 @@ Jerk (Ruck) bezeichnet die Änderungsrate der Beschleunigung — abrupte Spitzen
 | :--- | :--- | :--- |
 | **`GYRO_MIN`** | $80{,}0\ \text{deg/s}$ | Empirisch aus Tests sauberer Fußartikulierung abgeleitet; Werte darunter fehlt die notwendige Rollbewegung. |
 | **`ACCEL_MAX`** | $1{,}5\ g$ | Typische Grenze zwischen gedämpften Schritten und harten Aufprallstößen. |
-| **Jerk-Alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Berechnet der Master für jedes Hand-Paket mit den Raten aus §3. $\Delta t$ ist die Zeit zwischen zwei Hand-Paketen nach der eigenen Uhr der Hand-Einheit, begrenzt auf 10–100 ms (der HX711 liefert alle 100 ms einen neuen Wert). Der Alarm wird für die Alarm-Haltezeit gehalten und erzeugt die senkrechte gelbe Markierung; der Browser leitet ihn nicht neu ab. Die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. Frühere Firmware verglich die rohen Differenzen pro Paket, sodass der Alarm davon abhing, wie oft die Hand-Einheit sendete. |
+| **Jerk-Alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{8000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Berechnet der Master für jedes Hand-Paket mit den Raten aus §3. $\Delta t$ ist die Zeit zwischen zwei Hand-Paketen nach der eigenen Uhr der Hand-Einheit, begrenzt auf 10–100 ms (der HX711 liefert alle 100 ms einen neuen Wert). Der Alarm wird für die Alarm-Haltezeit gehalten und erzeugt die senkrechte orange Markierung (eine Markierung am Beginn jedes Alarms, kein Ton); der Browser leitet ihn nicht neu ab. Die gelbe Graph-Linie nutzt den normierten `jerkIndex` aus §3. Frühere Firmware verglich die rohen Differenzen pro Paket, sodass der Alarm davon abhing, wie oft die Hand-Einheit sendete. |
 | **Schritt-Jerk (SLAM/JAM/HARD)** | $400$ intern (= $100\ \text{g/s}$ angezeigt); `MODERATE` über $220$ (= $55\ \text{g/s}$) | Dieselben Werte wie im Solo-Dashboard. Historie: ursprünglich $88$ (= $22\ \text{g/s}$), später $136$ (= $34\ \text{g/s}$) mit Verbindungskraft-Gate. Im Dezember 2026 an Solo angeglichen (damals $130\ \text{g/s}$), im selben Monat auf $100\ \text{g/s}$ gesenkt, als der Schritt-Jerk zum Jerk des ganzen Beschleunigungsvektors rund um die Landung wurde — eine erste Schätzung, die mit echten Slams noch geprüft werden muss. Das Kraft-Gate ist vorerst aus. Siehe §7. |
 | **Diagramm-Skalierung** | $-10000\ \text{g}$ bis $+10000\ \text{g}$ | Von ±5000 g erweitert, nachdem Kraftspitzen über 6 kg auf All-Star-Niveau am alten Bereich clippten. |
 
@@ -79,13 +79,13 @@ Das Frontend erhält alle 20 ms einen Sensor-Snapshot über den WebSocket-Push d
     *   Dynamische Linienfärbung: **Grün** (Kompression / positive Last) und **Rot** (Zugspannung / negative Last) basierend auf Nulldurchgangslogik.
 2.  **Kombiniertes Analyse-Diagramm (`graph_kombi`):**
     *   **Fußqualitätskurven:** Linker Fuß (Cyan), rechter Fuß (Magenta) — kontinuierlicher Qualitätswert aus der Formel in §1. Die Kurve nutzt die volle Canvas-Höhe: `Q = 0` liegt am unteren Rand, `Q = 150` an der horizontalen Mittellinie, `Q = 300` am oberen Rand. Die Mittellinie ist damit eine aussagekräftige Schwelle: Kurven in der oberen Hälfte = überdurchschnittliche Abrollqualität; untere Hälfte = passiv oder impact-dominiert.
-    *   **Jerk-Verfolgungskurve:** Gelbe Linie — Führungshärte-/Jerk-Profil, auf Canvas-Koordinaten skaliert.
+    *   **Jerk-Verfolgungskurve:** Gelbe Linie — normierter `jerkIndex` aus §3; der obere Rand des Diagramms ist die Alarmgrenze.
     *   **Fehlermarkierungen:** Vertikale Vollhöhen-Linien bei Schwellenwertüberschreitung:
         *   **Cyan / Blau:** Linker Fuß — Aufprall-/Artikulationsfehler.
         *   **Magenta / Lila:** Rechter Fuß — Aufprall-/Artikulationsfehler.
-        *   **Yellow / Orange:** Hand-Jerk / Führungshärte-Spitze.
+        *   **Orange:** Hand-Jerk-Alarm — eine Linie mit Dreieck an seinem Beginn, über den Kurven und Fuß-Markierungen gezeichnet.
 
-> 📸 **[Screenshot: Kombiniertes Analyse-Diagramm mit Cyan- und Magenta-Abrollqualitätslinien, gelber Jerk-Kurve und vertikalen Fehler-Markierungen]**
+![Kombiniertes Analyse-Diagramm beim Tanzen: Fußlinien in Cyan und Magenta, gelbe Jerk-Linie, orange Alarm-Markierung](/Attachments/screenshots/partner_graph_dance.jpg)
 
 ---
 
@@ -131,7 +131,7 @@ Das Partner-Dashboard liest die Live-Verbindungskraft (`currentW`, Gramm) im Mom
 Nutzt **keinen Zusatzsensor** — vergleicht den Führungs-Kraftimpuls (Änderungsrate der Verbindungskraft) mit der horizontalen Bewegungsantwort des Beckens über ein kurzes Fenster. Zweck: Kraft erkennen, die über die Verbindung eingeleitet wird, sich aber **nicht** in Körperbewegung umsetzt (Elastizitätsverlust / Frame-Kollaps).
 
 **Signale (pro Frame, 100 Hz):**
-- `forceRate = |ΔcurrentW| / dt` (g/s) — bereits für den Jerk-Index (§3) berechnet; nach `lastForceRate` gespiegelt.
+- `forceRate` (g/s) — die Rate pro Hand-Paket aus dem Jerk-Index (§3), gespeichert in `lastForceRate`.
 - `pHoriz = √(pAy² + pAx²)` (g) — horizontale (sagittal+lateral) Beckenbeschleunigung; diese Achsen liegen in Ruhe bei ≈ 0, daher keine Schwerkraft-Entfernung nötig.
 - Rollierende Puffer `frRateBuf`, `pHorizBuf` — je 30 Frames (300 ms).
 

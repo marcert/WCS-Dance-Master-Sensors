@@ -38,7 +38,7 @@ For the full biomechanical derivation (Rocker Model, plantarflexion phases, empi
 Jerk is the rate of change of acceleration — abrupt spikes correlate directly with harsh, unannounced redirections or yanks in the partner connection.
 
 *   **Calculations:**
-    1.  **Weight rate of change (force rate)** in g/s, from the smoothed hand force $W$ (in g):
+    1.  **Weight rate of change (force rate)** in g/s, from the hand force $W$ (in g) of two consecutive hand packets:
 
         $$\text{forceRate} = \frac{\lvert W_{\text{current}} - W_{\text{previous}} \rvert}{\Delta t}$$
 
@@ -48,11 +48,11 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 
     3.  **Normalised hand-jerk index** (0 to 1):
 
-        $$\text{jerkIndex} = \min\left(1,\ 0.5 \cdot \frac{\text{forceRate}}{2000\ \text{g/s}} + 0.5 \cdot \frac{\text{motionRate}}{10\ \text{g/s}}\right)$$
+        $$\text{jerkIndex} = \min\left(1,\ \frac{\text{forceRate}}{8000\ \text{g/s}} + \frac{\text{motionRate}}{8\ \text{g/s}}\right)$$
 
-        $\Delta t$ is the dashboard frame interval (10 ms); force and acceleration are smoothed before the difference is taken.
+        $\Delta t$ is 100 ms: the Hand Unit's HX711 delivers a new value every 100 ms. The rates are calculated once per new hand value and held until the next one; without a new value for 200 ms they fall to 0. Only the finished index is smoothed for the display.
 
-    > Both terms are converted to per-second rates *before* combining, so the units are coherent (the earlier `ΔW/50 + accelJerk×15` form mixed grams with g and is no longer used). Full scale is defined as 2000 g/s force rate and 10 g/s motion rate, each weighted equally.
+    > Both terms are converted to per-second rates *before* combining, so the units are coherent (the earlier `ΔW/50 + accelJerk×15` form mixed grams with g and is no longer used). The limits are the same as for the jerk alarm (§4), so the top of the graph corresponds to the alarm limit.
 
 *   **Biomechanical meaning:** High values indicate abrupt shocks, sudden yanks, or micro-stutters in the lead/follow frame rather than continuous, fluid momentum transfer.
 
@@ -64,7 +64,7 @@ Jerk is the rate of change of acceleration — abrupt spikes correlate directly 
 | :--- | :--- | :--- |
 | **`GYRO_MIN`** | $80.0\ \text{deg/s}$ | Derived from empirical testing of clean dancing foot articulation; values below this threshold lack the necessary rolling motion. |
 | **`ACCEL_MAX`** | $1.5\ g$ | Typical acceleration boundary separating cushioned steps from harsh impact shocks. |
-| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{6000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical yellow marker; the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
+| **Jerk alarm (`jerk` → `serverJerk`)** | $\dfrac{\text{forceRate}}{8000\ \text{g/s}} + \dfrac{\text{motionRate}}{8\ \text{g/s}} > 1$ | Computed by the Master for every hand packet with the rates from §3. $\Delta t$ is the time between two hand packets from the Hand Unit's own clock, limited to 10–100 ms (the HX711 delivers a new value every 100 ms). The alarm is held for the alert hold time and drives the vertical orange marker (one marker at the start of each alarm, no sound); the browser does not re-derive it. The yellow graph line uses the normalised `jerkIndex` from §3. Earlier firmware compared the raw per-packet differences, so the alarm depended on how often the Hand Unit sent. |
 | **Step-jerk (SLAM/JAM/HARD)** | $400$ internal (= $100\ \text{g/s}$ displayed); `MODERATE` above $220$ (= $55\ \text{g/s}$) | Same values as the solo dashboard. History: originally $88$ (= $22\ \text{g/s}$), later $136$ (= $34\ \text{g/s}$) with a connection-force gate. Aligned with solo in December 2026 (then $130\ \text{g/s}$), lowered to $100\ \text{g/s}$ the same month when the step jerk became the jerk of the whole acceleration vector around the landing — a first estimate, still to be checked with real slams. The force gate is off for now. See §7. |
 | **Graph scaling** | $-10000\ \text{g}$ to $+10000\ \text{g}$ | Widened from ±5000 g after All-Star-level force peaks above 6 kg clipped against the old range. |
 
@@ -79,13 +79,13 @@ The frontend receives a sensor snapshot every 20 ms from the master's WebSocket 
     *   Dynamically shifts line colour between **Green** (compression / positive load) and **Red** (tension / negative load) based on zero-crossing logic.
 2.  **Combined Analysis Graph (`graph_kombi`):**
     *   **Foot quality curves:** Left foot (Cyan), right foot (Magenta) — continuous score from the formula in §1. The curve spans the full canvas height: `Q = 0` renders at the bottom, `Q = 150` at the horizontal centre reference line, `Q = 300` at the top. The midline is therefore a useful threshold: curves in the upper half indicate above-average rolling quality; curves in the lower half indicate passive or impact-dominated movement.
-    *   **Jerk tracking curve:** Yellow line — computed lead hardness/jerk profile, scaled to canvas coordinates.
+    *   **Jerk tracking curve:** Yellow line — normalised `jerkIndex` from §3; the top of the graph is the alarm limit.
     *   **Error markers:** Vertical full-height lines rendered whenever errors or jerk peaks breach thresholds:
         *   **Cyan / Blue:** Left foot impact/articulation error.
         *   **Magenta / Purple:** Right foot impact/articulation error.
-        *   **Yellow / Orange:** Hand jerk / lead hardness spike.
+        *   **Orange:** Hand jerk alarm — one line with a triangle at its start, drawn on top of the curves and foot markers.
 
-> 📸 **[Screenshot: Combined Analysis graph showing cyan and magenta foot-quality lines with a yellow jerk curve and vertical error markers]**
+![Combined analysis graph while dancing: cyan and magenta foot lines, yellow jerk line, orange alarm marker](/Attachments/screenshots/partner_graph_dance.jpg)
 
 ---
 
@@ -131,7 +131,7 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 Uses **no extra sensor** — it compares the lead-force impulse (rate of change of connection force) against the pelvis's horizontal motion response over a short window. Purpose: detect force that is applied through the connection but does **not** translate into body movement (elasticity loss / frame collapse).
 
 **Signals (per frame, 100 Hz):**
-- `forceRate = |ΔcurrentW| / dt` (g/s) — already computed for the jerk index (§3); mirrored into `lastForceRate`.
+- `forceRate` (g/s) — the rate per hand packet from the jerk index (§3), kept in `lastForceRate`.
 - `pHoriz = √(pAy² + pAx²)` (g) — pelvis horizontal (sagittal+lateral) acceleration magnitude; these axes read ≈ 0 at rest, so no gravity removal is needed.
 - Rolling buffers `frRateBuf`, `pHorizBuf` — 30 frames (300 ms) each.
 

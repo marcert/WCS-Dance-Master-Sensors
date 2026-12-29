@@ -385,7 +385,7 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
   * `👤 BEG` / `🏃 INT` / `⭐ ADV`: Changes the training level.
   * `👤 LEADER` / `💃 FOLLOWER`: Changes the role (§2, Role Mode).
 
-> 📸 **[Screenshot: Solo Dashboard with camera HUD active showing semi-transparent data cards overlaying the live body view in landscape mode]**
+With the camera on, the live picture lies behind the semi-transparent cards; the layout is the same as in the screenshot in §1.
 
 ---
 
