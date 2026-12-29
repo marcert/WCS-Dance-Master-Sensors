@@ -33,8 +33,8 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP R:  −14°   TOE-FIRST ✓   DELAYED ✓                     │
-│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
+│  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
+│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -122,7 +122,6 @@ Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie i
 | **STEP L / STEP R** | Welcher Fuß zuletzt gelandet ist: links oder rechts |
 | **Fußwinkel** | Fußneigung kurz vor dem Aufsetzen (positiv = Zehen hoch / Ferse zuerst, negativ = Zehen runter / Ballen zuerst) |
 | **Schritt-Badge** | Klassifizierung der Landung — siehe Tabelle unten |
-| **Verzögerungs-Badge** | Temponormierte Zeitgebung der Gewichtsverlagerung — siehe Tabelle unten |
 | **Frame-Badge** (`LINK`) | Ob ein Führungsimpuls den Körper tatsächlich bewegt — siehe unten |
 
 ### Schritt-Badge Referenz
@@ -139,25 +138,7 @@ Wird bei jeder erkannten Fußlandung aktualisiert (dieselbe Landeerkennung wie i
 
 > **Kein Verbindungskraft-Gate auf diesen Grenzen (vorerst):** Frühere Versionen haben die Grenze angehoben, solange die Verbindungskraft über ±2 kg lag, weil Kraft aus den Händen als Stoß im Fußsensor ankommt. Mit der höheren Grenze von 100 g/s ist dieses Gate abgeschaltet. Es kann zurückkommen, falls Tests Falschalarme zeigen, wenn du mit viel Kraft führst oder folgst.
 
-![Schritt-Zeile: STEP L, −29°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
-
-### Verzögerungs-Badge Referenz
-
-Der Verzögerungs-Badge misst, wie schnell das Gewicht nach dem Fußkontakt verlagert wurde, ausgedrückt als Anteil des Schrittintervalls — er ist daher **automatisch an das Musiktempo angepasst**. Bei einem langsamen und einem schnellen Lied wird für dieselbe Bewegungsqualität dasselbe Badge angezeigt.
-
-Die Schwellenwerte hängen davon ab, wie der Fuß aufsetzt: Eine Landung auf dem Ballen braucht von Natur aus mehr Einschwingzeit als eine Landung auf der Ferse. Setzt du nach einem kräftigen Abdruck vorn auf dem Ballen auf, gelten die Werte für die Ferse.
-
-| Badge | Ferse zuerst | Ballen zuerst oder unklar | Bewertung |
-| :--- | :--- | :--- | :--- |
-| `DELAYED ✓` ✅ | 12–38 % des Beats | 18–50 % des Beats | Charakteristisches WCS-„Hover" — Gewicht kommt nach dem Fuß |
-| `QUICK` ⚠️ | < 12 % | < 18 % | Gewicht sofort beim Aufprall verlagert — mechanisch, nicht musikalisch |
-| `LATE` ⚠️ | > 38 % | > 50 % | Gewicht nie vollständig angekommen — schwebendes oder unvollständiges Transfer |
-
-> **Verbindungskraft-Gate:** Überschreitet die Verbindungskraft im Schritt-Moment ±1,5 kg (in beide Richtungen), wird das Verzögerungs-Badge unabhängig vom gemessenen Verhältnis auf `DELAYED ✓` gesetzt. Hohe Verbindungskraft belastet den Fußsensor und verzerrt das Gewichtsverlagerungs-Signal in beide Richtungen und erzeugt falsche `QUICK`- und `LATE`-Anzeigen, die nicht das tatsächliche Timing des Tänzers widerspiegeln. Das Gate reagiert auf den Kraftbetrag und ist unter 1,5 kg deaktiviert, dort ist das Verhältnis verlässlich.
-
-> **Coaching-Tipp:** `QUICK` bei jedem Anchor-Schritt ist der häufigste Befund auf Newcomer-/Intermediate-Niveau. Der Tänzer tritt zurück, verlagert aber sofort das Gewicht und verliert damit die Dehnung in der Verbindung. Auf `QUICK` in der Statusleiste achten und als Cue geben: *„Tritt zurück und atme, bevor du landest."*
-
-![Schritt-Zeile mit DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Schritt-Zeile: STEP L, −37°, TOE-FIRST ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame-Badge (`LINK`) — Kraft-zu-Bewegung-Kopplung
 
@@ -177,7 +158,7 @@ Dieser Badge braucht **keinen Zusatzsensor** — er vergleicht den Führungs-Kra
 
 ## 5b. Becken-Badges (Statusleiste — erscheint wenn der Sensor online ist)
 
-Alle sechs Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
+Alle fünf Becken-Metriken werden gleichzeitig angezeigt, wenn der Becken-Sensor aktiv ist — es gibt keine Stufenauswahl in der Partner-Ansicht.
 
 Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.md — Abschnitt 9](dancer_guide_solo.md#9-die-becken---torso-karte-optionale-sensoren) zu finden. Die Partner-Ansicht hat eigene Grenzen für die Hüftaktivierung (Drehgeschwindigkeit statt Grad pro Doppelschritt) und zeigt zusätzlich Hüft-Fuß-Kopplung und Hip Settle; dafür gilt die Tabelle unten.
 
@@ -189,7 +170,6 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 | **Seitliche Stabilität** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hüft-Fuß-Kopplung** | `HIP LEADS` (>100 ms vor dem Fuß) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertikales Wippen** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0,038) |
-| **Anchor Settle** | `ANCHORED (n)` (≥42) | `SETTLING (n)` (30–41) | `UNSTABLE (n)` (<30) |
 | **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
 
 > **Verbindungskraft-Gates in der Partner-Ansicht.** Drei Becken-/Schritt-Badges verhalten sich hier anders als in der Solo-Ansicht, weil die Verbindungskraft die Rohsignale verfälscht:
@@ -197,7 +177,7 @@ Vollständige Beschreibungen der einzelnen Badges sind unter [dancer_guide_solo.
 > - **Vertikales Wippen:** Die `BOUNCY`-Schwelle liegt bei 0,038 statt 0,030 in der Solo-Ansicht. Das Anspannen des Rumpfes gegen Partner-Kraftspitzen lässt die Hüften eine Auf-und-Ab-Bewegung registrieren, auch ohne sichtbares Wippen.
 > - **Hüftaktivierung:** Die `ACTIVE`-Schwelle wurde von 60°/s auf 45°/s gesenkt. Der Partner-Slot dämpft die Rotationsgeschwindigkeit, sodass echte aktive Hüften langsamer messen als im Solo-Tanz.
 
-![Vollständige Statusleiste: Schritt-Zeile und PELVIS-Zeile mit allen sechs Badges](/Attachments/screenshots/partner_status_bar.jpg)
+![Vollständige Statusleiste: Schritt-Zeile und PELVIS-Zeile mit allen fünf Badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -214,7 +194,6 @@ Das Partner-Dashboard gibt synthetische Töne aus, wenn kritische Technikfehler 
 | **`HARD IMPACT ⚠`** | 500-Hz-Klick (80 ms) | Harte Flachfuß-Landung in der Ambiguous-Zone (Jerk > 100 g/s) |
 | **`LATERAL SWAY`** | 400-Hz-Ton, gehalten (250 ms) | Hüften schwingen seitlich über die Schwelle **und** Verbindungskraft ≤ 1,5 kg — feuert einmalig beim Eintritt in den Fehlerzustand |
 | **`BOUNCY`** | 600-Hz-Doppelklick | Auf-und-Ab-Bewegung der Hüften über die Schwelle — feuert einmalig beim Eintritt in den Fehlerzustand |
-| **`UNSTABLE`-Anker** | 800 → 350-Hz-Absteigsweep (300 ms) | Anchor-Settle-Score < 30 nach jedem Rückwärtsschritt |
 
 > **Zustandsübergangsbasierte Alarme:** `LATERAL SWAY` und `BOUNCY` feuern nur einmal, wenn das Badge erstmals rot wird — nicht bei jedem Frame. Der Alarm wird zurückgesetzt, sobald das Badge wieder gelb oder grün wird.
 
@@ -253,12 +232,6 @@ Vergleiche die **Cyan- und Magenta-Linien** im kombinierten Analyse-Diagramm üb
 ### Hüftinitiierung prüfen
 
 Der **Hüft-Fuß-Kopplungs**-Badge wird bei jedem Schritt ausgelöst. Konstantes `HIP LAGS` bedeutet, dass der Tänzer mit seinen Beinen läuft und nicht aus dem Kern — die häufigste technische Schwäche auf Newcomer- bis Intermediate-Niveau.
-
-### Anchor-Qualität unter Belastung
-
-Nach jedem Anchor zeigt der **Anchor Settle**-Badge einen Wert von 0–100. Ein Wert konstant unter 42 über einen ganzen Song bedeutet, dass das Becken des Tänzers sich noch bewegt, nachdem der Anchor-Schritt gelandet ist. Niedrige Werte gegen Ende eines Songs (aber nicht am Anfang) weisen auf einen erschöpfungsbedingten Anchor-Zusammenbruch hin.
-
-> **Partner-Kontext:** Die ANCHORED-Schwelle in der Partner-Ansicht (≥42) ist niedriger als in der Solo-Ansicht (≥50). Anhaltende Verbindungsspannung hält das Becken unter leichter Restlast, sodass ein echter „Null-Bewegungs"-Anchor bei aktiver Verbindung physikalisch unmöglich ist — die niedrigere Schwelle bildet das ab.
 
 ### FREEZE für die Besprechung nutzen
 

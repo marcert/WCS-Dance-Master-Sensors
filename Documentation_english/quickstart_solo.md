@@ -39,7 +39,7 @@ When green comes easily at your normal tempo, tap **`👤 BEG`** once to switch 
 
 - **Forefoot** → stay on `HEEL STRIKE ✓`: lower the front of your foot under control — if it slaps down, the badge changes to `HEEL SLAM ⚠`.
 - **Roll-through badge** → `HEEL→BALL ✓` going forward, `BALL→HEEL ✓` going back: roll through the whole foot.
-- **DELAY badge** (on anchor steps) → `DELAYED ✓`: let your weight arrive a beat *after* your foot touches, not at the same instant.
+- **Push-off badge** → `↗ PUSH`: push the floor away with your trailing foot instead of just lifting it.
 
 Nail these three and you've outgrown the quickstart.
 

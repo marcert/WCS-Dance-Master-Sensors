@@ -1,7 +1,7 @@
 # WCS Dance Master Sensors — Deutsche Dokumentation
 
 Diese Dokumentation richtet sich an Tänzer und Trainer, die lieber auf Deutsch lesen möchten.  
-Die technischen Badge-Bezeichnungen (z. B. `HEEL STRIKE ✓`, `DELAYED ✓`) erscheinen im Dashboard auf Englisch und werden hier erklärt.
+Die technischen Badge-Bezeichnungen (z. B. `HEEL STRIKE ✓`, `STACKED ✓`) erscheinen im Dashboard auf Englisch und werden hier erklärt.
 
 > 🇬🇧 Englische Dokumentation: [Documentation_english/README.md](../Documentation_english/README.md)  
 > 🏠 Haupt-Readme: [readme.md](../readme.md)
@@ -34,7 +34,7 @@ Beide Dashboards können gleichzeitig auf getrennten Geräten laufen. Der option
 
 Folgende Begriffe werden bewusst auf Englisch belassen, da sie so im Dashboard angezeigt werden:
 
-- Badge-Namen: `HEEL STRIKE ✓`, `DELAYED ✓`, `QUICK`, `HIP LEADS` usw.
+- Badge-Namen: `HEEL STRIKE ✓`, `TOE-FIRST ✓`, `STACKED ✓`, `HIP LEADS` usw.
 - Sensor-IDs, Code, Dateinamen, URLs
 
 Alles andere ist auf Deutsch erklärt.

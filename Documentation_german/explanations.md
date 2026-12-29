@@ -91,7 +91,7 @@ Das Frontend erhält alle 20 ms einen Sensor-Snapshot über den WebSocket-Push d
 
 ## 6. Pelvis-Metriken (Partner-Dashboard)
 
-Wenn der Pelvis-Sensor (`foot_id = 4`) online ist, erscheinen sechs Badge-Metriken in der Status-Leiste. Alle sechs sind immer aktiv — kein Level-Gate.
+Wenn der Pelvis-Sensor (`foot_id = 4`) online ist, erscheinen fünf Badge-Metriken in der Status-Leiste. Alle fünf sind immer aktiv — kein Level-Gate.
 
 | Badge | Signal | Schwellenwerte |
 | :--- | :--- | :--- |
@@ -99,28 +99,15 @@ Wenn der Pelvis-Sensor (`foot_id = 4`) online ist, erscheinen sechs Badge-Metrik
 | **Lateral Stability** | Varianz der lateralen Beckenbeschleunigung über 1 s | < 0,004 → STABLE ✅ \| 0,004–0,015 → SLIGHT SWAY ⚠ \| ≥ 0,015 → LATERAL SWAY ❌ (kraft-gegated → SLIGHT SWAY bei \|Kraft\| > 1500 g) |
 | **Hip-Foot Coupling** | Vorlaufzeit: Peak-Hüftrotation → Fußkontakt | > 100 ms → HIP LEADS ✅ \| 40–100 ms → IN SYNC ⚠ \| ≤ 40 ms (oder Hüfte nach Fuß) → HIP LAGS ❌ |
 | **Vertical Bounce** | Varianz der vertikalen Beckenbeschleunigung (Schwerkraft entfernt) über 1 s | < 0,006 → GROUNDED ✅ \| 0,006–0,038 → SLIGHT BOUNCE ⚠ \| ≥ 0,038 → BOUNCY ❌ |
-| **Anchor Settle** | Gewichteter Score (0–100) über tempo-adaptives Fenster nach jedem Rückwärtsschritt | ≥ 42 → ANCHORED ✅ \| 30–41 → SETTLING ⚠ (Score eingeblendet) \| < 30 → UNSTABLE ❌ |
-| **Hip Settle** | Peak der lateralen Beckenbeschleunigung (`earlyLatPeak`) in der ersten Fensterhälfte | `earlyLatPeak` > 0,30 g → OVERSWING ⚠ \| 0,10–0,30 g + späte Varianz < 0,015 → HIP SETTLE ✓ ✅ \| 0,05–0,10 g → SLIGHT SETTLE ⚠ \| ≤ 0,05 g → NO HIP SETTLE ❌ |
+| **Hip Settle** | Peak der lateralen Beckenbeschleunigung (`earlyLatPeak`) in der ersten Hälfte des Fensters nach einem Rückwärtsschritt (unten) | `earlyLatPeak` > 0,30 g → OVERSWING ⚠ \| 0,10–0,30 g + späte Varianz < 0,015 → HIP SETTLE ✓ ✅ \| 0,05–0,10 g → SLIGHT SETTLE ⚠ \| ≤ 0,05 g → NO HIP SETTLE ❌ |
 
-![Partner-Statusleiste: Schritt-Zeile und alle sechs Becken-Badges aktiv](/Attachments/screenshots/partner_status_bar.jpg)
+![Partner-Statusleiste: Schritt-Zeile und alle fünf Becken-Badges aktiv](/Attachments/screenshots/partner_status_bar.jpg)
 
 > **Hip Activation — tempoabhängige Schwellenwerte:** Die oben angezeigten Werte (45 °/s / 25 °/s) sind Referenzwerte bei 500 ms/Schritt. Zur Laufzeit skalieren die Schwellenwerte mit dem aktuellen Schrittintervall: `scaleFactor = 500 / max(400, stepDurationMs)`. Effektive Schwellenwerte: ACTIVE ≥ `round(45 × scaleFactor)` °/s, MODERATE ≥ `round(25 × scaleFactor)` °/s. Bei langsamem Tempo (700 ms/Schritt, scaleFactor ≈ 0,71): ACTIVE ≥ 32 °/s, MODERATE ≥ 18 °/s. Bei schnellem Tempo (400 ms/Schritt, scaleFactor = 1,25): ACTIVE ≥ 56 °/s, MODERATE ≥ 31 °/s. Die ACTIVE-Basis wurde für den Partner-Kontext von 60 auf 45 °/s gesenkt — der Slot dämpft die Rotationsgeschwindigkeit auch bei echter aktiver Hüftnutzung.
 
-### Anchor Settle — Details
+### Hip Settle — Messfenster
 
-**Sammelfenster:** Becken-Samples werden vom ersten Rückwärtsschritt bis zur unten genannten Auswertungs-Deadline erfasst.
-
-**Auswerte-Deadline** (wann der Score berechnet wird und das Badge feuert): `anchorSettleWindowMs = min(400, max(280, round(stepDurationMs × 0,55)))` nach dem letzten Rückwärtsschritt. Diese tempo-adaptive Deadline wurde vom ursprünglichen festen 700-ms-Fenster verkürzt: Bei 90 BPM (≈667 ms/Beat) schloss das alte Fenster einen ganzen Beat später und bewertete die Stabilität, während der Tänzer bereits die nächste Figur begonnen hatte — was falsche `UNSTABLE`-Anzeigen erzeugte. Der Faktor 0,55 schließt das Fenster ≈300 ms vor Count 1.
-
-Score-Zusammensetzung:
-
-$$\text{score} = \text{decelScore} \times 0{,}35 + \text{yawDampScore} \times 0{,}35 + \text{stabilScore} \times 0{,}30$$
-
-* **decelScore** = `clamp((Mittel|aSag|_früh − Mittel|aSag|_spät + 0,05) / 0,25, 0, 1)` — sagittale Dezeleration: das Becken bremst seine Vor-/Rückwärtsbewegung ab
-* **yawDampScore** = `clamp((Mittel|gYaw|_früh − Mittel|gYaw|_spät) / 25, 0, 1)` — Yaw-Dämpfung: die Rotation stoppt nach der Landung
-* **stabilScore** = `max(0, 1 − Var(|gYaw|_spät) / 400)` — Spät-Phasen-Stabilität
-
-„Früh“ und „spät“ sind die beiden Hälften des Sample-Fensters. Wie auf der Solo-Seite reicht ein erkannter Rückwärtsschritt, um das Fenster zu starten und auszuwerten — flache Ankerschritte werden oft nicht als rückwärts erkannt, zwei zu verlangen würde viele Anker verpassen. Beim Score weicht die Solo-Seite ab: Sie nutzt für decelScore und yawDampScore RMS-Verhältnisse (siehe [solo_explanations.md](solo_explanations.md) §6), und ihre ANCHORED-Schwelle liegt bei 50 statt 42.
+Becken-Samples werden ab dem ersten Rückwärtsschritt gesammelt. Das Badge wird `min(400, max(280, round(stepDurationMs × 0,55)))` ms nach dem letzten Rückwärtsschritt ausgewertet, das Fenster schließt also vor Count 1 der nächsten Figur. Ein erkannter Rückwärtsschritt reicht, um es zu starten.
 
 ---
 
@@ -132,9 +119,6 @@ Das Partner-Dashboard liest die Live-Verbindungskraft (`currentW`, Gramm) im Mom
 | :--- | :--- | :--- |
 | **Schritt-Jerk** (SLAM/JAM/HARD) | — (vorerst aus) | Kein Gate. Die Partner-Ansicht nutzt eine Grenze von 100 g/s (400 intern) für alle Landungen; die Solo-Ansicht erlaubt bei Zehen- und flachen Landungen 140 g/s. Das frühere Gate (Schwelle ×1,8 über 2 kg, Basis 34 g/s) kann zurückkommen, falls Hardware-Tests kraftbedingte Falschalarme zeigen. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (rot) herabgestuft auf `SLIGHT SWAY` (gelb) |
-| **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Unabhängig vom gemessenen Verhältnis auf `DELAYED ✓` gesetzt |
-
-**Warum das Gate auf den Betrag statt die Richtung reagiert:** In der Validierung korrelierten sowohl `QUICK`- als auch `LATE`-Falschalarme mit betragsmäßig hoher Verbindungskraft (überwiegend großen Werten auf einer Seite der Null), unabhängig von der Druck-/Zug-Richtung. Hohe Kraft belastet den Fußsensor und verzerrt die Gewichtsverlagerungs-Rampe in beide Richtungen unvorhersehbar — deshalb reagiert das Delay-Gate auf `|currentW|` (Betrag) statt auf das Kraftvorzeichen.
 
 **Nicht gegated:** `OVERSWING` braucht kein Kraft-Gate — in der Validierung erzeugte es null Falschalarme selbst bei Kraftspitzen über 6 kg; die Schwelle `earlyLatPeak > 0,30 g` ist bereits robust. `BOUNCY` ist nicht kraft-gegated, aber seine Schwelle liegt höher als in der Solo-Ansicht (0,038 statt 0,030), um den Anstieg der vertikalen Varianz durch Rumpfanspannung gegen Partnerkraft aufzufangen.
 

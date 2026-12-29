@@ -19,7 +19,7 @@ A real-time wireless sensor network and video-overlay feedback system built for 
 | :--- | :--- |
 | **Left & Right Foot** | Foot roll-off quality (gyro angular rate), heel/toe strike angle, impact force (Z-axis g-force), push-off power |
 | **Hand / Scale Unit** | Push and pull in the connection, in grams (shown up to ±10 kg; strain gauge + HX711), connection jerk index |
-| **Pelvis Sensor** *(optional)* | Hip activation (yaw), side-to-side sway, vertical bounce, pelvic tilt (solo view), settling after the anchor (Anchor Settle; on the partner view also Hip Settle and hip–foot coupling timing) |
+| **Pelvis Sensor** *(optional)* | Hip activation (yaw), side-to-side sway, vertical bounce, pelvic tilt (solo view), Hip Settle and hip–foot coupling timing (partner view) |
 | **Thorax Sensor** *(optional)* | Upper-body poise: torso pitch (upright vs. slouch), lateral tilt, top-line quiet, and torso–pelvis stack (when the pelvis sensor is also worn) |
 
 Alerts fire immediately as audio beeps and coloured badge overlays — faster than you can read a graph.
@@ -45,14 +45,14 @@ Three training levels hide or reveal cards depending on what is relevant:
 | Level | What is shown | Who it is for |
 | :--- | :--- | :--- |
 | `👤 BEG` | Heel/toe badge (+ Hip Activation with the pelvis sensor) | Learning basic foot contact |
-| `🏃 INT` | + Impact jerk bar, Push-Off, Delay and roll-through badge, Double Stance card, more pelvis rows | Technique refinement |
-| `⭐ ADV` | All cards — + Symmetry card, Grounding Card, Anchor Settle | Detailed analysis |
+| `🏃 INT` | + Impact jerk bar, Push-Off and roll-through badge, Double Stance card, more pelvis rows | Technique refinement |
+| `⭐ ADV` | All cards — + Symmetry card, Grounding Card | Detailed analysis |
 
 <p align="center">
   <kbd><img src="Attachments/screenshots/solo_dashboard_adv.jpg" width="600"></kbd>
 </p>
 
-When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics: hip activation, lateral stability, vertical bounce and Anchor Settle (the partner view also hip–foot coupling and Hip Settle, the solo view also pelvic tilt). The optional **Thorax Sensor** adds upper-body poise metrics to the solo view.
+When the optional **Pelvis Sensor** is attached, both dashboards add hip metrics: hip activation, lateral stability and vertical bounce (the partner view also hip–foot coupling and Hip Settle, the solo view also pelvic tilt). The optional **Thorax Sensor** adds upper-body poise metrics to the solo view.
 
 ---
 

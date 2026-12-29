@@ -39,7 +39,7 @@ Im Querformat hat der Bildschirm zwei Hälften. Die **linke Hälfte** zeigt oben
 | `🏃 INT` | Doppelstand unten links, Letzter Schritt unten rechts — die obere Hälfte bleibt Kamera |
 | `⭐ ADV` | Doppelstand, Roll-off-Symmetrie & Gleichmäßigkeit und Letzter Schritt. Die Grounding-Kachel sitzt links neben dem (schmaleren) Diagramm. |
 
-- **Becken- & Torso-Karte:** erscheint oben links in der rechten Hälfte, sobald der Becken- oder Torso-Sensor eingeschaltet ist; sonst bleibt dort Kamera. In `⭐ ADV` mit einem dieser Sensoren ändert sich die Anordnung: Die Becken- & Torso-Karte läuft links über zwei Reihen, Doppelstand und Symmetrie stehen rechts übereinander, und die Letzter-Schritt-Karte nimmt unten die volle Breite ein.
+- **Becken- & Torso-Karte:** erscheint oben rechts über der Letzter-Schritt-Karte, sobald der Becken- oder Torso-Sensor eingeschaltet ist; sonst bleibt dort Kamera. In `⭐ ADV` mit einem dieser Sensoren bleibt die Karte oben rechts, läuft aber über zwei Reihen; Doppelstand und Symmetrie stehen links daneben übereinander, und die Letzter-Schritt-Karte nimmt unten die volle Breite ein.
 - **Letzter-Schritt-Karte:** dein primäres Echtzeit-Feedback — auf jedem Grad sichtbar.
 - Auf kleinen Bildschirmen werden alle Karten gemeinsam etwas verkleinert, damit nichts abgeschnitten wird.
 
@@ -57,7 +57,7 @@ Der **`👤 BEG`**-Knopf in der oberen rechten Ecke der Kopfzeile wechselt zwisc
 | :--- | :--- | :--- |
 | `👤 BEG` (grün) | **Anfänger** | Nur [Schritt-Badge](#4-die-schritt-badge-karte)-Karte — das Strike-Badge. [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) zeigt [Hüftaktivierung](#hüftaktivierung), wenn der Beckensensor aktiv ist. |
 | `🏃 INT` (orange) | **Fortgeschritten** | [Schritt-Badge](#4-die-schritt-badge-karte) (vollständig, mit [Push-Off](#abdruck-badge-push-off-int--adv)) + [Doppelstand](#6-die-doppelstand-karte). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Laterale Stabilität](#laterale-stabilität-int), [Vertikales Auf-und-Ab](#vertikales-auf-und-ab-int), [Beckenkippung](#beckenkippung-int) und — mit Torso-Sensor — [Poise](#torso--poise-optionaler-torso-sensor) hinzu. |
-| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt [Anchor Settle](#anchor-settle-adv) und die Torso-Zeilen Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
+| `⭐ ADV` (lila) | **Experte** | Alle Karten — [Schritt-Badge](#4-die-schritt-badge-karte), [Doppelstand](#6-die-doppelstand-karte), [Roll-off-Symmetrie & Gleichmäßigkeit](#7-die-roll-off-symmetrie--und-gleichmäßigkeits-karte), [Grounding-Kachel](#8-die-grounding-kachel-adv). [Becken- & Torso-Karte](#9-die-becken---torso-karte-optionale-sensoren) fügt mit Torso-Sensor Level, Top-Line-Ruhe und Torso–Becken-Stack hinzu. |
 
 Karten, die für deinen Grad nicht relevant sind, werden ausgeblendet und geben der Kamera maximalen Bildschirmplatz.
 
@@ -93,11 +93,10 @@ Vier Metrikkarten plus das Live-Diagramm: [Schritt-Badge](#4-die-schritt-badge-k
 
 Der **👤 LEADER**-Button (blau) in der oberen Leiste schaltet auf **💃 FOLLOWER**-Modus (pink) um und zurück. Die Einstellung wird im Browser gespeichert und bleibt über Sessions hinweg erhalten.
 
-**Wann Follower-Modus aktivieren:** Wenn du die Follower-Rolle tanzt. Das System passt zwei Bewertungen an, weil reaktive (Follower-)Bewegung strukturell anders ist:
+**Wann Follower-Modus aktivieren:** Wenn du die Follower-Rolle tanzt. Das System passt eine Bewertung an, weil reaktive (Follower-)Bewegung strukturell anders ist:
 
 | Was angepasst wird | Was im Follower-Modus anders ist |
 |---|---|
-| **Gewichtsübergabe-Timing** (DELAY) | Der erwartete Zeitpunkt ist früher — Follower reagieren auf die Führung, ihre Gewichtsübergabe ist von Natur aus schneller |
 | **Seiten-Symmetrie** (ASI, links vs. rechts) | Größere Toleranz — durch die Verbindungsseite sind Follower strukturell etwas asymmetrischer |
 
 **Kalibrierungsanzeige:** Im Follower-Modus zeigt der Abdruck-Badge zusätzlich die Drehgeschwindigkeit des Fußes (z. B. `↗ PUSH 148°/s`). Dieser Zusatzwert ist im Leader-Modus ausgeblendet, um die Anzeige übersichtlich zu halten.
@@ -113,8 +112,7 @@ Dies ist die **primäre Echtzeit-Feedback-Karte**. Sie wird bei jedem erkannten 
 | Element | Was es dir sagt |
 | :--- | :--- |
 | **Strike-Badge** (das erste Badge) | Klassifizierung dieser Landung — siehe Tabellen unten |
-| **PUSH-OFF-Badge** | Push-off-Kraft deines hinteren Fußes (Anfänger: ausgeblendet) |
-| **DELAY-Badge** | Wie schnell das Gewicht relativ zum Beat-Tempo übertragen wurde — [siehe Abschnitt unten](#verzögerungs-badge-delay-int--adv) (Fortgeschritten + Experte) |
+| **PUSH-OFF-Badge** | Ob sich dein hinterer Fuß abdrückt (Anfänger: ausgeblendet) |
 | **BALL→HEEL- / HEEL→BALL-Badge** | Ob der Fuß nach einem Rückwärts- bzw. Vorwärtsschritt durchrollt — [siehe Abschnitt unten](#abroll-badges-int--adv) (Fortgeschritten + Experte) |
 
 ### Die drei Landezonen
@@ -177,30 +175,16 @@ Ein weiteres Badge verfolgt deinen Fuß in den Momenten nach der Landung und pr�
 
 ---
 
-## 5. Abdruck- und Verzögerungs-Badges
-
-Diese Badges erscheinen in der unteren Badge-Reihe der Schritt-Karte und werden nach jedem Schritt aktualisiert. Beide sind ab **Fortgeschritten** sichtbar.
+## 5. Das Abdruck-Badge
 
 ### Abdruck-Badge (Push-Off, INT + ADV)
 
-Zeigt, ob du dich mit dem hinteren Fuß vom Boden abdrückst.
+Zeigt, ob du dich mit dem hinteren Fuß vom Boden abdrückst. Es steht in der Badge-Reihe der Schritt-Karte und wird nach jedem Schritt aktualisiert.
 
 | Badge | Was es bedeutet | Wie man es verbessert |
 | :--- | :--- | :--- |
 | `↗ PUSH` ✅ | Abdruck vom hinteren Fuß erkannt (ja/nein, nicht wie stark) | Beibehalten — weiter aktiv durch den Ballen des hinteren Fußes drücken; denke „Boden wegschieben" |
 | `— PUSH-OFF` | Kein nennenswerter Abdruck erkannt | Hinterbein ist passiv. Am Ende jedes Ganges aktiv das Sprunggelenk strecken |
-
-### Verzögerungs-Badge (DELAY, INT + ADV)
-
-Zeigt, wie schnell du dein Gewicht nach dem Fußkontakt auf den neuen Fuß übertragen hast — im Verhältnis zum Musiktempo, sodass dieselbe Bewegung bei langsamer und schneller Musik gleich bewertet wird. Im Idealfall „schwebt" dein Gewicht kurz und kommt erst nach dem Fuß an (typisches WCS-Gefühl).
-
-| Badge | Was es bedeutet |
-| :--- | :--- |
-| `DELAYED ✓` ✅ | Für WCS typisches Schweben — dein Gewicht kommt kurz nach dem Fuß an |
-| `QUICK` ⚠️ | Gewicht sofort beim Kontakt verlagert — mechanisch, nicht musikalisch |
-| `LATE` ⚠️ | Gewicht nie vollständig übertragen — zu langes Schweben oder unvollständige Verlagerung (nur ADV) |
-
-Bei **INT**-Stufe werden nur `DELAYED ✓` / `QUICK` angezeigt — jede verzögerte Übertragung ist bereits Fortschritt. `LATE` wird bei **ADV**-Stufe hinzugefügt, wo übermäßiges Schweben ebenfalls ein Problem wird.
 
 ---
 
@@ -277,7 +261,7 @@ Der Balken unterhalb des Werts wird **grün** oder **gelb**. Nutze ihn als schne
 
 ## 9. Die Becken- & Torso-Karte (Optionale Sensoren)
 
-Die Karte im **oberen linken Slot** des Dashboards erscheint, sobald der Beckensensor **und/oder** der Torso-Sensor eingeschaltet ist. Ist keiner online, bleibt der Slot leer und die Kamera ist sichtbar. Die Becken-Zeilen und die Torso-Zeilen erscheinen unabhängig voneinander — je nachdem, welcher Sensor getragen wird.
+Die Karte im **oberen rechten Slot** des Dashboards erscheint, sobald der Beckensensor **und/oder** der Torso-Sensor eingeschaltet ist. Ist keiner online, bleibt der Slot leer und die Kamera ist sichtbar. Die Becken-Zeilen und die Torso-Zeilen erscheinen unabhängig voneinander — je nachdem, welcher Sensor getragen wird.
 
 ### Sensor befestigen
 
@@ -285,7 +269,7 @@ Befestige den Sensor am **hinteren Hosenbund auf Höhe des unteren Rückens** (L
 
 ### Befestigung überprüfen
 
-Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn **Beckenkippung** oder **Laterale Stabilität** direkt nach `📐 ZERO` beim ruhigen Stehen gelb werden, ist der Sensor wahrscheinlich falsch befestigt oder rutscht. Sensor neu anklipsen: hochkant am Hosenbund bzw. Gürtel mittig am unteren Rücken (Kreuzbein), lange Seite senkrecht, Display nach außen, USB-Buchse nach unten. Die Firmware ordnet die Achsen genau für diese Lage zu — kopfüber oder quer messen alle Becken-Badges in die falsche Richtung.
+Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte. Wenn **Beckenkippung** oder **Laterale Stabilität** direkt nach `📐 ZERO` beim ruhigen Stehen gelb werden, ist der Sensor wahrscheinlich falsch befestigt oder rutscht. Sensor neu anklipsen: hochkant am Hosenbund bzw. Gürtel mittig am unteren Rücken (Kreuzbein), lange Seite senkrecht, Display nach außen, USB-Buchse nach unten. Die Firmware ordnet die Achsen genau für diese Lage zu — kopfüber oder quer messen alle Becken-Badges in die falsche Richtung.
 
 ### Badge-Übersicht
 
@@ -295,7 +279,6 @@ Sobald der Beckensensor aktiv ist, erscheint die Beckenkarte oben links. Wenn **
 | **Laterale Stabilität** | INT+ | Seitliches Schwingen des Beckens während der Bewegung |
 | **Beckenkippung** | INT+ | Vor-/Rückwärts-Neigung des Beckens — Haltungsprüfung (`ALIGNED` / `SLIGHT ARCH` / `LORDOSIS ⚠` / `TUCKED`) |
 | **Vertikales Auf-und-Ab** | INT+ | Wie viel vertikale Bewegung das Becken erzeugt |
-| **Anchor Settle** | ADV | Qualität der Beckensetzung kurz nach jedem Ankerschritt |
 | **Poise (Aufrichtung)** | INT+ | Oberkörper-Haltung — Brust aufrecht vs. nach vorn sacken (braucht den Torso-Sensor) |
 | **Level (seitlich)** | ADV | Seitliche Neigung des Oberkörpers (braucht den Torso-Sensor) |
 | **Top-Line-Ruhe** | ADV | Wie ruhig der Oberkörper während der Fußarbeit bleibt (braucht den Torso-Sensor) |
@@ -357,33 +340,11 @@ Misst, ob dein Becken nach vorne kippt (Hohlkreuz) oder sich einrollt — vergli
 
 ---
 
-### Anchor Settle (ADV)
-
-Nach jedem Rückwärts-(Anker-)Schritt öffnet das System ein **tempo-adaptives Messfenster** und wertet drei Signale aus:
-
-1. **Abbremsen** — haben deine Hüften ihre Vorwärts-/Rückwärtsbewegung abgestoppt?
-2. **Rotation lässt nach** — hat deine Hüftrotation nach dem Schritt nachgelassen?
-3. **Ruhe** — wie ruhig waren deine Hüften in der zweiten Hälfte des Fensters?
-
-Diese drei Komponenten werden zu einem Wert von 0–100 zusammengefasst, der im Badge angezeigt wird.
-
-| Badge | Wert | Was es bedeutet | Wie man es verbessert |
-| :--- | :--- | :--- | :--- |
-| `ANCHORED (n)` ✅ | ≥ 50 | Starkes Abbremsen + nachlassende Rotation + stabile Haltung | Gut — an Konsistenz bei jedem Ankerschritt arbeiten |
-| `SETTLING (n)` ⚠️ | 30–49 | Teilweise Setzung — eine oder zwei Komponenten schwach | Schwache Komponente mit den untenstehenden Tipps identifizieren |
-| `UNSTABLE (n)` ⚠️ | < 30 | Becken bewegt sich oder wackelt noch nach dem Anker | „Anker festsetzen" — das Ende des Slots erreichen und halten |
-
-**Niedrigen Wert diagnostizieren:**
-- **Niedriger Wert trotz sauberer Fußtechnik** → das Problem liegt im Becken, nicht im Fußwinkel. An der Setzung selbst arbeiten, nicht am Schritt.
-- **`🌀 ACTIVE`-Hüfte + `UNSTABLE`-Anker** → Hüften rotieren gut während der Bewegung, dämpfen aber am Anker nicht ab. Einen bewussten „sanften Stopp" üben.
-
----
-
 ### Torso — Poise (optionaler Torso-Sensor)
 
 Ein zweiter optionaler Sensor **hoch am oberen Rücken** (Nackenansatz) erfasst, wie sich dein Oberkörper hält — etwas, das Fuß- und Beckensensoren nicht sehen. Flach an einer eng anliegenden Schicht befestigen, Display nach außen, USB-Buchse nach unten (gleiche Lage wie der Beckensensor). Wenn du `📐 ZERO` **in deiner natürlichen Tanz-Bereitschaftshaltung** drückst (dieselbe, mit der Füße und Becken kalibriert werden — ein Druck nullt alle Sensoren), lernt das System diese Arbeitshaltung als Neutrallage — danach zeigt es nur noch, wie weit du davon abweichst, nach vorn *oder* hinten.
 
-Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
+Diese Zeilen erscheinen in derselben Karte wie die Becken-Zeilen.
 
 | Badge | Was es bedeutet | Wie man es verbessert |
 | :--- | :--- | :--- |
@@ -395,7 +356,7 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — wie waagerecht deine Schultern seitlich bleiben. Dauerhafte Neigung bedeutet meist, dass du bei Drehungen oder Gewichtsverlagerungen eine Schulter fallen lässt.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — wie ruhig der Oberkörper bleibt, während die Füße arbeiten. `RESTLESS` heißt, schnelle Fußarbeit dringt bis in die Schultern durch, statt im Rumpf abgefangen zu werden. Ziel: eine ruhige Top-Line über arbeitenden Füßen.
-- **`STACKED` / `OPENING` / `PIKING`** (braucht auch den Beckensensor) — trennt „als eine Einheit lehnen" vom Einknicken in der Hüfte. `PIKING` bedeutet, die Brust klappt nach vorn, während die Hüfte zurückbleibt — eine häufige Art, verbunden *auszusehen* und dabei zu kollabieren. Torso und Becken als eine Säule bewegen. Das Badge zeigt deine Haltung im Durchschnitt über einige Sekunden und reagiert deshalb absichtlich langsam.
+- **`STACKED` / `OPENING` / `PIKING`** (braucht auch den Beckensensor) — trennt „als eine Einheit lehnen" vom Einknicken in der Hüfte. `PIKING` bedeutet, die Brust klappt nach vorn, während die Hüfte zurückbleibt — eine häufige Art, verbunden *auszusehen* und dabei zu kollabieren. Torso und Becken als eine Säule bewegen. Eine leichte Vorbeugung ist beim Tanzen normal; `PIKING` beginnt 10° über deiner `📐 ZERO`-Haltung, `PIKING ⚠` bei 15°. Das Badge zeigt deine Haltung im Durchschnitt über einige Sekunden und reagiert deshalb absichtlich langsam.
 
 > **Poise ist eine Verfeinerung, kein Anfänger-Cue.** `Poise` erscheint ab Fortgeschritten; die drei anderen Torso-Zeilen sind Experte. Wenn du nur den Torso-Sensor trägst (kein Becken), funktionieren Poise, Level und Top-Line trotzdem — nur der Torso–Becken-Stack braucht beide.
 >
@@ -418,13 +379,12 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 ### Fortgeschritten — `🏃 INT` verwenden
 
-**Zwei Fokuspunkte: Technik-Konsistenz + Gewichtsübertragungs-Timing.**
+**Fokus: Technik-Konsistenz.**
 
 1. Vorwärtsgänge → auf konstantes `HEEL STRIKE ✓` achten. `HEEL SLAM ⚠` nach weicher Ferse heißt: Der Vorfuß ist aufgeklatscht.
 2. Rückwärtsgänge → auf `TOE-FIRST ✓` achten. `SOFT ✓` oder `MODERATE` bei einem Rückwärtsschritt bedeutet, dass der Fuß zu flach landet — die Ferse setzt vor dem Ballen auf.
 3. Das **PUSH-OFF-Badge** beobachten: ist dein hinteres Bein passiv?
 4. Die **Doppelstand-Karte** einführen: bei Tripleschritten beobachten, wie lange beide Füße am Boden sind, immer beim gleichen Tempo.
-5. Das **DELAY-Badge** beobachten: bei Ankerschritten auf `DELAYED ✓` achten. Konstantes `QUICK` bedeutet, dass das Gewicht sofort auf den Standfuß übertragen wird — kein musikalischer Atemzug in der Verbindung.
 
 **Mit Beckensensor:** **Laterale Stabilität**, **Vertikales Auf-und-Ab** und **Beckenkippung** hinzufügen. Immer nur an einer davon arbeiten.
 
@@ -432,12 +392,11 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 
 **Vollständige biomechanische Feedback-Schleife.**
 
-1. Das **DELAY-Badge** auch bei synkopierten Mustern beobachten: `QUICK` heißt, das Gewicht kam sofort beim Kontakt an, `LATE`, dass es nie ganz ankam.
-2. **ASI** zwischen links und rechts über eine vollständige Trainingssitzung vergleichen. Eine konstant schlechtere Seite weist auf ein Kompensationsmuster hin.
-3. Mit `📷 CAM` siehst du dich live hinter den Karten. Zum späteren Anschauen den Bildschirm mit der Aufnahmefunktion deines Handys aufzeichnen; die Solo-Seite nimmt selbst kein Video auf.
-4. Das **Roll-off-Dynamik-Diagramm** verwenden, um zu vergleichen, wie schnell sich jeder Fuß beim Abrollen dreht.
+1. **ASI** zwischen links und rechts über eine vollständige Trainingssitzung vergleichen. Eine konstant schlechtere Seite weist auf ein Kompensationsmuster hin.
+2. Mit `📷 CAM` siehst du dich live hinter den Karten. Zum späteren Anschauen den Bildschirm mit der Aufnahmefunktion deines Handys aufzeichnen; die Solo-Seite nimmt selbst kein Video auf.
+3. Das **Roll-off-Dynamik-Diagramm** verwenden, um zu vergleichen, wie schnell sich jeder Fuß beim Abrollen dreht.
 
-**Mit Beckensensor:** **Anchor Settle** als Maß für die Anker-Qualität verwenden. Grundfiguren wie Sugar Push, Left Side Pass oder Underarm Turn tanzen und den Wert nach jedem Ankerschritt prüfen. Den **GND-Score** auf der Grounding-Kachel als Gesamt-Grounding-Indikator nutzen — fällt er ab, prüfen, welches Komponenten-Badge (SDR oder SETTLE) zuerst die Farbe gewechselt hat.
+**Mit Beckensensor:** Grundfiguren wie Sugar Push, Left Side Pass oder Underarm Turn tanzen und den **GND-Score** auf der Grounding-Kachel als Gesamt-Grounding-Indikator nutzen — fällt er ab, prüfen, welches Komponenten-Badge (SDR oder SETTLE) zuerst die Farbe gewechselt hat.
 
 ---
 
@@ -451,9 +410,6 @@ Diese Zeilen erscheinen in derselben oberen linken Karte wie die Becken-Zeilen.
 | `TOE JAM ⚠` konstant | Harter Ballenaufprall bei Rückwärtsschritten | Streckung mäßigen; Landung durch das Sprunggelenk abfedern. |
 | `ASYMMETRIC`-ASI | Ein Fuß steifer oder weniger artikuliert | Betroffenen Fuß identifizieren und isoliert üben. |
 | `— PUSH-OFF` (grau) | Hinterbein passiv | „Boden drücken, nicht nur Fuß heben." |
-| `QUICK` bei Ankerschritten | Kein Schweben vor dem Gewichtstransfer | „Zurücktreten, atmen, dann setzen." Bewusste Pause zwischen Fußkontakt und Gewichtsübernahme einplanen. |
-| `LATE` bei Vorwärtsgängen | Gewicht kommt nie vollständig an | Der Verlagerung vertrauen — vollständig übertragen, bevor der nächste Schritt eingeleitet wird. |
 | `STIFF HIPS` konstant | Becken wird festgehalten, nur die Beine arbeiten | Entspannt gehen und das Becken bei jedem Schritt mitschwingen lassen, dann dieses Gefühl in die Figur mitnehmen. |
 | `LATERAL SWAY` durchgehend | Hüftheben oder seitlicher Beckendruck | Becken waagerecht halten; auf asymmetrische Gewichtsverteilung achten. |
 | `BOUNCY` durchgehend | Kniestreckung während der Bewegung | Leichte Kniebeugung durchgehend beibehalten. Die Kopfhöhe sollte sich zwischen den Schritten nicht verändern. |
-| `UNSTABLE`-Anker immer | Becken dreht sich noch nach dem Anker | Zurücktreten, beide Füße setzen und bewusst alle Hüftbewegung stoppen. Zwei Zählzeiten halten. |

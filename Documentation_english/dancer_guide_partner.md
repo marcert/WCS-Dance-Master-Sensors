@@ -33,8 +33,8 @@
 │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │
 │   ■ Sound/Error Left   ■ Sound/Error Right   ■ Hand Jerk     │
 ├──────────────────────────────────────────────────────────────┤
-│  STEP R:  −14°   TOE-FIRST ✓   DELAYED ✓                     │
-│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  ANCHORED  HIP SETTLE ✓ │
+│  STEP R:  −14°   TOE-FIRST ✓   — LINK                        │
+│  PELVIS: 🌀 ACTIVE  STABLE  HIP LEADS  GROUNDED  HIP SETTLE ✓      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -122,7 +122,6 @@ Updates on each detected foot landing (same landing detector as the solo view; t
 | **STEP L / STEP R** | Which foot landed last: left or right |
 | **Foot angle** | Foot tilt just before landing (positive = toes up / heel first, negative = toes down / ball first) |
 | **Strike badge** | Classification of the landing — see table below |
-| **Delay badge** | Tempo-normalised weight transfer timing — see table below |
 | **Frame badge** (`LINK`) | Whether a lead-force impulse actually moves the body — see below |
 
 ### Strike badge reference
@@ -139,25 +138,7 @@ Updates on each detected foot landing (same landing detector as the solo view; t
 
 > **No connection-force gate on these limits (for now):** Earlier versions raised the limit while the connection force was above ±2 kg, because force from the hands reaches the foot sensor as a jolt. With the higher 100 g/s limit this gate is switched off. It can come back if tests show false alarms while you lead or follow with a lot of force.
 
-![Step row: STEP L, −29°, TOE-FIRST ✓, DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
-
-### Delay badge reference
-
-The delay badge measures how quickly weight was committed after foot contact, expressed as a fraction of the step interval — so it is **automatically scaled to the music tempo**. A slow song and a fast song will show the same badge for the same quality of movement.
-
-Thresholds depend on how the foot lands: a landing on the ball naturally needs more settling time than a landing on the heel. If you push off strongly and land in front on the ball, the heel values apply.
-
-| Badge | Heel first | Ball first or unclear | Assessment |
-| :--- | :--- | :--- | :--- |
-| `DELAYED ✓` ✅ | 12–38% of beat | 18–50% of beat | Characteristic WCS "hover" — weight arrives after the foot |
-| `QUICK` ⚠️ | < 12% | < 18% | Weight committed immediately at impact — mechanical, not musical |
-| `LATE` ⚠️ | > 38% | > 50% | Weight never fully arrived — floating or incomplete transfer |
-
-> **Connection-force gate:** When the connection force exceeds ±1.5 kg (either direction) at the moment of the step, the delay badge is forced to `DELAYED ✓` regardless of the measured ratio. High connection force loads the foot sensor and distorts the weight-transfer signal in both directions, producing false `QUICK` and `LATE` readings that do not reflect the dancer's actual timing. The gate keys on force magnitude and is disabled below 1.5 kg, where the ratio is trustworthy.
-
-> **Coaching tip:** `QUICK` on every anchor step is the most common finding at Newcomer/Intermediate level. The dancer steps back but immediately drops their weight, losing the stretch in the connection. Watch for `QUICK` in the status bar and cue: *"Step back and breathe before you land."*
-
-![Step row with DELAYED ✓](/Attachments/screenshots/partner_step_row.jpg)
+![Step row: STEP L, −37°, TOE-FIRST ✓](/Attachments/screenshots/partner_step_row.jpg)
 
 ### Frame badge (`LINK`) — force-to-motion coupling
 
@@ -177,7 +158,7 @@ This badge uses **no extra sensor** — it compares the lead-force impulse (how 
 
 ## 5b. Pelvis Badges (Status Bar — appears when sensor is online)
 
-All six pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
+All five pelvis metrics are shown simultaneously when the pelvis sensor is active — there is no level selector on the partner view.
 
 For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dancer_guide_solo.md#9-the-pelvis--torso-card-optional-sensors). The partner view has its own Hip Activation limits (rotation speed instead of degrees per stride) and also shows Hip-Foot Coupling and Hip Settle; for these the table below applies.
 
@@ -189,7 +170,6 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dan
 | **Lateral Stability** | `STABLE` | `SLIGHT SWAY` | `LATERAL SWAY` |
 | **Hip-Foot Coupling** | `HIP LEADS` (>100 ms before foot) | `IN SYNC` (40–100 ms) | `HIP LAGS` (<40 ms) |
 | **Vertical Bounce** | `GROUNDED` | `SLIGHT BOUNCE` | `BOUNCY` (≥0.038) |
-| **Anchor Settle** | `ANCHORED (n)` (≥42) | `SETTLING (n)` (30–41) | `UNSTABLE (n)` (<30) |
 | **Hip Settle** | `HIP SETTLE ✓` | `SLIGHT SETTLE` | `OVERSWING ⚠` / `NO HIP SETTLE` |
 
 > **Connection-force gates on the partner view.** Three pelvis/step badges behave differently here than on the solo view, because connection force contaminates the raw signals:
@@ -197,7 +177,7 @@ For full descriptions of each badge see [dancer_guide_solo.md — Section 9](dan
 > - **Vertical Bounce:** the `BOUNCY` threshold is 0.038 instead of 0.030 on the solo view. Bracing the core against partner force makes the hips register up-and-down movement even without any visible bounce.
 > - **Hip Activation:** the `ACTIVE` threshold was lowered from 60°/s to 45°/s. The partner slot damps rotational velocity, so genuine active hips read slower than in solo dancing.
 
-![Full status bar: step row and PELVIS row with all six badges](/Attachments/screenshots/partner_status_bar.jpg)
+![Full status bar: step row and PELVIS row with all five badges](/Attachments/screenshots/partner_status_bar.jpg)
 
 ---
 
@@ -214,7 +194,6 @@ Tap **`🔇 Audio: OFF`** in the header to enable alerts. Tap again to mute.
 | **`HARD IMPACT ⚠`** | 500 Hz click (80 ms) | Hard flat-foot landing in the ambiguous zone (jerk > 100 g/s) |
 | **`LATERAL SWAY`** | 400 Hz sustained (250 ms) | Hips sway sideways past the threshold **and** connection force ≤ 1.5 kg — fires once on entry into error state |
 | **`BOUNCY`** | 600 Hz double click | Up-and-down hip movement past the threshold — fires once on entry into error state |
-| **`UNSTABLE` anchor** | 800 → 350 Hz descending sweep (300 ms) | Anchor settle score < 30 after each backward step |
 
 > **Transition-based alerts:** `LATERAL SWAY` and `BOUNCY` fire only when the badge first enters the red state — not on every frame. The alert re-arms once the badge returns to yellow or green.
 
@@ -253,12 +232,6 @@ Compare the **cyan vs magenta lines** in the Combined Analysis graph across a fu
 ### Checking hip initiation
 
 The **Hip-Foot Coupling** badge fires on each step. Consistent `HIP LAGS` means the dancer is walking with their legs, not their core — the single most common technical gap at Newcomer through Intermediate level.
-
-### Anchor quality under pressure
-
-After each anchor, the **Anchor Settle** badge shows a 0–100 score. A score below 42 consistently across a full song means the dancer's pelvis is still moving after the anchor step lands. Low scores late in a song (but not early) indicate fatigue-driven anchor collapse.
-
-> **Partner context:** The ANCHORED threshold on the partner view (≥42) is lower than on the solo view (≥50). Sustained connection tension keeps the pelvis under slight residual load, so a true "zero-motion" anchor is physically impossible while the connection is live — the lower bar reflects this.
 
 ### Using FREEZE for discussion
 

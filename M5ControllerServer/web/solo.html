@@ -292,28 +292,30 @@
         main.level-beginner #asiCard,
         main.level-beginner .jerk-section,
         main.level-beginner #powerBadge,
-        main.level-beginner #delayBadge,
         main.level-beginner #ballHeelBadge,
         main.level-beginner #heelBallBadge,
         main.level-beginner .bar-container { display: none !important; }
-        /* Step card: title and impact jerk in one line, below it the four badges spread over the full width:
-           one row if the card is wide enough, else 2 × 2 */
+        /* Step card: title and impact jerk in one line, below it the three badges spread over the full width:
+           one row if the card is wide enough, else the strike badge above the other two */
         #stepCard { container-type: inline-size; }
         .step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3px 8px; }
         .step-head .card-title { margin: 0; }
-        .step-lower-badges { display: grid; grid-template-columns: 1.12fr 1fr; gap: 4px; margin-top: 6px; }
+        .step-lower-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+        #strikeBadge { grid-column: 1 / -1; }
         .step-lower-badges .badge { display: block; text-align: center; margin-left: 0; padding: 3px 2px; box-sizing: border-box; overflow: hidden; }
-        @container (min-width: 400px) { .step-lower-badges { grid-template-columns: 1.15fr 1fr 1fr 1fr; } }  /* HARD IMPACT ⚠ is the longest */
+        @container (min-width: 400px) { .step-lower-badges { grid-template-columns: 1.15fr 1fr 1fr; } #strikeBadge { grid-column: auto; } }  /* HARD IMPACT ⚠ is the longest */
         main.level-beginner .step-lower-badges { grid-template-columns: 1fr; }
-        /* Dancers see 4 badges: strike, push-off, delay and one heel/ball badge, the one that fits the step
+        /* Dancers see 3 badges: strike, push-off and one heel/ball badge, the one that fits the step
            (.back = the last step went backward). Direction, loading, ankle roll and ROLL are never shown; they stay
            in the page because LOG records their texts. Kept in CSS, not inline — the step logic rewrites the
            badges' inline style.
            Not shown either, because the values do not separate good from bad: ROLL (its 350 ms window ends before
            a late forefoot slap; HEEL SLAM reports that), the Double Stance badge (the share is the same hurried or
-           calm; ms and % stay), Hip Settle (its window ends before the hips swing) and Hip-Foot Coupling (the time of
-           the highest hip rate is random when the rate is flat). */
+           calm; ms and % stay), Hip Settle (its window ends before the hips swing), Hip-Foot Coupling (the time of
+           the highest hip rate is random when the rate is flat), Delay (calm steps read QUICK, hurried ones DELAYED ✓)
+           and Anchor Settle (same early window as Hip Settle; calm and swinging anchors get the same score). */
         #dirBadge, #loadBadge, #rollBadge, #rollSmoothBadge, #stanceBadge, #hipSettleRow, #hipFootRow,
+        #delayBadge, #anchorSettleRow,
         .step-lower-badges:not(.back) #ballHeelBadge,
         .step-lower-badges.back #heelBallBadge { display: none !important; }
 
@@ -344,21 +346,21 @@
         main.level-beginner     .pelvis-adv { display: none !important; }
         main.level-intermediate .pelvis-adv { display: none !important; }
 
-        /* Lock pelvis card to top-left slot in landscape grid */
+        /* Pelvis card: top-right slot in landscape, in every level; Double Stance is left of it or below left */
         @media (orientation: landscape) {
-            #pelvicCard { grid-column: 1; grid-row: 1; overflow: hidden; }
+            #pelvicCard { grid-column: 2; grid-row: 1; overflow: hidden; }
 
             /* ADV + pelvis/thorax online = up to ~14 rows — too many for a half-height cell.
-               Layout: Core spans the left column over the top TWO rows; Double Stance + ASI
-               stack in the right column's top two rows; Last Step runs FULL WIDTH along the
-               bottom, with its 4 badges in one row. Core badges keep their normal, readable size. */
+               Layout: Core spans the right column over the top TWO rows; Double Stance + ASI
+               stack in the left column's top two rows; Last Step runs FULL WIDTH along the
+               bottom, with its badges in one row. Core badges keep their normal, readable size. */
             main.level-advanced.core-online .dashboard-grid {
-                grid-template-columns: 1.12fr 1fr;  /* Core has the longest rows: label + badge side by side */
+                grid-template-columns: 1fr 1.12fr;  /* Core has the longest rows: label + badge side by side */
                 grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, auto);
             }
-            main.level-advanced.core-online #pelvicCard       { grid-column: 1; grid-row: 1 / 3; }
-            main.level-advanced.core-online #doubleStanceCard { grid-column: 2; grid-row: 1; }
-            main.level-advanced.core-online #asiCard          { grid-column: 2; grid-row: 2; }
+            main.level-advanced.core-online #pelvicCard       { grid-column: 2; grid-row: 1 / 3; }
+            main.level-advanced.core-online #doubleStanceCard { grid-column: 1; grid-row: 1; }
+            main.level-advanced.core-online #asiCard          { grid-column: 1; grid-row: 2; }
             main.level-advanced.core-online #stepCard         { grid-column: 1 / -1; grid-row: 3; overflow: hidden; }
 
             /* Core: tighten vertical rhythm only (0 margin + line-height) — font stays default/readable */
@@ -444,7 +446,7 @@
                                 <!-- TOP-LEFT: empty spacer keeps camera HUD visible when pelvis is offline -->
                 <div class="hud-spacer" id="pelvicSpacer"></div>
 
-                <!-- TOP-LEFT: PELVIS HIP MECHANICS (replaces spacer while sensor is online) -->
+                <!-- TOP-RIGHT: PELVIS & TORSO (replaces spacer while a sensor is online) -->
                 <div id="pelvicCard" class="card">
                     <div class="card-title">Pelvis &amp; Torso — Core Mechanics</div>
                     <div id="pelvisRows">
@@ -468,7 +470,7 @@
                         <span class="row-label">Pelvic Tilt</span>
                         <span id="pelvicTiltBadge" class="badge" style="background:#1e272e;color:#8b949e;">— TILT</span>
                     </div>
-                    <div class="pelvis-adv" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div class="pelvis-adv" id="anchorSettleRow" style="display:flex;justify-content:space-between;align-items:center;">
                         <span class="row-label">Anchor Settle</span>
                         <span id="anchorSettleBadge" class="badge" style="background:#1e272e;color:#8b949e;">— ANCHOR</span>
                     </div>
@@ -498,7 +500,7 @@
                     </div>
                 </div>
 
-                                <!-- TOP-RIGHT: BILATERAL OVERLAP (DOUBLE STANCE) -->
+                                <!-- LEFT: BILATERAL OVERLAP (DOUBLE STANCE) -->
                 <div class="card" id="doubleStanceCard">
                     <div class="card-title">Double Stance Overlap (&Delta;t double_stance)</div>
                     <div style="display: flex; justify-content: space-between; align-items: baseline;">

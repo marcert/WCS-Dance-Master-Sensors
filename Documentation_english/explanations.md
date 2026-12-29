@@ -91,7 +91,7 @@ The frontend receives a sensor snapshot every 20 ms from the master's WebSocket 
 
 ## 6. Pelvis Metrics (Partner Dashboard)
 
-When the pelvis sensor (`foot_id = 4`) is online, six badge metrics appear in the status bar. All six are always active — no level gating.
+When the pelvis sensor (`foot_id = 4`) is online, five badge metrics appear in the status bar. All five are always active — no level gating.
 
 | Badge | Signal | Thresholds |
 | :--- | :--- | :--- |
@@ -99,28 +99,15 @@ When the pelvis sensor (`foot_id = 4`) is online, six badge metrics appear in th
 | **Lateral Stability** | Variance of lateral pelvic acceleration over 1 s | < 0.004 → STABLE ✅ \| 0.004–0.015 → SLIGHT SWAY ⚠ \| ≥ 0.015 → LATERAL SWAY ❌ (force-gated → SLIGHT SWAY when \|force\| > 1500 g) |
 | **Hip-Foot Coupling** | Lead time: peak hip rotation → foot contact | > 100 ms → HIP LEADS ✅ \| 40–100 ms → IN SYNC ⚠ \| ≤ 40 ms (or hip after foot) → HIP LAGS ❌ |
 | **Vertical Bounce** | Variance of vertical pelvic acceleration (gravity removed) over 1 s | < 0.006 → GROUNDED ✅ \| 0.006–0.038 → SLIGHT BOUNCE ⚠ \| ≥ 0.038 → BOUNCY ❌ |
-| **Anchor Settle** | Weighted score (0–100) over a tempo-adaptive window after each backward step | ≥ 42 → ANCHORED ✅ \| 30–41 → SETTLING ⚠ (score shown) \| < 30 → UNSTABLE ❌ |
-| **Hip Settle** | Peak lateral pelvic acceleration (`earlyLatPeak`) in first half of Anchor Settle window | `earlyLatPeak` > 0.30 g → OVERSWING ⚠ \| 0.10–0.30 g + late variance < 0.015 → HIP SETTLE ✓ ✅ \| 0.05–0.10 g → SLIGHT SETTLE ⚠ \| ≤ 0.05 g → NO HIP SETTLE ❌ |
+| **Hip Settle** | Peak lateral pelvic acceleration (`earlyLatPeak`) in the first half of the window after a backward step (below) | `earlyLatPeak` > 0.30 g → OVERSWING ⚠ \| 0.10–0.30 g + late variance < 0.015 → HIP SETTLE ✓ ✅ \| 0.05–0.10 g → SLIGHT SETTLE ⚠ \| ≤ 0.05 g → NO HIP SETTLE ❌ |
 
-![Partner status bar: step row and all six pelvis badges active](/Attachments/screenshots/partner_status_bar.jpg)
+![Partner status bar: step row and all five pelvis badges active](/Attachments/screenshots/partner_status_bar.jpg)
 
 > **Hip Activation — tempo-adaptive thresholds:** The 45 °/s / 25 °/s values shown above are reference values at 500 ms/step. At runtime the thresholds scale with the current step interval: `scaleFactor = 500 / max(400, stepDurationMs)`. Effective thresholds: ACTIVE ≥ `round(45 × scaleFactor)` °/s, MODERATE ≥ `round(25 × scaleFactor)` °/s. At slow tempo (700 ms/step, scaleFactor ≈ 0.71): ACTIVE ≥ 32 °/s, MODERATE ≥ 18 °/s. At fast tempo (400 ms/step, scaleFactor = 1.25): ACTIVE ≥ 56 °/s, MODERATE ≥ 31 °/s. The ACTIVE base was lowered from 60 to 45 °/s for the partner context — the slot damps rotational velocity even when the hips are genuinely active.
 
-### Anchor Settle — detail
+### Hip Settle — measuring window
 
-**Sample window:** pelvis samples are collected from the first backward step until the evaluation deadline below.
-
-**Evaluation deadline** (when the score is computed and the badge fires): `anchorSettleWindowMs = min(400, max(280, round(stepDurationMs × 0.55)))` after the last backward step. This tempo-adaptive deadline was tightened from the original fixed 700 ms: at 90 BPM (≈667 ms/beat) the old window closed a full beat later, evaluating stability while the dancer had already begun the next pattern — producing false `UNSTABLE` readings. The 0.55 factor closes the window ≈300 ms before Count 1.
-
-Score composition:
-
-$$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35 + \text{stabilScore} \times 0.30$$
-
-* **decelScore** = `clamp((mean|aSag|_early − mean|aSag|_late + 0.05) / 0.25, 0, 1)` — sagittal deceleration: the pelvis brakes its forward/backward motion
-* **yawDampScore** = `clamp((mean|gYaw|_early − mean|gYaw|_late) / 25, 0, 1)` — yaw damping: rotation stops after landing
-* **stabilScore** = `max(0, 1 − var(|gYaw|_late) / 400)` — late-phase stability
-
-"Early" and "late" are the two halves of the sample window. As on the solo page, one detected backward step is enough to start and evaluate the window — flat anchor steps are often not classed as backward, so requiring two would miss many anchors. The solo page differs in the score: it uses RMS ratios for decelScore and yawDampScore (see [solo_explanations.md](solo_explanations.md) §6), and its ANCHORED threshold is 50 instead of 42.
+Pelvis samples are collected from the first backward step on. The badge is evaluated `min(400, max(280, round(stepDurationMs × 0.55)))` ms after the last backward step, so the window closes before Count 1 of the next pattern. One detected backward step is enough to start it.
 
 ---
 
@@ -132,9 +119,6 @@ The partner dashboard reads the live connection force (`currentW`, grams) at the
 | :--- | :--- | :--- |
 | **Step jerk** (SLAM/JAM/HARD) | — (off for now) | No gate. The partner view uses one limit of 100 g/s (400 internal) for all landings; the solo view allows 140 g/s for toes-first and flat landings. The earlier gate (threshold ×1.8 above 2 kg, base 34 g/s) can come back if hardware tests show force-induced false alarms. |
 | **Lateral Stability** | `\|currentW\| > 1500 g` | `LATERAL SWAY` (red) downgraded to `SLIGHT SWAY` (yellow) |
-| **Delay** (QUICK/LATE) | `\|currentW\| > 1500 g` | Forced to `DELAYED ✓` regardless of the measured ratio |
-
-**Why the gate keys on magnitude, not direction:** In validation, both `QUICK` and `LATE` false alarms correlated with high-magnitude connection force (predominantly large-magnitude readings on one side of zero), regardless of push/pull direction. High force loads the foot sensor and distorts the weight-transfer ramp in both directions unpredictably, so the delay gate keys on `|currentW|` (magnitude) rather than force sign.
 
 **Not gated:** `OVERSWING` needs no force gate — in validation it produced zero false alarms even at force peaks above 6 kg; the `earlyLatPeak > 0.30 g` threshold is already robust. `BOUNCY` is not force-gated but its threshold is higher than on the solo view (0.038 instead of 0.030) to absorb the vertical-variance rise caused by core bracing against partner force.
 

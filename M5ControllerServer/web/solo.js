@@ -549,7 +549,7 @@
                     // dancers, loosened slightly for non-expert users; to be sensor-validated later.
                     // ZERO is pressed in the natural dance-ready stance (same as feet/pelvis), so
                     // Poise is SYMMETRIC (0 = your working posture; forward/back are both deviations).
-                    // Stack stays asymmetric (pike caught earlier than extension).
+                    // Stack stays asymmetric (more room forward: normal dancing already reads up to 9°).
                     // Sign: the thorax firmware sends body-frame axes (tAy + = forward lean), so no negation.
                     if (thoraxOk) {
                         lastThoraxSagT = aSagT; lastThoraxVertT = aVertT; lastThoraxLatT = aLatT;
@@ -599,12 +599,13 @@
                         let flexBadge = document.getElementById('thoraxFlexBadge');
                         if (flexBadge) {
                             if (pelvicOk) {
-                                // >0 = chest folds forward relative to pelvis (pike). A posture, not a moment: time constant 3 s
+                                // >0 = chest folds forward relative to pelvis (pike). A posture, not a moment: time constant 3 s.
+                                // Normal dancing reads up to 9°, leaning forward on purpose 12° and more
                                 stackAvg += (thoraxPitchSmoothed - pelvicPitchSmoothed - stackAvg) * emaAlpha(0.0067);
                                 let flex = stackAvg;
-                                if      (flex >= -5 && flex <= 7) { flexBadge.className = 'badge badge-green';  flexBadge.style.cssText = ''; flexBadge.innerText = 'STACKED ✓'; }
-                                else if (flex > 7 && flex <= 12)  { flexBadge.className = 'badge badge-yellow'; flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING'; }
-                                else if (flex > 12)               { flexBadge.className = 'badge badge-yellow';    flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING ⚠'; }
+                                if      (flex >= -5 && flex <= 10) { flexBadge.className = 'badge badge-green';  flexBadge.style.cssText = ''; flexBadge.innerText = 'STACKED ✓'; }
+                                else if (flex > 10 && flex <= 15) { flexBadge.className = 'badge badge-yellow'; flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING'; }
+                                else if (flex > 15)               { flexBadge.className = 'badge badge-yellow';    flexBadge.style.cssText = ''; flexBadge.innerText = 'PIKING ⚠'; }
                                 else if (flex >= -10)             { flexBadge.className = 'badge badge-yellow'; flexBadge.style.cssText = ''; flexBadge.innerText = 'OPENING'; }
                                 else                              { flexBadge.className = 'badge badge-yellow';    flexBadge.style.cssText = ''; flexBadge.innerText = 'OPENING ⚠'; }
                             } else {

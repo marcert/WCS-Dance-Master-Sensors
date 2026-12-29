@@ -39,7 +39,7 @@ In landscape the screen has two halves. The **left half** is camera on top and t
 | `🏃 INT` | Double Stance bottom-left, Last Step bottom-right — the upper half stays camera |
 | `⭐ ADV` | Double Stance, Roll-off Symmetry & Smoothness and Last Step. The Grounding Card sits left of the (narrower) graph. |
 
-- **Pelvis & Torso card:** appears top-left in the right half as soon as the pelvis or torso sensor is on; otherwise that spot stays camera. At `⭐ ADV` with one of these sensors on, the layout changes: the Pelvis & Torso card runs down the left over two rows, Double Stance and Symmetry stack on the right, and the Last Step card spans the full width at the bottom.
+- **Pelvis & Torso card:** appears top-right, above the Last Step card, as soon as the pelvis or torso sensor is on; otherwise that spot stays camera. At `⭐ ADV` with one of these sensors on, the card stays top-right but runs over two rows, Double Stance and Symmetry stack to its left, and the Last Step card spans the full width at the bottom.
 - **Last Step card:** your primary real-time feedback — visible at every level.
 - On small screens all cards are scaled down slightly together so that nothing is cut off.
 
@@ -57,7 +57,7 @@ The **`👤 BEG`** button in the top-right corner of the header cycles through t
 | :--- | :--- | :--- |
 | `👤 BEG` (green) | **Beginner** | [Step Badge](#4-the-step-badge-card) card only — the strike badge. [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) shows [Hip Activation](#hip-activation) if the pelvis sensor is online. |
 | `🏃 INT` (orange) | **Intermediate** | [Step Badge](#4-the-step-badge-card) (full, with [Push-Off](#push-off-badge-int--adv)) + [Double Stance](#6-the-double-stance-card). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Lateral Stability](#lateral-stability-int), [Vertical Bounce](#vertical-bounce-int), [Pelvic Tilt](#pelvic-tilt-int) and, with the torso sensor, [Poise](#torso--poise-optional-torso-sensor). |
-| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds [Anchor Settle](#anchor-settle-adv) and the torso rows Level, Top-Line Quiet and Torso–Pelvis Stack. |
+| `⭐ ADV` (purple) | **Advanced** | All cards — [Step Badge](#4-the-step-badge-card), [Double Stance](#6-the-double-stance-card), [Roll-off Symmetry & Smoothness](#7-the-roll-off-symmetry--smoothness-card), [Grounding Card](#8-the-grounding-card-adv). [Pelvis & Torso card](#9-the-pelvis--torso-card-optional-sensors) adds, with the torso sensor, Level, Top-Line Quiet and Torso–Pelvis Stack. |
 
 Cards that are not relevant for your level are hidden, giving the camera maximum screen space.
 
@@ -95,11 +95,10 @@ Four metric cards plus the live graph: [Step Badge](#4-the-step-badge-card), [Do
 
 The **👤 LEADER** button (blue) in the top bar switches to **💃 FOLLOWER** mode (pink) and back. The setting is saved in the browser and persists across sessions.
 
-**When to use Follower mode:** Activate it when you are dancing the follower role. The system adjusts two metrics to account for the structural differences of reactive (follower) movement:
+**When to use Follower mode:** Activate it when you are dancing the follower role. The system adjusts one metric to account for the structural differences of reactive (follower) movement:
 
 | What is adjusted | What changes in Follower mode |
 |---|---|
-| **Weight transfer timing** (DELAY) | The expected window shifts earlier — followers react to the lead, so weight transfer is naturally faster |
 | **Side symmetry** (ASI, left vs. right) | More tolerance — the connection side makes followers structurally slightly more asymmetric |
 
 **Calibration display:** In Follower mode, the Push-Off badge shows how fast the foot turns (e.g. `↗ PUSH 148°/s`). This value is hidden in Leader mode to keep the UI clean.
@@ -116,7 +115,6 @@ This is the **primary real-time feedback card**. It updates on every detected fo
 | :--- | :--- |
 | **Strike badge** (the first badge) | Classification of that landing — see tables below |
 | **PUSH-OFF badge** | Whether your trailing foot pushes off (Beginner: hidden) |
-| **DELAY badge** | How quickly weight committed relative to the beat tempo — [see section below](#delay-badge-int--adv) (Intermediate + Advanced) |
 | **BALL→HEEL / HEEL→BALL badge** | Whether the foot rolls through after a backward / forward step — [see section below](#roll-through-badges-int--adv) (Intermediate + Advanced) |
 
 ### The three landing zones
@@ -179,28 +177,16 @@ One more badge follows your foot through the moments after the landing and check
 
 ---
 
-## 5. Push-Off & Delay Badges
-
-These badges appear in the lower badge row of the Step Card and update after each step. Both are visible from **Intermediate** level.
+## 5. Push-Off Badge
 
 ### Push-Off badge (INT + ADV)
+
+Shows whether you push off the floor with your trailing foot. It sits in the badge row of the Step Card and updates after each step.
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
 | `↗ PUSH` ✅ | Push-off from the trailing foot detected (yes/no, not how strong) | Maintain — keep driving through the ball of the trailing foot; think "push the floor away" |
 | `— PUSH-OFF` | No significant push-off detected | Trailing leg is passive. Actively extend the ankle at the end of each walk |
-
-### Delay badge (INT + ADV)
-
-Measures how quickly you committed your weight after foot contact, relative to the music tempo — so the same physical movement reads identically at slow and fast tempos. In WCS, weight ideally "floats" briefly and arrives after the foot (the characteristic hover feeling).
-
-| Badge | What it means |
-| :--- | :--- |
-| `DELAYED ✓` ✅ | WCS-characteristic hover — weight arrives after the foot contacts |
-| `QUICK` ⚠️ | Weight dropped immediately at contact — mechanical, not musical |
-| `LATE` ⚠️ | Weight never fully committed — floating or incomplete transfer (ADV only) |
-
-At **INT** level only `DELAYED ✓` / `QUICK` are shown — every delayed transfer is already progress. `LATE` is added at **ADV** level where over-hovering also becomes a problem.
 
 ---
 
@@ -279,7 +265,7 @@ The bar below the score turns **green** or **yellow** depending on your score.
 
 ## 9. The Pelvis & Torso Card (Optional Sensors)
 
-The card in the **top-left slot** of the dashboard appears whenever the pelvis sensor **and/or** the torso sensor is powered on. When neither is online, that slot stays empty and the camera shows through. The pelvis rows and the torso rows appear independently, depending on which sensor is worn.
+The card in the **top-right slot** of the dashboard appears whenever the pelvis sensor **and/or** the torso sensor is powered on. When neither is online, that slot stays empty and the camera shows through. The pelvis rows and the torso rows appear independently, depending on which sensor is worn.
 
 ### Mounting the sensor
 
@@ -287,7 +273,7 @@ Clip the sensor to the **posterior waistband at the small of your back** (L5 / s
 
 ### Mounting verification
 
-Once the pelvis sensor is online, the pelvis card appears at the top-left. If **Pelvic Tilt** or **Lateral Stability** turn yellow while you are standing still right after `📐 ZERO`, the sensor is probably mounted incorrectly or is slipping. Re-clip it upright on the waistband at the centre of the lower back (sacrum): long side vertical, display facing outward, USB port pointing down. The firmware maps its axes for exactly this orientation — upside down or sideways, all pelvis badges measure the wrong direction.
+Once the pelvis sensor is online, the pelvis card appears. If **Pelvic Tilt** or **Lateral Stability** turn yellow while you are standing still right after `📐 ZERO`, the sensor is probably mounted incorrectly or is slipping. Re-clip it upright on the waistband at the centre of the lower back (sacrum): long side vertical, display facing outward, USB port pointing down. The firmware maps its axes for exactly this orientation — upside down or sideways, all pelvis badges measure the wrong direction.
 
 ### Badge overview
 
@@ -297,7 +283,6 @@ Once the pelvis sensor is online, the pelvis card appears at the top-left. If **
 | **Lateral Stability** | INT+ | Lateral sway of the pelvis during movement |
 | **Pelvic Tilt** | INT+ | Forward/backward pelvis pitch — posture check (`ALIGNED` / `SLIGHT ARCH` / `LORDOSIS ⚠` / `TUCKED`) |
 | **Vertical Bounce** | INT+ | How much vertical movement the pelvis generates |
-| **Anchor Settle** | ADV | Quality of the pelvis settle shortly after each anchor step |
 | **Poise (upright)** | INT+ | Upper-body carriage — chest upright vs. leaning/slouching (needs the torso sensor) |
 | **Level (side)** | ADV | Sideways tilt of the torso (needs the torso sensor) |
 | **Top-Line Quiet** | ADV | How still the upper body stays during footwork (needs the torso sensor) |
@@ -359,33 +344,11 @@ Measures whether your pelvis tips forward (hollow back) or tucks under, compared
 
 ---
 
-### Anchor Settle (ADV)
-
-After every backward (anchor) step, the system opens a **tempo-adaptive measurement window** and evaluates three signals:
-
-1. **Slowing down** — did your hips brake their forward/backward motion?
-2. **Rotation settling** — did your hip rotation slow down after the step?
-3. **Stillness** — how still were your hips in the second half of the window?
-
-These three components are combined into a 0–100 score displayed in the badge.
-
-| Badge | Score | What it means | How to improve |
-| :--- | :--- | :--- | :--- |
-| `ANCHORED (n)` ✅ | ≥ 50 | Strong braking + settling rotation + stable hold | Good — work on consistency across every anchor step |
-| `SETTLING (n)` ⚠️ | 30–49 | Partial settle — one or two components weak | Identify the weak component using the tips below |
-| `UNSTABLE (n)` ⚠️ | < 30 | Pelvis still moving or wobbling after the anchor | Focus on "sticking" the anchor — reach the end of the slot and hold |
-
-**Diagnosing a low score:**
-- **Low score despite clean foot technique** → the issue is pelvis, not foot angle. Work on the settle itself, not the step.
-- **`🌀 ACTIVE` hip + `UNSTABLE` anchor** → hips rotate well during travel but do not dampen at the anchor. Practise a deliberate "soft stop".
-
----
-
 ### Torso — Poise (optional torso sensor)
 
 A second optional sensor worn **high on the upper back** (base of the neck) reads how your upper body carries itself — something the foot and pelvis sensors cannot see. Clip it flat against a tight layer, display facing outward, USB port pointing down (same orientation as the pelvis sensor). When you press `📐 ZERO` **in your natural dance-ready stance** (the same one that calibrates your feet and pelvis — one press zeroes all sensors), the system learns your working posture as neutral, so afterwards it only shows how far you drift from it — forward *or* back.
 
-These rows appear in the same top-left card as the pelvis rows.
+These rows appear in the same card as the pelvis rows.
 
 | Badge | What it means | How to improve |
 | :--- | :--- | :--- |
@@ -397,7 +360,7 @@ These rows appear in the same top-left card as the pelvis rows.
 
 - **`LEVEL` / `SLIGHT TILT` / `TILTED`** — how level your shoulders stay side to side. Persistent tilt usually means you drop one shoulder on turns or weight shifts.
 - **`QUIET` / `SOME MOTION` / `RESTLESS`** — how still the upper body stays while your feet work. `RESTLESS` means fast footwork is leaking up into the shoulders instead of being absorbed in the core. Aim for a quiet top line over busy feet.
-- **`STACKED` / `OPENING` / `PIKING`** (needs the pelvis sensor too) — separates leaning as one piece from breaking at the waist. `PIKING` means your chest folds forward while your hips stay back — a common way to *look* connected while actually collapsing. Keep the torso and pelvis moving as one column. The badge shows your posture averaged over a few seconds, so it reacts slowly on purpose.
+- **`STACKED` / `OPENING` / `PIKING`** (needs the pelvis sensor too) — separates leaning as one piece from breaking at the waist. `PIKING` means your chest folds forward while your hips stay back — a common way to *look* connected while actually collapsing. Keep the torso and pelvis moving as one column. A slight forward fold is normal while dancing; `PIKING` starts at 10° more than in your `📐 ZERO` stance, `PIKING ⚠` at 15°. The badge shows your posture averaged over a few seconds, so it reacts slowly on purpose.
 
 > **Poise is a refinement, not a beginner cue.** `Poise` appears from Intermediate; the other three torso rows are Advanced. If you only wear the torso sensor (no pelvis), the poise, level and top-line rows still work — only the Torso–Pelvis Stack needs both.
 >
@@ -420,13 +383,12 @@ These rows appear in the same top-left card as the pelvis rows.
 
 ### Intermediate — use `🏃 INT`
 
-**Two focuses: technique consistency + weight transfer timing.**
+**Focus: technique consistency.**
 
 1. Forward walks → aim for consistent `HEEL STRIKE ✓`. `HEEL SLAM ⚠` after a soft heel means the front of your foot slapped down.
 2. Backward walks → aim for `TOE-FIRST ✓`. `SOFT ✓` or `MODERATE` on a backward step means the foot is landing too flat — the heel is dropping before the toe.
 3. Watch the **PUSH-OFF badge**: is your trailing leg passive?
 4. Introduce the **Double Stance card**: watch how long both feet stay on the floor during triple steps, always at the same tempo.
-5. Watch the **DELAY badge**: aim for `DELAYED ✓` on anchor steps. Consistent `QUICK` means you are dropping weight immediately — no musical breath in the connection.
 
 **With pelvis sensor:** Add **Lateral Stability**, **Vertical Bounce** and **Pelvic Tilt**. Work on one of them at a time.
 
@@ -434,12 +396,11 @@ These rows appear in the same top-left card as the pelvis rows.
 
 **Full biomechanical feedback loop.**
 
-1. Watch the **DELAY badge** on syncopated patterns too: `QUICK` means the weight dropped at contact, `LATE` that it never fully arrived.
-2. Compare **ASI** between left and right over a full practice session. A consistently worse side points to a compensation pattern.
-3. With `📷 CAM` you see yourself live behind the cards. To watch it later, record the screen with your phone's own screen recorder; the solo page does not record video itself.
-4. Use the **Roll-off Dynamics graph** to compare how fast each foot rotates as it rolls.
+1. Compare **ASI** between left and right over a full practice session. A consistently worse side points to a compensation pattern.
+2. With `📷 CAM` you see yourself live behind the cards. To watch it later, record the screen with your phone's own screen recorder; the solo page does not record video itself.
+3. Use the **Roll-off Dynamics graph** to compare how fast each foot rotates as it rolls.
 
-**With pelvis sensor:** Focus on **Anchor Settle** as your measure of anchor quality. Run a full 8-count basic and check the score after each anchor step. Use the **GND Score** on the Grounding Card as a single at-a-glance grounding indicator — when it drops, check which component badge (SDR or SETTLE) changed colour first.
+**With pelvis sensor:** Use the **GND Score** on the Grounding Card as a single at-a-glance grounding indicator — when it drops, check which component badge (SDR or SETTLE) changed colour first.
 
 ---
 
@@ -454,9 +415,6 @@ These rows appear in the same top-left card as the pelvis rows.
 | `TOE JAM ⚠` consistently | Hard toe impact on backward steps | Moderate the extension; absorb the landing through the ankle. |
 | `ASYMMETRIC` ASI | One foot stiffer or less articulated | Identify which foot and drill that foot in isolation. |
 | `— PUSH-OFF` (grey) | Trailing leg passive | "Push the floor, don't just lift the foot." |
-| `QUICK` on anchor steps | No hover before weight commitment | "Step back, breathe, then settle." Cue a deliberate pause between foot contact and weight arrival. |
-| `LATE` on forward walks | Weight never fully arriving | Trust the transfer — commit fully before initiating the next step. |
 | `STIFF HIPS` constantly | Pelvis held still, only the legs work | Walk relaxed and let the pelvis swing along with each step, then keep that feeling in the pattern. |
 | `LATERAL SWAY` continuously | Hip hike or lateral pelvis push | Keep the pelvis level; check for asymmetric weight distribution. |
 | `BOUNCY` continuously | Knee extension during travel | Stay in a slight knee bend throughout. The height of your head should not change between steps. |
-| `UNSTABLE` anchor always | Pelvis still rotating after the anchor | Step back, plant both feet, and consciously stop all hip movement. Hold for two counts. |

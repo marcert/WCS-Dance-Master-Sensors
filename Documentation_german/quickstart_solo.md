@@ -39,7 +39,7 @@ Wenn Grün bei deinem normalen Tempo leicht fällt, tippe einmal auf **`👤 BEG
 
 - **Vorfuß** → bei `HEEL STRIKE ✓` bleiben: den vorderen Teil des Fußes kontrolliert absenken — klatscht er auf, wechselt das Badge auf `HEEL SLAM ⚠`.
 - **Abroll-Badge** → `HEEL→BALL ✓` vorwärts, `BALL→HEEL ✓` rückwärts: durch den ganzen Fuß abrollen.
-- **DELAY-Badge** (bei Ankerschritten) → `DELAYED ✓`: dein Gewicht soll einen Hauch *nach* dem Fußkontakt ankommen, nicht gleichzeitig.
+- **Push-Off-Badge** → `↗ PUSH`: mit dem hinteren Fuß den Boden wegschieben, statt ihn nur anzuheben.
 
 Diese drei im Griff — dann bist du dem Quickstart entwachsen.
 

@@ -38,7 +38,7 @@ The Solo Training System operates as a high-frequency biomechanical feedback loo
 
 * **Foot Nodes (IDs 1 & 2):** M5Stick S3 units equipped with 6-axis IMUs (BMI270 / MPU6886). Firmware samples on a fixed **100 Hz (10 ms) schedule** — the output data rate of the BMI270 accelerometer as M5Unified configures it — and sends 2 samples per ESP-NOW packet (protocol v2, `shared/wcs_protocol.h`). The master forwards every sample to the dashboard (100 Hz frames, see Central Master Unit) and checks every sample for the impact alert.
   **Mounting:** both feet the same way round — clipped onto the laces, display up, button toward the toes (no mirrored side). The firmware turns the IMU axes into a foot frame: `lG`/`rG` = pitch rate (+ = toes up), `lGr`/`rGr` = roll rate, `lAy`/`rAy` = acceleration toward the toes, `lA`/`rA` = acceleration out of the instep. Because the instep slopes, a sensor at rest is tilted by about 30–40°; `📐 ZERO` takes this tilt out (see §2B).
-* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, vertical bounce, pelvic tilt and Anchor Settle analysis. When absent, the dashboard operates normally without pelvis cards.
+* **Pelvis Node (ID 4, optional):** Same hardware worn on a belt at the sacrum. Streams 3-axis accelerometer (`pA`, `pAy`, `pAx`) and yaw gyroscope (`pYaw`, `pG`) at 100 Hz. Enables hip activation, lateral stability, vertical bounce and pelvic tilt analysis. When absent, the dashboard operates normally without pelvis cards.
 * **Thorax Node (ID 5, optional):** Same hardware worn high on the upper back (C7–T1), mounted and axis-mapped identically to the pelvis node. Streams `tA`/`tAy`/`tAx` accelerometer and `tYaw`/`tG` gyro at 100 Hz. Enables the upper-body poise metrics (§7). **Provisional — not yet WCS-validated.** When absent, the torso rows are hidden.
 * **Central Master Unit:** Aggregates ESP-NOW streams and delivers JSON data packets (`lG`, `lA`, `lAy`, `lGr`, `rG`, `rA`, `rAy`, `rGr`; optionally `pA`, `pAy`, `pAx`, `pYaw`, `pG`, `pOk`) to the browser: a snapshot every 20 ms over the `/ws` WebSocket, each stamped with the master clock (`ms`) and a counter (`seq`). Every sample is stamped with the time it was taken (sensor clock mapped onto the master clock) and all sensors are lined up on a common 10 ms grid: each snapshot carries the **100 Hz frames** since the previous one (`f0` = master time of the first frame, `f` = 20 values per frame). Frames are built 40 ms after their time so late packets still make it in; the counters `hdL`… (frames that had to hold the previous value) and `dpL`… (dropped samples) show how often that fails. The dashboard runs one processing step per frame. Its constants were tuned at the earlier 50 Hz step (20 ms) and are converted so they keep their behaviour in time (window lengths in ms, IIR weights per 20 ms, sample differences over 20 ms). The `/data` endpoint returns the newest values on request.
 * **Web Dashboard (`/solo`):** Client-side JavaScript executes state machine filtering, direction mapping, pitch integration, stance timeline calculations, and Web Audio API feedback. Source: `web/solo.html` (structure and style) and `web/solo.js` (logic) in `M5ControllerServer/`; the code it shares with the partner page (camera, fullscreen, WebSocket stream, frame timing) is in `web/common.js` (`/common.js`). The build gzips all files into the firmware and the Master serves them compressed.
@@ -61,7 +61,7 @@ Forward Step (Heel-Strike / Heel-Ball-Toe):
       θ > 10°                  Plantarflexion       θ ≈ 0°            -ω_pitch > 120°/s
 
 Backward Step (Toe-Landing / Toe-Ball-Heel):
-  [Toe Contact]      -->  [Lowering Phase]    -->  [Full Weight Investment (Anchor Settle)]
+  [Toe Contact]      -->  [Lowering Phase]    -->  [Full Weight Investment (Anchor)]
     (Ball / Scouts)        (Eccentric Ankle)       (Heel Kisses Floor & COM Shift)
       -20° ≤ θ ≤ 5°           θ → 0°                  θ ≈ -2° to 5°, aZ > 0.85g
 ```
@@ -102,7 +102,7 @@ In WCS **forward steps** all three rockers are present: heel strike → ankle ad
 
 3. **Step Direction (internal) & Landing Quality Badge:**
 
-   The page does not show the step direction. Internally it tells forward from backward, because three things depend on it: which roll-through badge appears (HEEL→BALL or BALL→HEEL), which delay limits apply, and whether Anchor Settle starts.
+   The page does not show the step direction. Internally it tells forward from backward, because the roll-through badge depends on it (HEEL→BALL or BALL→HEEL).
 
    **Typical landing angles:** heel-first steps forward land at roughly θ = +10° to +25°, steps back onto the ball at roughly −25° to −40°.
 
@@ -229,51 +229,27 @@ The second number of the card shows how free of jerks both feet turn, from 0 to 
 
 ### Role Mode: Leader / Follower
 
-The **👤 LEADER / 💃 FOLLOWER** toggle (persisted in localStorage) adjusts the thresholds of two metrics to reflect the biomechanical differences between leader and follower roles in WCS.
+The **👤 LEADER / 💃 FOLLOWER** toggle (persisted in localStorage) adjusts the thresholds of the symmetry rating to reflect the biomechanical differences between leader and follower roles in WCS.
 
 **Why different thresholds:**
-- **Timing:** Followers react to the lead — their weight transfer is inherently faster. The same quick timing that signals "early" for a leader is correct and intentional for a follower.
 - **Asymmetry:** Followers have a structural connection-side bias that creates persistent asymmetry independent of skill level.
 
 **Threshold comparison:**
 
 | Metric | Leader | Follower |
 |---|---|---|
-| DELAY RAMP forward — DELAYED ✓ | 12–38 % | 6–30 % |
-| DELAY RAMP backward — DELAYED ✓ | 18–50 % | 10–40 % |
 | ASI — `SYMMETRIC` | ≤ 15 % | ≤ 25 % |
 | ASI — `MINOR ASYM` | ≤ 35 % | ≤ 40 % |
 
 **Calibration display (Follower mode only):** The Push-Off badge also shows the peak angular velocity of the pushing foot (e.g. `↗ PUSH 148°/s`). The detection threshold is the same as in Leader mode.
 
-**Status:** The DELAY RAMP and ASI limits are starting values. θ zone boundaries for follower backward steps are pending validation with dedicated follower material.
-
----
-
-### G. Tempo-Normalised Weight Transfer Timing (Delay Ramp)
-
-The delay ramp measures how quickly weight was committed after foot contact, expressed as a fraction of the current step interval — so it adapts to the music tempo automatically.
-
-**Calculation:** After each step trigger a 500 ms monitoring window opens. The ramp ends as soon as $|aZ - 1.0| < 0.15\ g$ AND $|\omega_{\text{pitch}}| < 40°/\text{s}$ hold for about 20 ms (3 consecutive 10 ms frames); if that never happens, the ramp counts as 500 ms.
-
-$$\text{ratio} = \frac{t_{\text{ramp}}}{t_{\text{step}}}$$
-
-| Condition | Direction | Badge | Meaning |
-| :---: | :---: | :---: | :--- |
-| ratio 0.12–0.38 | forward | `DELAYED ✓` (Green) | WCS-characteristic hover — weight arrives after the foot |
-| ratio < 0.12 | forward | `QUICK` (Yellow) | Weight committed at impact — mechanical, no musical breath |
-| ratio > 0.38 | forward | `LATE` (Yellow) | Weight never fully arrived — over-hovering (ADV only) |
-| ratio 0.18–0.50 | backward | `DELAYED ✓` (Green) | WCS-characteristic controlled settle |
-| ratio < 0.18 | backward | `QUICK` (Yellow) | Weight taken too fast on the backward step |
-| ratio > 0.50 | backward | `LATE` (Yellow) | Over-hovering on the backward step (ADV only) |
-
-These are the Leader values; Follower mode uses earlier windows (see *Role Mode* above).
+**Status:** The ASI limits are starting values. θ zone boundaries for follower backward steps are pending validation with dedicated follower material.
 
 ---
 
 ## 3. Complete Threshold & Badge Reference
 
-**Colours:** red is reserved for hard landings (`HEEL SLAM ⚠`, `TOE JAM ⚠`, `HARD IMPACT ⚠`). All other badges are yellow at most; a `⚠` in the text marks the stronger level. The `events` column of a LOG recording also holds texts of internal values that no page shows (`dir`, `load`, `roll`, `rsmooth`); they are for analysis only.
+**Colours:** red is reserved for hard landings (`HEEL SLAM ⚠`, `TOE JAM ⚠`, `HARD IMPACT ⚠`). All other badges are yellow at most; a `⚠` in the text marks the stronger level. The `events` column of a LOG recording also holds texts of internal values that no page shows (`dir`, `load`, `roll`, `rsmooth`, `delay`); they are for analysis only.
 
 | Metric / Parameter | Value / Range | Visual Badge / State | Audio Biofeedback |
 | :--- | :--- | :--- | :--- |
@@ -287,12 +263,6 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 | **Brush+Heel reclassification** | Ambiguous landing + second aZ > 1.05g, accelAngle > 8° within 200 ms | `BRUSH+HEEL` (Green) — upgrades from any ambiguous badge | None |
 | **Trailing Foot Push-off** | $-\omega_{\text{pitch}} \ge 120^\circ/\text{s}$ (scaled by tempo) or rotation $\ge 12°$, while $aY < -0.15g$ | `↗ PUSH` (Green) — real-time, holds 400 ms | None |
 | **Impact Jerk ($J_{\text{impact}}$)** | heel $> 100\text{ g/s}$, toes or flat $> 140\text{ g/s}$ | Flash Card Boundary | 500 Hz Low Impact Click (80 ms) |
-| **Delay Ramp — forward delayed** | ratio 0.12–0.38 (forward) | `DELAYED ✓` (Green) | None |
-| **Delay Ramp — forward quick** | ratio $< 0.12$ (forward) | `QUICK` (Yellow) | None |
-| **Delay Ramp — forward late** | ratio $> 0.38$ (forward) | `LATE` (Yellow) — ADV only | None |
-| **Delay Ramp — backward delayed** | ratio 0.18–0.50 (backward) | `DELAYED ✓` (Green) | None |
-| **Delay Ramp — backward quick** | ratio $< 0.18$ (backward) | `QUICK` (Yellow) | None |
-| **Delay Ramp — backward late** | ratio $> 0.50$ (backward) | `LATE` (Yellow) — ADV only | None |
 | **Ball→Heel — optimal** | $\theta_c < -2°$, back $\ge \max(3°, \lvert\theta_c\rvert/2)$ | `BALL→HEEL ✓` (Green) | None |
 | **Ball→Heel — partial** | back $\ge \max(1°, \lvert\theta_c\rvert/5)$ | `PARTIAL ROLL` (Yellow) | None |
 | **Ball→Heel — heel-first** | $\theta_{T-1} \ge 0°$ | `HEEL-FIRST` (Yellow) | None |
@@ -316,11 +286,11 @@ These are the Leader values; Follower mode uses earlier windows (see *Role Mode*
 
 ---
 
-### H. Ball-to-Heel Anchor Progression
+### G. Ball-to-Heel Anchor Progression
 
 During a well-executed backward anchor, the foot initially contacts on the ball (negative θ — plantarflexion) and then lowers to the heel as bodyweight settles. The sensor quantifies this progression by tracking foot pitch angle θ through a tempo-adaptive window after every backward step.
 
-**Window:** `anchorWindowMs = clamp(stepDurationMs × 1.05, 280 ms, 900 ms)` — tempo-adaptive, independent of the pelvis Anchor Settle metric (which uses a tempo-adaptive 280–400 ms window after the last backward step).
+**Window:** `anchorWindowMs = clamp(stepDurationMs × 1.05, 280 ms, 900 ms)` — tempo-adaptive.
 
 **Calculation:**
 
@@ -341,7 +311,7 @@ $$\text{back} = \theta_{\text{late}} - \theta_c \quad \text{(positive = the heel
 
 ---
 
-### I. Heel-to-Ball / Toe-to-Heel Forward Progression
+### H. Heel-to-Ball / Toe-to-Heel Forward Progression
 
 The forward-step roll metric detects the sagittal ankle articulation pattern after every forward step. Two valid patterns exist in WCS — heel-lead (dorsiflexion at contact, θ > 0°) and ball-lead (plantarflexion at contact, θ < 0°) — and the badge identifies which occurred and whether the roll-through completed correctly.
 
@@ -384,7 +354,7 @@ To prevent false secondary step triggers caused by micro-taps, foot unweighting,
      * **Slow** (below 175 °/s; measured at most 160 °/s when walking): the foot never left the ground. It landed on the ball at the reversal — a back step reaching far down — and the heel is lowering. The landing is the strongest jolt since the reversal, reported 200 ms after the start of the lobe.
    * **Lowered onto the ball:** if the foot was lowered onto the floor at the end of a heel rise — the total acceleration dipped below 0.92 g between 160 and 20 ms before the candidate — the end of the heel rise is a landing on the ball, also at θ ≤ −40° (no toe-off). Pushing off the ground keeps the acceleration at about 1 g or above; while the foot is lowered onto the floor it dips well below that. The landing is the moment the downward rotation stops (at most 250 ms after the candidate). The fast heel drop that follows — while dancing up to about 220 °/s — does not discard it once a jolt of at least 20 g/s came; without such a jolt the toe-off rule above decides. If the foot points down by 55° or more when the rotation stops, it is always a toe-off: some push-offs before a forward step also dip below 0.92 g.
 
-   The landing is reported with its own time, θ 20 ms before it, the θ trend before it and the jerk (§2D). All step windows (grounding, roll, settle, delay ramp, heel→ball, …) start at the landing time and are filled back from a 160 ms buffer of recent frames. If both feet report a landing in the same frame, the earlier one is processed first and the other one in the next frame.
+   The landing is reported with its own time, θ 20 ms before it, the θ trend before it and the jerk (§2D). All step windows (grounding, roll, settle, heel→ball, …) start at the landing time and are filled back from a 160 ms buffer of recent frames. If both feet report a landing in the same frame, the earlier one is processed first and the other one in the next frame.
 
    > **Cost:** feedback for a step comes about 100 ms after the landing; after a reversal at θ ≤ −40° it comes up to 250 ms after the landing.
 
@@ -404,8 +374,8 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
 * **Stable card heights:** Badges have a fixed line height, so a colour emoji (e.g. `HEEL SLAM ⚠` on Android) does not make a badge — and its card — taller. If the content of a card does not fit in landscape, all cards are scaled down together (to 60 % at the least): the text keeps one size everywhere and nothing is cut off.
 * **Responsive Portrait & Landscape Split:**
   * **Portrait:** Vertical layout for tripod viewing.
-  * **Landscape:** 2-column split view without vertical scrolling: camera (top) and Live Pitch Graph (bottom) on the left — at ADV with the Grounding Card beside the graph — and the metric cards on the right in a 2×2 grid. At ADV with a pelvis or torso sensor online the right side switches to three rows: Pelvis & Torso card on the left over two rows, Double Stance and Symmetry stacked on the right, Last Step full width at the bottom.
-  * **Last Step card:** title and impact jerk in one line, below it the four badges (strike, push-off, delay, roll-through) spread evenly: side by side if the card is at least 400 px wide, else 2 × 2.
+  * **Landscape:** 2-column split view without vertical scrolling: camera (top) and Live Pitch Graph (bottom) on the left — at ADV with the Grounding Card beside the graph — and the metric cards on the right in a 2×2 grid, the Pelvis & Torso card always top-right. At ADV with a pelvis or torso sensor online the right side switches to three rows: Pelvis & Torso card on the right over two rows, Double Stance and Symmetry stacked to its left, Last Step full width at the bottom.
+  * **Last Step card:** title and impact jerk in one line, below it the three badges (strike, push-off, roll-through) spread evenly: side by side if the card is at least 400 px wide, else the strike badge above the other two.
 * **Controls Header:** 
   * `📷 CAM`: Activates WebRTC user media video stream.
   * `🔄 FLIP`: Toggles between front (`user`) and rear (`environment`) cameras.
@@ -421,7 +391,7 @@ The Solo Training Dashboard is optimized for mobile browser use (tablets/smartph
 
 ## 6. Pelvis Metrics (Solo Dashboard)
 
-When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Vertical Bounce and Pelvic Tilt from INT; Anchor Settle at ADV. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
+When the pelvis sensor (ID 4) is connected, the Solo Dashboard shows the pelvis badge rows in the Pelvis & Torso card: Hip Activation from BEG; Lateral Stability, Vertical Bounce and Pelvic Tilt from INT. The sensor is worn on a belt at the sacrum and streams 3-axis accelerometer (`pAx`, `pAy`, `pAz`) and yaw gyroscope (`pYaw`) data at 100 Hz.
 
 ### gYaw Curve in the Live Roll-off Dynamics Graph
 
@@ -490,42 +460,6 @@ The offset is captured at `📐 ZERO` press (dancer stands in neutral dance posi
 
 **Calibration note:** `📐 ZERO` must be pressed in neutral dance stance (upright, weight balanced). The pelvis offset is zeroed simultaneously with the foot offsets.
 
-### Anchor Settle
-
-Evaluates the quality of deceleration and pelvis settling at the end of each anchor backward step — the defining moment where WCS stretch converts into grounded, controlled weight transfer.
-
-**Trigger:** Any confirmed backward step (not gated by pelvis sensor availability) opens a fresh evaluation window. The window stays open while steps of unclear direction (§2B) follow within 2 seconds and no second backward step has come. The timer fires after a tempo-adaptive window following the last relevant backward step:
-
-$$t_{\text{eval}} = t_{\text{last backward step}} + t_{\text{settle window}}$$
-
-$$t_{\text{settle window}} = \text{clamp}(\text{stepDurationMs} \times 0.55,\ 280\ \text{ms},\ 400\ \text{ms})$$
-
-Typical values: 367 ms at 90 BPM · 400 ms at 80 BPM · 400 ms at 75 BPM (capped). The window closes earlier if the first forward step is detected (force-triggers evaluation immediately). A 3-second hold keeps the score visible until the next anchor.
-
-**Why so short:** at typical WCS tempos (80–100 BPM) a longer window would reach into the next beat and also record the transition into the next pattern. This way it closes before Count 1 of the following phrase.
-
-**Minimum data:** at least 60 ms of pelvis samples (6 frames). The pelvis sensor delivers 100 frames/s, so the 280–400 ms window normally holds 28–40 frames; the minimum only matters after a sensor dropout.
-
-Samples collected: sagittal pelvis acceleration (`aSagP`) and hip yaw rate (`gYawP`).
-
-**Score composition (scaled 0–100):**
-
-$$\text{score} = \text{decelScore} \times 0.35 + \text{yawDampScore} \times 0.35 + \text{stabilScore} \times 0.30$$
-
-| Component | Formula | What it captures |
-| :--- | :--- | :--- |
-| **decelScore** | `clamp((earlyRMS / (lateRMS + 0.01) − 1.0) / 1.5, 0, 1)` | Sagittal braking: early-phase RMS higher than late-phase |
-| **yawDampScore** | `clamp((earlyYawRMS / (lateYawRMS + 0.5) − 1.0) / 1.5, 0, 1)` | Yaw damping: hip rotation ceases after landing |
-| **stabilScore** | `max(0, 1 − lateYawVariance / 400)` | Late stability: low yaw variance in second half of window |
-
-| State | Condition | Colour |
-| :--- | :--- | :--- |
-| ANCHORED | score ≥ 50 | Green |
-| SETTLING | score 30–49 | Yellow |
-| UNSTABLE | score < 30 | Yellow |
-
-![Pelvis card showing ANCHORED (55) after a backward anchor step](/Attachments/screenshots/solo_pelvis_anchored.jpg)
-
 ### Grounding Card
 
 The **Grounding Card** is displayed at Advanced (ADV) level only, appearing next to the Live Roll-off Dynamics graph in landscape mode. It aggregates two shock-absorption quality metrics into a composite **GND Score** that gives the dancer a single, at-a-glance reading of how efficiently the kinetic chain absorbs and dissipates impact energy. Both components, SDR and SETTLE, require the pelvis sensor (ID 4).
@@ -589,7 +523,7 @@ where each component counts 100 for a green badge, 50 for a yellow one and 0 for
 
 > **⚠ Provisional.** The thorax sensor (ID 5) and every threshold below are new and **not yet WCS-validated**. Treat all numbers as calibration starting points, to be tuned against your own recordings (CSV log plus video). Only the qualitative behaviour is settled; the exact bands will move.
 
-When the thorax sensor is online, four rows appear in the top-left card (shared with the pelvis rows; the card shows whenever the pelvis **or** thorax sensor is online). Worn high on the upper back (C7–T1), mounted like the pelvis node, streaming vertical `tA`, sagittal `tAy`, lateral `tAx` accel and `tYaw`/`tG` gyro at 100 Hz.
+When the thorax sensor is online, four rows appear in the Pelvis & Torso card (shared with the pelvis rows; the card shows whenever the pelvis **or** thorax sensor is online). Worn high on the upper back (C7–T1), mounted like the pelvis node, streaming vertical `tA`, sagittal `tAy`, lateral `tAx` accel and `tYaw`/`tG` gyro at 100 Hz.
 
 **Design principle — drift-free only.** Poise uses **gravity-referenced pitch/roll** (from the accelerometer) and **acceleration variance**; it deliberately uses **no integrated yaw** (which drifts without a magnetometer). Torso–pelvis axial separation / counter-body-movement is therefore *not* implemented here — see §7.5.
 
@@ -632,13 +566,13 @@ Horizontal magnitude `h = √(tAy² + tAx²)`, variance over `aHorizTHistory` (l
 
 ### Torso–Pelvis Stack (requires pelvis sensor)
 
-`flex = thoraxPitchSmoothed − pelvicPitchSmoothed` (both are deviations from their own ZERO neutral, so `flex` is the relative sagittal fold). The value is averaged with a time constant of 3 s, because the badge rates a posture and not the short forward movement within a step. Asymmetric: pike (forward fold) is caught slightly earlier than opening (extension).
+`flex = thoraxPitchSmoothed − pelvicPitchSmoothed` (both are deviations from their own ZERO neutral, so `flex` is the relative sagittal fold). The value is averaged with a time constant of 3 s, because the badge rates a posture and not the short forward movement within a step. Asymmetric: more room forward than back, because normal dancing already reads up to about 9° forward of the ZERO stance.
 
 | State | Condition | Meaning | Colour |
 | :--- | :--- | :--- | :--- |
-| `STACKED ✓` | `−5 ≤ flex ≤ +7` | Torso and pelvis move as one column | Green |
-| `PIKING` | `+7 < flex ≤ +12` | Chest starting to fold forward vs. the pelvis | Yellow |
-| `PIKING ⚠` | `flex > +12` | Clear break at the waist (chest folds forward) | Yellow |
+| `STACKED ✓` | `−5 ≤ flex ≤ +10` | Torso and pelvis move as one column | Green |
+| `PIKING` | `+10 < flex ≤ +15` | Chest starting to fold forward vs. the pelvis | Yellow |
+| `PIKING ⚠` | `flex > +15` | Clear break at the waist (chest folds forward) | Yellow |
 | `OPENING` | `−10 ≤ flex < −5` | Chest opening back relative to the pelvis | Yellow |
 | `OPENING ⚠` | `flex < −10` | Excessive extension / arching back | Yellow |
 | `—` | pelvis offline | Not computable without both sensors | Grey |

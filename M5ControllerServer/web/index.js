@@ -268,19 +268,6 @@
         fDiv.style.display = text ? 'block' : 'none';
     }
 
-    function playDescendingSweep() {
-        if (!audioEnabledP || !audioCtxP) return;
-        let osc = audioCtxP.createOscillator();
-        let gain = audioCtxP.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, audioCtxP.currentTime);
-        osc.frequency.linearRampToValueAtTime(350, audioCtxP.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.3, audioCtxP.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtxP.currentTime + 0.3);
-        osc.connect(gain); gain.connect(audioCtxP.destination);
-        osc.start(); osc.stop(audioCtxP.currentTime + 0.3);
-    }
-
     function toggleFreeze() {
         isFrozen = !isFrozen;
         if (isFrozen) {
@@ -704,7 +691,7 @@
                     if (ab) {
                         if      (score >= 42) { ab.className='p-badge p-green';  ab.innerText='ANCHORED ('+score+')'; }
                         else if (score >= 30) { ab.className='p-badge p-yellow'; ab.innerText='SETTLING ('+score+')'; }
-                        else                  { ab.className='p-badge p-red';    ab.innerText='UNSTABLE ('+score+')'; playDescendingSweep(); }
+                        else                  { ab.className='p-badge p-red';    ab.innerText='UNSTABLE ('+score+')'; }
                     }
                     let earlyLat    = anchorSettleSamples.aLatP.slice(0, half);
                     let lateLat     = anchorSettleSamples.aLatP.slice(half);
